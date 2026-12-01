@@ -195,7 +195,7 @@ State is per-product: EnvoyDev keeps its project and task tree under `<home>/Env
 
 ## Download / build
 
-Current desktop product version: see the one-line **`VERSION`** file at the repo root (bump with `npm run version:desktop -- 0.2.0`). Mobile is separate: `0.1.0+1` in `apps/mobile/pubspec.yaml`.
+Current desktop product version: see the one-line **`VERSION`** file at the repo root (bump with `npm run version:desktop -- 0.5.0`). Mobile is separate: `0.1.0+1` in `apps/mobile/pubspec.yaml`.
 
 ```bash
 git clone https://github.com/allenpeng0705/EnvoyCoder.git
@@ -207,7 +207,7 @@ npm run tauri:dev   # the desktop app (Tauri shell + daemon)
 To bump the desktop version before packaging:
 
 ```bash
-npm run version:desktop -- 0.2.0   # writes VERSION and syncs package.json / daemon / Tauri / Cargo
+npm run version:desktop -- 0.5.0   # writes VERSION and syncs package.json / daemon / Tauri / Cargo
 npm run version:desktop:check      # gates also run this
 ```
 
@@ -240,6 +240,7 @@ flutter run         # device or emulator; daemon reachable (same machine, LAN, o
 - EnvoyMesh (product) → [www.envoymesh.cn](https://www.envoymesh.cn)
 - envoy-harness (the built-in agent runtime) → [github.com/allenpeng0705/envoy-harness](https://github.com/allenpeng0705/envoy-harness)
 - Collaborative Team jobs → [`docs/envoydev-collaboration.md`](docs/envoydev-collaboration.md)
+- Review changes (Envoy Harness `session/review`) → [`apps/desktop/docs/review-changes.md`](apps/desktop/docs/review-changes.md)
 
 ---
 

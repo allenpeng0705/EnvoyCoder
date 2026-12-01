@@ -323,6 +323,13 @@ export interface TaskPaneProps {
   ) => Promise<{ ok: true; path: string } | Refusal>;
   /** Start another conversation in this project. The tab row's Task item. */
   onNewTask?: () => void;
+  /**
+   * Envoy Harness worktree review (`session/review`). Absent when the window cannot call it —
+   * other agents keep their own review tools, and the control stays hidden.
+   */
+  onReviewChanges?: (options?: {
+    staged?: boolean;
+  }) => Promise<WriteFailure>;
 }
 
 /**
@@ -368,6 +375,9 @@ export function TaskPane(props: TaskPaneProps): JSX.Element {
     tab: "files",
     token: 0,
   });
+  /** Staged-only maps to ACP `session/review` `{ staged: true }`. */
+  const [reviewStagedOnly, setReviewStagedOnly] = useState(false);
+  const [reviewing, setReviewing] = useState(false);
   const [dictating, setDictating] = useState(false);
   const dictationRef = useRef<DictationSession | undefined>(undefined);
   /**
@@ -498,6 +508,24 @@ export function TaskPane(props: TaskPaneProps): JSX.Element {
   const agent = isHarnessId(task.harness)
     ? agentFor(task.harness, summary)
     : agentForProvider(task.harness, provider);
+  /**
+   * Honest gate: catalogue `sessionReview` plus the harness that delivers it. No summary → hide,
+   * rather than a button whose press would invent a peer API other agents do not have.
+   */
+  const canReviewChanges =
+    props.onReviewChanges !== undefined &&
+    task.harness === "envoy-harness" &&
+    summary?.capabilities.sessionReview === true;
+
+  const runReviewChanges = (): void => {
+    if (!canReviewChanges || reviewing || turnBusy || approvalOpen) return;
+    props.onEnsureExplorer?.();
+    setExplorerFocus({ tab: "changes", token: Date.now() });
+    setReviewing(true);
+    void Promise.resolve(
+      props.onReviewChanges?.(reviewStagedOnly ? { staged: true } : undefined),
+    ).finally(() => setReviewing(false));
+  };
 
   /**
    * Takeover when there is a pending approval and the agent is known to support them — or when we
@@ -809,6 +837,8 @@ export function TaskPane(props: TaskPaneProps): JSX.Element {
   };
 
   const submit = (flip = false): void => {
+    // Review has no drive loop (one-shot) / shares the ACP session (keep-alive) — do not queue.
+    if (reviewing || approvalOpen) return;
     if (!canSend(text, attachments)) return;
     const turn = composeTurn(text, attachments, {
       imageOnly: t("task.composer.attach.imagesOnly"),
@@ -1198,6 +1228,17 @@ export function TaskPane(props: TaskPaneProps): JSX.Element {
           {...(props.onUnstage !== undefined ? { onUnstage: props.onUnstage } : {})}
           {...(props.onCommit !== undefined ? { onCommit: props.onCommit } : {})}
           {...(props.stash !== undefined ? { stash: props.stash } : {})}
+          {...(canReviewChanges
+            ? {
+                review: {
+                  stagedOnly: reviewStagedOnly,
+                  reviewing,
+                  disabled: turnBusy || approvalOpen,
+                  onStagedOnlyChange: setReviewStagedOnly,
+                  onReview: runReviewChanges,
+                },
+              }
+            : {})}
           cwd={task.cwd}
           focusTab={explorerFocus.tab}
           focusToken={explorerFocus.token}
@@ -1589,6 +1630,31 @@ export function TaskPane(props: TaskPaneProps): JSX.Element {
               }
             />
             <div className="composer__toolbar-actions">
+            {canReviewChanges ? (
+              <div className="composer__review" data-testid="composer-review">
+                <label className="composer__review-staged">
+                  <input
+                    type="checkbox"
+                    checked={reviewStagedOnly}
+                    disabled={reviewing || turnBusy || approvalOpen}
+                    onChange={(event) => setReviewStagedOnly(event.target.checked)}
+                    data-testid="composer-review-staged"
+                  />
+                  {t("task.review.stagedOnly")}
+                </label>
+                <button
+                  type="button"
+                  className="button button--ghost has-hint"
+                  data-testid="composer-review-changes"
+                  data-hint={t("task.review.hint")}
+                  aria-label={t("task.review.aria")}
+                  disabled={reviewing || turnBusy || approvalOpen}
+                  onClick={runReviewChanges}
+                >
+                  {reviewing ? t("task.review.working") : t("task.review.cta")}
+                </button>
+              </div>
+            ) : null}
             {diffStat !== undefined ? (
               <button
                 type="button"
@@ -1614,19 +1680,21 @@ export function TaskPane(props: TaskPaneProps): JSX.Element {
                 type="button"
                 className="button button--primary button--icon composer__send has-hint"
                 onClick={(event) => submit(event.shiftKey)}
-                disabled={approvalOpen}
+                disabled={approvalOpen || reviewing}
                 data-hint={
                   approvalOpen
                     ? t("task.composer.submit.blocked")
-                    : turnBusy
-                      ? followUpMustQueue(task.harness)
-                        ? t("task.composer.queueStatus")
-                        : t("task.composer.send.queued")
-                      : sessionLive && task.status === "idle"
-                        ? t("task.composer.send")
-                        : canResume
-                          ? t("task.composer.resume")
-                          : t("task.composer.start")
+                    : reviewing
+                      ? t("task.review.working")
+                      : turnBusy
+                        ? followUpMustQueue(task.harness)
+                          ? t("task.composer.queueStatus")
+                          : t("task.composer.send.queued")
+                        : sessionLive && task.status === "idle"
+                          ? t("task.composer.send")
+                          : canResume
+                            ? t("task.composer.resume")
+                            : t("task.composer.start")
                 }
               >
                 <svg

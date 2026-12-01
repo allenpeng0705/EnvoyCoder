@@ -469,7 +469,7 @@ describe("a task's row menu", () => {
         agentMode: true,
         model: true,
         thinking: true,
-        approvalPolicy: true,
+        approvalPolicy: true, sessionReview: false,
       },
       availability: { state: "ready", binary: `/usr/bin/${id}` },
       auth: { state: "unknown" },

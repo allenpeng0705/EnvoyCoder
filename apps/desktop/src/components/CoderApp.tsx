@@ -1166,6 +1166,15 @@ export function CoderApp(props: CoderAppProps): JSX.Element {
                 : {})}
               onListDirectory={(path) => props.actions.listDirectory(path)}
               onListChanges={(path) => props.actions.listWorktreeChanges(path)}
+              // Envoy Harness only — gated in the pane on `capabilities.sessionReview`. Findings land
+              // in the transcript; refusals toast like other write failures. Empty peer answer still
+              // records on the transcript — toast so a missed event is not silent.
+              onReviewChanges={async (options) => {
+                const result = await props.actions.reviewChanges(active.id, options);
+                if (!result.ok) return toPane(active.id, asFailure(result));
+                if (result.empty) showShellToast(t("task.review.empty"), { tone: "ok" });
+                return undefined;
+              }}
               // The three writes the Changes tab offers. Stagedness comes from each write's own answer, so the
               // list, the branch chip and the repository agree without a second round trip.
               onStage={(paths) => props.actions.gitStage(active.projectId, paths)}

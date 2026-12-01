@@ -280,6 +280,16 @@ export interface AgentCapabilities {
    * adapter cannot even launch has no policy we could set.
    */
   approvalPolicy: boolean;
+  /**
+   * Can the daemon run ACP `session/review` (model review of `git diff` / staged)?
+   *
+   * True only for `envoy-harness`: peer `session/review` → `sessionReview` → `runSessionReview`
+   * (`../envoy-harness/packages/envoy-harness/src/protocol/acp-server.ts:572`,
+   * `.../src/protocol/agent-backend.ts:798` `sessionReview`, `.../src/protocol/session-ops.ts:204`
+   * `runSessionReview` — pin 0.3.0). Every other entry is `false` — their own CLIs own review;
+   * EnvoyDev must not advertise a control that would call a missing method.
+   */
+  sessionReview: boolean;
   /** Does it know about git worktrees itself, or do we manage them? */
   worktrees: "native" | "external";
 }
@@ -444,6 +454,8 @@ export const HARNESS_CATALOG: Record<HarnessId, HarnessDefinition> = {
       agentMode: true,
       // And the one whose approval posture we can set: `session/set_policy { autoRun }`.
       approvalPolicy: true,
+      // And the one that delivers ACP `session/review` (REPL `/review` parity).
+      sessionReview: true,
       worktrees: "external",
     },
     install: {
@@ -514,6 +526,7 @@ export const HARNESS_CATALOG: Record<HarnessId, HarnessDefinition> = {
       // keep asking — would be answered `method not found`, failing the run rather than changing the
       // posture. It asks before it acts, on its own terms; that is what we report.
       approvalPolicy: false,
+      sessionReview: false,
       worktrees: "external",
     },
     install: {
@@ -595,6 +608,7 @@ export const HARNESS_CATALOG: Record<HarnessId, HarnessDefinition> = {
       // above (that is what "Auto" and "Bypass permissions" are), which is a mode and not a policy, so
       // the app's "ask before anything destructive" setting has nothing to travel through.
       approvalPolicy: false,
+      sessionReview: false,
       worktrees: "external",
     },
     install: {
@@ -686,6 +700,7 @@ export const HARNESS_CATALOG: Record<HarnessId, HarnessDefinition> = {
       images: true,
       agentMode: true,
       approvalPolicy: false,
+      sessionReview: false,
       worktrees: "external",
     },
     install: {
@@ -771,6 +786,7 @@ export const HARNESS_CATALOG: Record<HarnessId, HarnessDefinition> = {
        */
       agentMode: false,
       approvalPolicy: false,
+      sessionReview: false,
       worktrees: "external",
     },
     install: {
@@ -833,6 +849,7 @@ export const HARNESS_CATALOG: Record<HarnessId, HarnessDefinition> = {
       images: true,
       agentMode: true,
       approvalPolicy: false,
+      sessionReview: false,
       worktrees: "external",
     },
     install: {
@@ -903,6 +920,7 @@ export const HARNESS_CATALOG: Record<HarnessId, HarnessDefinition> = {
       images: true,
       agentMode: true,
       approvalPolicy: false,
+      sessionReview: false,
       worktrees: "external",
     },
     install: {
@@ -992,6 +1010,7 @@ export const HARNESS_CATALOG: Record<HarnessId, HarnessDefinition> = {
       // Mode travels as `--approval-mode` at spawn, not `session/set_mode`.
       agentMode: false,
       approvalPolicy: false,
+      sessionReview: false,
       worktrees: "external",
     },
     install: {
@@ -1034,6 +1053,7 @@ export const HARNESS_CATALOG: Record<HarnessId, HarnessDefinition> = {
       images: true,
       agentMode: false,
       approvalPolicy: false,
+      sessionReview: false,
       worktrees: "external",
     },
     install: { hint: "see pi.dev", url: "https://pi.dev" },

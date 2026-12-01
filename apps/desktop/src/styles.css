@@ -2901,6 +2901,27 @@ button.row__tool-path--link:focus-visible {
   white-space: nowrap;
 }
 
+.composer__review {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--control-tight);
+}
+
+.composer__review-staged {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-muted);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+  user-select: none;
+}
+
+.composer__review-staged input {
+  margin: 0;
+}
+
 .composer__diff-pill {
   display: inline-flex;
   align-items: center;
@@ -2914,6 +2935,31 @@ button.row__tool-path--link:focus-visible {
   font-size: var(--font-size-sm);
   font-variant-numeric: tabular-nums;
   cursor: pointer;
+}
+
+.explorer__review {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--border);
+}
+
+.explorer__review-staged {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--text-muted);
+  font-size: var(--font-size-sm);
+  cursor: pointer;
+  user-select: none;
+  margin-right: auto;
+}
+
+.explorer__review-staged input {
+  margin: 0;
 }
 
 .composer__diff-pill-add {

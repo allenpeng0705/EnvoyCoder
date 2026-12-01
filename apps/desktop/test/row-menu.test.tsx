@@ -233,7 +233,7 @@ describe("changing a task's agent, from its row to the daemon", () => {
           agentMode: true,
           model: true,
           thinking: true,
-          approvalPolicy: true,
+          approvalPolicy: true, sessionReview: false,
         },
         availability: { state: "ready", binary: `/usr/bin/${id}` },
         auth: { state: "unknown" },

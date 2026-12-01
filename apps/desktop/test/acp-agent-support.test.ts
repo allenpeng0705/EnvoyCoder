@@ -257,6 +257,22 @@ describe("the protocol steps the catalogue declares", () => {
       AcpClient.start({ ...fixture({}), agentModeId: "plan" }),
     ).rejects.toThrow(/which parameter/);
   }, 40_000);
+
+  it("calls session/review with the staged flag the host asked for", async () => {
+    const client = await AcpClient.start(fixture({}));
+    cleanups.push(async () => client.stop());
+    const working = await client.sessionReview();
+    expect(working.output).toContain("Review (working-tree)");
+    const staged = await client.sessionReview({ staged: true });
+    expect(staged.output).toContain("Review (staged)");
+  }, 40_000);
+
+  it("surfaces the peer empty-diff sentence from session/review", async () => {
+    const client = await AcpClient.start(fixture({ FAKE_ACP_REVIEW_EMPTY: "1" }));
+    cleanups.push(async () => client.stop());
+    const result = await client.sessionReview();
+    expect(result.output).toBe("no changes to review");
+  }, 40_000);
 });
 
 /**

@@ -4,7 +4,7 @@ How to cut desktop installers and where mobile build docs live. Run each desktop
 script **on that OS** from the EnvoyCoder checkout root after `npm install`.
 
 Desktop product version is the one-line root **`VERSION`** file
-(`npm run version:desktop -- 0.2.0`). Installers land in **`release/`**
+(`npm run version:desktop -- 0.5.0`). Installers land in **`release/`**
 (override with `OUT_DIR`).
 
 ```bash

@@ -1547,6 +1547,14 @@ export interface HarnessSummary {
      * never a switch that stores a preference the agent will not be told about.
      */
     approvalPolicy: boolean;
+    /**
+     * Can the daemon run a one-shot worktree code review over ACP (`session/review`)?
+     *
+     * True only for `envoy-harness`, whose peer implements `session/review` (REPL `/review` parity).
+     * False for every other agent — they keep their own review tools; EnvoyDev must not show a
+     * "Review changes" control that would call a method that does not exist.
+     */
+    sessionReview: boolean;
   };
   /**
    * What this machine can actually do with this agent, and what is missing when it cannot.
@@ -1710,6 +1718,13 @@ export const HarnessSummarySchema = z
          * terms — an enabled control is a promise that the choice reaches the agent.
          */
         approvalPolicy: z.boolean(),
+        /**
+         * Whether the daemon can call ACP `session/review` (worktree diff review).
+         *
+         * True only when the peer delivers that method — today `envoy-harness`. Required so a missing
+         * field is not read as "yes, offer Review changes".
+         */
+        sessionReview: z.boolean(),
       })
       .strict(),
     /**
@@ -2730,6 +2745,26 @@ export const RPC_SPECS: Readonly<Record<RpcMethod, RpcMethodSpec>> = Object.free
         kind: z.enum(["text", "binary", "tooLarge", "empty"]),
         size: z.number().int().nonnegative(),
         content: z.string().optional(),
+      })
+      .strict(),
+  },
+  /**
+   * Envoy Harness `session/review` — markdown findings for the task cwd's git diff.
+   * Gated on `capabilities.sessionReview` (envoy-harness only).
+   */
+  "coder.reviewChanges": {
+    params: z
+      .object({
+        taskId: z.string().min(1),
+        staged: z.boolean().optional(),
+      })
+      .strict(),
+    result: z
+      .object({
+        output: z.string(),
+        /** True when the peer reported no diff to review. */
+        empty: z.boolean(),
+        runId: z.string().min(1).optional(),
       })
       .strict(),
   },

@@ -2,7 +2,7 @@
  * What EnvoyDev knows about the Envoy Harness revision it will launch.
  *
  * Package versions alone are not unique; `scripts/envoy-harness.pin` is the handle.
- * The version string (e.g. `0.1.0`) is still useful on screen next to the short commit —
+ * The version string (e.g. `0.3.0`) is still useful on screen next to the short commit —
  * it matches what ACP `initialize` / `getConfig` advertise as `agentInfo.version`.
  */
 

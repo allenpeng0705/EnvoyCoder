@@ -127,6 +127,17 @@ export function ExplorerSidebar(props: {
    * offers no stash control, rather than a button whose press comes back "method not found".
    */
   stash?: StashActions;
+  /**
+   * Envoy Harness `session/review` — present only when the task's harness advertises it.
+   * Same RPC as the composer control; Changes is where the user already reads the diff.
+   */
+  review?: {
+    stagedOnly: boolean;
+    reviewing: boolean;
+    disabled: boolean;
+    onStagedOnlyChange: (stagedOnly: boolean) => void;
+    onReview: () => void;
+  };
 }): JSX.Element {
   const t = useT();
   const listDir = useRef(props.onListDirectory);
@@ -447,6 +458,29 @@ export function ExplorerSidebar(props: {
             {/* **The commit box belongs to the repository, not to the list.** It was inside the "there are
                 changes" branch, so committing everything made the box — and the sentence saying the commit
                 landed — disappear at exactly the moment a user looks for it. */}
+            {props.review !== undefined ? (
+              <div className="explorer__review" data-testid="explorer-review">
+                <label className="explorer__review-staged">
+                  <input
+                    type="checkbox"
+                    checked={props.review.stagedOnly}
+                    disabled={props.review.reviewing || props.review.disabled || writing}
+                    onChange={(event) => props.review?.onStagedOnlyChange(event.target.checked)}
+                    data-testid="explorer-review-staged"
+                  />
+                  {t("task.review.stagedOnly")}
+                </label>
+                <button
+                  type="button"
+                  className="button button--ghost"
+                  data-testid="explorer-review-changes"
+                  disabled={props.review.reviewing || props.review.disabled || writing}
+                  onClick={() => props.review?.onReview()}
+                >
+                  {props.review.reviewing ? t("task.review.working") : t("task.review.cta")}
+                </button>
+              </div>
+            ) : null}
             {props.onStage !== undefined && props.onCommit !== undefined ? (
               <div className="explorer__commit">
                 <input

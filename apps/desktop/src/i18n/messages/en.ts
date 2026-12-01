@@ -352,6 +352,12 @@ export const en = {
   "task.composer.submit.blocked": "Answer the request above first",
   "task.composer.diffPill.hint": "Open Changes in the explorer (file counts, not lines)",
   "task.composer.diffPill.aria": "Open changes: {additions} added files, {deletions} removed files",
+  "task.review.cta": "Review changes",
+  "task.review.stagedOnly": "Staged only",
+  "task.review.working": "Reviewing…",
+  "task.review.hint": "Ask Envoy Harness to review the git diff (working tree, or staged only when checked)",
+  "task.review.aria": "Review git changes with Envoy Harness",
+  "task.review.empty": "No changes to review",
   "palette.applyProfile.fullAccessConfirm":
     "This profile turns off “Ask before risky steps” on this machine. Continue?",
   "task.composer.helper": "Helper",

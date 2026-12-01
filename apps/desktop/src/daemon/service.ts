@@ -582,6 +582,18 @@ export function createCoderHandlers(deps: CoderServiceDeps): Partial<Record<RpcM
       }
     },
 
+    "coder.reviewChanges": async (params) => {
+      const input = parseRpcParams("coder.reviewChanges", params) as {
+        taskId: string;
+        staged?: boolean;
+      };
+      const runs = requireRuns(deps);
+      return runs.reviewChanges({
+        taskId: input.taskId,
+        ...(input.staged === true ? { staged: true } : {}),
+      });
+    },
+
     /* ────────────────── tasks ────────────────── */
     "coder.listTasks": async (params) => {
       const input = parseRpcParams("coder.listTasks", params) as

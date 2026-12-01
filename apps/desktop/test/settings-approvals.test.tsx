@@ -65,6 +65,7 @@ function harnessSummary(id: HarnessId, over: Partial<CoderState["harnesses"][num
       model: false,
       thinking: false,
       approvalPolicy: def.capabilities.approvalPolicy,
+      sessionReview: def.capabilities.sessionReview,
     },
     availability: { state: "ready" as const, binary: `/usr/bin/${id}` },
     evidence: "…",

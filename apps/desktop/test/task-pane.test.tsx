@@ -86,6 +86,7 @@ function harnessFor(
     // above rather than typed out: this is what the settings pane's approvals row is enabled on
     // (`session/set_policy`), and a copy written here would let the wire and that row disagree.
     approvalPolicy: HARNESS_CATALOG[id].capabilities.approvalPolicy,
+    sessionReview: HARNESS_CATALOG[id].capabilities.sessionReview,
   };
   return {
     id,
@@ -603,7 +604,7 @@ describe("an approval, composer takeover", () => {
             agentMode: false,
             model: false,
             thinking: false,
-            approvalPolicy: false,
+            approvalPolicy: false, sessionReview: false,
           },
         }),
       ],
@@ -1896,3 +1897,60 @@ describe("attachments", () => {
 // removing, and Cancel removes nothing* — is asserted there, against the same `task.remove.*` copy this
 // header used to render. There is deliberately nothing to assert here: a pane that removed a task would
 // be a second control for one destructive action, which is the thing the move was made to avoid.
+
+describe("Review changes (envoy-harness only)", () => {
+  it("hides the control for DeepSeek even when a callback is offered", () => {
+    renderPane([], {
+      harnesses: [harnessFor("deepseek-harness")],
+      onReviewChanges: vi.fn(),
+    });
+    expect(screen.queryByTestId("composer-review-changes")).toBeNull();
+    expect(screen.queryByTestId("composer-review-staged")).toBeNull();
+  });
+
+  it("hides the control for Cursor — catalogue sessionReview is false", () => {
+    const cursor: HarnessSummary = {
+      ...harnessFor("deepseek-harness"),
+      id: "cursor",
+      label: "Cursor",
+      capabilities: {
+        ...harnessFor("deepseek-harness").capabilities,
+        sessionReview: false,
+      },
+    };
+    renderPane([], {
+      task: { ...task, harness: "cursor" },
+      harnesses: [cursor],
+      onReviewChanges: vi.fn(),
+    });
+    expect(screen.queryByTestId("composer-review-changes")).toBeNull();
+  });
+
+  it("shows Review changes for Envoy Harness and passes staged", async () => {
+    const onReviewChanges = vi.fn(async () => undefined);
+    renderPane([], {
+      task: { ...task, harness: "envoy-harness", status: "idle", runId: undefined },
+      runLive: false,
+      harnesses: [harnessFor("envoy-harness")],
+      onReviewChanges,
+    });
+    const button = screen.getByTestId("composer-review-changes");
+    expect(button).toBeTruthy();
+    expect(screen.getByTestId("composer-review-staged")).toBeTruthy();
+
+    fireEvent.click(button);
+    await waitFor(() => expect(onReviewChanges).toHaveBeenCalledWith(undefined));
+
+    fireEvent.click(screen.getByTestId("composer-review-staged"));
+    fireEvent.click(screen.getByTestId("composer-review-changes"));
+    await waitFor(() => expect(onReviewChanges).toHaveBeenCalledWith({ staged: true }));
+  });
+
+  it("stays hidden for Envoy Harness when the window has no review path", () => {
+    renderPane([], {
+      task: { ...task, harness: "envoy-harness" },
+      harnesses: [harnessFor("envoy-harness")],
+    });
+    expect(screen.queryByTestId("composer-review-changes")).toBeNull();
+  });
+});

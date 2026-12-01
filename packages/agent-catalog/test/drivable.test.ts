@@ -129,6 +129,16 @@ describe("which agents this product can actually run", () => {
  * failure the whole honesty rule exists to prevent. So both halves are pinned here, against the peer
  * checkouts' own source rather than against memory.
  */
+describe("sessionReview capability", () => {
+  it("is true only for envoy-harness — peer session/review, not other CLIs", () => {
+    expect(HARNESS_CATALOG["envoy-harness"].capabilities.sessionReview).toBe(true);
+    for (const id of ALL_HARNESSES) {
+      if (id === "envoy-harness") continue;
+      expect(HARNESS_CATALOG[id].capabilities.sessionReview, id).toBe(false);
+    }
+  });
+});
+
 describe("which agents can be put into a mode", () => {
   it("names the three permission levels, and not a working mode", () => {
     // The first three are `session/set_mode` (`ModeKind`). The last three are `session/set_policy`

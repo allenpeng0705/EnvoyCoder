@@ -164,6 +164,7 @@ export function summarize(
       // table and `session/set_policy` is not one of them, so its row is disabled with a reason rather
       // than sent and refused. The catalogue owns the fact; this line is the wire carrying it.
       approvalPolicy: definition.capabilities.approvalPolicy,
+      sessionReview: definition.capabilities.sessionReview,
     },
     // **The state, and the commands that fix it.** This replaced `available: boolean | "unknown"` plus a
     // single `installHint`: the boolean could not say whether the *agent*, the *adapter we drive it

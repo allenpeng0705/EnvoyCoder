@@ -2040,3 +2040,174 @@ describe("draining when the daemon stops", () => {
     expect(b.manager.get(run.id)?.endedAt).toBeDefined();
   });
 });
+
+describe("coder.reviewChanges / RunManager.reviewChanges", () => {
+  it("refuses agents that are not envoy-harness", async () => {
+    const b = await bench({ harness: "deepseek-harness" });
+    await expect(b.manager.reviewChanges({ taskId: b.taskId })).rejects.toThrow(
+      /only available with Envoy Harness/i,
+    );
+  });
+
+  it("opens a one-shot session, records findings, and reports empty for no diff", async () => {
+    const b = await bench({ agentEnv: { FAKE_ACP_REVIEW_EMPTY: "1" } });
+    const result = await b.manager.reviewChanges({ taskId: b.taskId });
+    expect(result.empty).toBe(true);
+    expect(result.output).toBe("no changes to review");
+    expect(result.runId).toBeTruthy();
+    await b.until(
+      (events) =>
+        kinds(events, "run.output").some(
+          (event) => event.kind === "run.output" && event.text === "no changes to review",
+        ),
+      "empty review in the transcript",
+    );
+    await b.until((events) => kinds(events, "run.ended").length === 1, "one-shot review run to end");
+  });
+
+  it("passes staged: true through to session/review", async () => {
+    const b = await bench();
+    const result = await b.manager.reviewChanges({ taskId: b.taskId, staged: true });
+    expect(result.empty).toBe(false);
+    expect(result.output).toContain("Review (staged)");
+    expect(said(b.events, "Review (staged)")).toBe(true);
+  });
+
+  it("reuses an idle keep-alive session instead of spawning again", async () => {
+    let launches = 0;
+    const b = await bench({
+      authMethodId: "cursor_login",
+      agentEnv: { FAKE_ACP_REQUIRE_AUTH: "cursor_login" },
+      idleKeepAliveMs: 30_000,
+      onLaunch: () => {
+        launches += 1;
+      },
+    });
+    const run = await b.manager.start({ taskId: b.taskId, prompt: "hello" });
+    await b.until(
+      (events) =>
+        kinds(events, "run.status").some(
+          (event) =>
+            event.kind === "run.status" &&
+            event.status === "idle" &&
+            typeof event.note === "string" &&
+            (event.note.includes("Reply finished") ||
+              event.note.includes("Waiting for your next message") ||
+              event.note.includes("run.idle.waiting")),
+        ),
+      "idle keep-alive before review",
+    );
+    expect(launches).toBe(1);
+    const result = await b.manager.reviewChanges({ taskId: b.taskId });
+    expect(result.runId).toBe(run.id);
+    expect(result.output).toContain("Review (working-tree)");
+    expect(launches).toBe(1);
+    expect(b.manager.isLive(run.id)).toBe(true);
+  });
+
+  it("refuses while a turn is still in flight", async () => {
+    const b = await bench({
+      authMethodId: "cursor_login",
+      agentEnv: { FAKE_ACP_REQUIRE_AUTH: "cursor_login" },
+      idleKeepAliveMs: 30_000,
+    });
+    const run = await b.manager.start({ taskId: b.taskId, prompt: "please go slow" });
+    await b.until(
+      (events) =>
+        kinds(events, "run.output").some(
+          (event) => event.kind === "run.output" && event.text.includes("working on it"),
+        ),
+      "slow turn started",
+    );
+    await expect(b.manager.reviewChanges({ taskId: b.taskId })).rejects.toThrow(
+      /Wait until the current reply finishes/i,
+    );
+    expect(await b.manager.cancel(run.id)).toBe(true);
+    await b.until((events) => kinds(events, "run.ended").length === 1, "cancel slow turn");
+  });
+
+  it("refuses send during a one-shot review so the message is not discarded", async () => {
+    const b = await bench({
+      agentEnv: { FAKE_ACP_REVIEW_EMPTY: "1", FAKE_ACP_REVIEW_SLOW_MS: "150" },
+    });
+    const reviewPromise = b.manager.reviewChanges({ taskId: b.taskId });
+    await b.until((events) => kinds(events, "run.started").length === 1, "one-shot review started");
+    const runId = kinds(b.events, "run.started")[0]?.runId;
+    expect(runId).toBeTruthy();
+    await expect(b.manager.send(runId!, "do not lose me", "queue")).rejects.toThrow(
+      /Wait until the review finishes/i,
+    );
+    const result = await reviewPromise;
+    expect(result.empty).toBe(true);
+    expect(said(b.events, "do not lose me")).toBe(false);
+  });
+
+  it("does not leave the task anchored on the ephemeral review runId", async () => {
+    const b = await bench();
+    const conversation = await b.manager.start({ taskId: b.taskId, prompt: "hello" });
+    await b.until((events) => kinds(events, "run.ended").length === 1, "conversation ends");
+    expect(b.store.findTask(b.taskId)?.runId).toBe(conversation.id);
+
+    const result = await b.manager.reviewChanges({ taskId: b.taskId });
+    expect(result.runId).toBeTruthy();
+    expect(result.runId).not.toBe(conversation.id);
+    // Conversation remains the task's primary run — review is history-only.
+    expect(b.store.findTask(b.taskId)?.runId).toBe(conversation.id);
+  });
+
+  it("Stop during a one-shot review finishes cancelled, not done", async () => {
+    const b = await bench({
+      agentEnv: { FAKE_ACP_REVIEW_EMPTY: "1", FAKE_ACP_REVIEW_SLOW_MS: "200" },
+    });
+    const reviewPromise = b.manager.reviewChanges({ taskId: b.taskId });
+    await b.until((events) => kinds(events, "run.started").length === 1, "one-shot review started");
+    const runId = kinds(b.events, "run.started")[0]?.runId;
+    expect(runId).toBeTruthy();
+    expect(await b.manager.cancel(runId!)).toBe(true);
+    await reviewPromise.catch(() => undefined);
+    await b.until(
+      (events) =>
+        kinds(events, "run.ended").some(
+          (event) => event.kind === "run.ended" && event.status === "cancelled",
+        ),
+      "one-shot review cancelled",
+    );
+    expect(
+      kinds(b.events, "run.ended").some(
+        (event) => event.kind === "run.ended" && event.status === "done",
+      ),
+    ).toBe(false);
+  });
+
+  it("refuses send while an idle session is mid-review", async () => {
+    const b = await bench({
+      authMethodId: "cursor_login",
+      agentEnv: {
+        FAKE_ACP_REQUIRE_AUTH: "cursor_login",
+        FAKE_ACP_REVIEW_SLOW_MS: "200",
+      },
+      idleKeepAliveMs: 30_000,
+    });
+    const run = await b.manager.start({ taskId: b.taskId, prompt: "hello" });
+    await b.until(
+      (events) =>
+        kinds(events, "run.status").some(
+          (event) =>
+            event.kind === "run.status" &&
+            event.status === "idle" &&
+            typeof event.note === "string" &&
+            (event.note.includes("Reply finished") ||
+              event.note.includes("Waiting for your next message") ||
+              event.note.includes("run.idle.waiting")),
+        ),
+      "idle before slow review",
+    );
+    const reviewPromise = b.manager.reviewChanges({ taskId: b.taskId });
+    await new Promise((resolve) => setTimeout(resolve, 30));
+    await expect(b.manager.send(run.id, "overlap", "queue")).rejects.toThrow(
+      /Wait until the review finishes/i,
+    );
+    await reviewPromise;
+    expect(await b.manager.send(run.id, "after review", "queue")).toBe("queued");
+  });
+});

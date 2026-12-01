@@ -81,7 +81,7 @@ function harness(over: Partial<HarnessSummary> & { id: HarnessSummary["id"] }): 
       agentMode: true,
       model: true,
       thinking: true,
-      approvalPolicy: true,
+      approvalPolicy: true, sessionReview: false,
     },
     availability: { state: "needs-bridge", agentBinary: "/usr/bin/x", fix: [{ command: "npm install -g x-adapter" }] },
     auth: { state: "needs-signin", methodId: "login" },
@@ -137,7 +137,7 @@ const state: CoderState = {
   harnesses: [
     harness({ id: "envoy-harness", label: "Envoy Harness", tier: "built-in", availability: { state: "ready", binary: "/usr/local/bin/envoy-harness" } }),
     harness({ id: "claudecode", label: "Claude Code" }),
-    harness({ id: "codex", label: "Codex", auth: { state: "unknown" }, capabilities: { resume: true, cancel: true, approvals: true, structuredTools: true, streaming: true, images: false, agentMode: true, model: true, thinking: true, approvalPolicy: true }, availability: { state: "not-installed", fix: [{ command: "npm install -g @openai/codex" }] } }),
+    harness({ id: "codex", label: "Codex", auth: { state: "unknown" }, capabilities: { resume: true, cancel: true, approvals: true, structuredTools: true, streaming: true, images: false, agentMode: true, model: true, thinking: true, approvalPolicy: true, sessionReview: false }, availability: { state: "not-installed", fix: [{ command: "npm install -g @openai/codex" }] } }),
   ],
   providers: [
     {

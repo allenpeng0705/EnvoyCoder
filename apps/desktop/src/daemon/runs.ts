@@ -312,6 +312,16 @@ interface LiveRun {
    * One-shot: cleared when the wait resolves.
    */
   queueWake?: (() => void) | undefined;
+  /**
+   * One-shot `session/review` run — no `drive()` loop. `send` must refuse rather than queue into a
+   * surrogate that `finish` will drop without prompting.
+   */
+  reviewOnly?: boolean;
+  /**
+   * Live keep-alive is mid-`session/review`. Blocks overlapping `session/prompt` on the same client
+   * (refuse `send`; refuse a second review).
+   */
+  reviewInFlight?: boolean;
   /** Why the turn in flight was interrupted — the difference between `cancel` and `steer`. */
   intent: "none" | "cancel" | "steer";
   /** The approval or question the run is blocked on, if any. A string is one permission choice. */
@@ -476,10 +486,266 @@ export class RunManager {
   }
 
   liveFor(taskId: string): AgentRun | undefined {
+    return this.liveRunFor(taskId)?.run;
+  }
+
+  /** Active unsettled live run for a task, if any. */
+  private liveRunFor(taskId: string): LiveRun | undefined {
     for (const live of this.active.values()) {
-      if (live.run.taskId === taskId && !live.settled) return live.run;
+      if (live.run.taskId === taskId && !live.settled) return live;
     }
     return undefined;
+  }
+
+  /**
+   * Envoy Harness ACP `session/review` — model review of the task cwd's git diff.
+   *
+   * Prefer an idle live keep-alive session; otherwise open a short-lived ACP session, record the
+   * findings on a dedicated run, and tear down. Refuses other harnesses and busy turns.
+   */
+  async reviewChanges(input: {
+    taskId: string;
+    staged?: boolean;
+  }): Promise<{ output: string; empty: boolean; runId?: string }> {
+    const task = this.deps.store.findTask(input.taskId);
+    if (!task) {
+      throw coderError(
+        ENVOYDEV_ERRORS.taskMissing,
+        `No task “${input.taskId}” to review.`,
+        ref("error.taskForRunMissing", { taskId: input.taskId }),
+      );
+    }
+    if (task.harness !== "envoy-harness") {
+      throw coderError(
+        ENVOYDEV_ERRORS.badRequest,
+        "Review changes is only available with Envoy Harness. Other agents have their own review tools.",
+      );
+    }
+    if (!harnessDefinition("envoy-harness").capabilities.sessionReview) {
+      throw coderError(
+        ENVOYDEV_ERRORS.badRequest,
+        "This build of Envoy Harness does not offer session review.",
+      );
+    }
+
+    const staged = input.staged === true;
+    const live = this.liveRunFor(task.id);
+    if (live !== undefined) {
+      if (live.reviewOnly === true || live.reviewInFlight === true) {
+        throw coderError(
+          ENVOYDEV_ERRORS.badRequest,
+          "A review is already in progress. Wait for it to finish.",
+        );
+      }
+      if (
+        live.turn !== undefined ||
+        live.queued.length > 0 ||
+        live.run.status === "running" ||
+        live.run.status === "needs-attention"
+      ) {
+        throw coderError(
+          ENVOYDEV_ERRORS.badRequest,
+          "Wait until the current reply finishes, then review.",
+        );
+      }
+      const client = live.client;
+      if (!(client instanceof AcpClient)) {
+        throw coderError(
+          ENVOYDEV_ERRORS.badRequest,
+          "The live session cannot run a worktree review.",
+        );
+      }
+      live.reviewInFlight = true;
+      try {
+        const { output } = await client.sessionReview(staged ? { staged: true } : undefined);
+        const empty = isEmptyReviewOutput(output);
+        // Stop may have finished this keep-alive while review was in flight — do not write onto a
+        // settled run or claim success after cancel.
+        if (live.settled || live.intent === "cancel") {
+          throw coderError(
+            ENVOYDEV_ERRORS.badRequest,
+            "The session stopped before the review finished.",
+          );
+        }
+        await this.record(live, {
+          kind: "run.output",
+          stream: "assistant",
+          text: output,
+          messageId: `review-${randomUUID()}`,
+        });
+        return { output, empty, runId: live.run.id };
+      } finally {
+        live.reviewInFlight = false;
+      }
+    }
+
+    return await this.reviewChangesOneShot(task, staged);
+  }
+
+  /**
+   * No live session — spawn Envoy Harness briefly, run `session/review`, record a short run, stop.
+   *
+   * The review run is remembered in task history, but **must not replace** the task's conversation
+   * `runId` permanently: after finish/cancel we restore the prior anchor so reload/resume stay on
+   * the real chat. Findings still appear via `openTaskHistory` (rememberRun).
+   */
+  private async reviewChangesOneShot(
+    task: { id: string; cwd: string; harness: string; model?: string | undefined; title: string },
+    staged: boolean,
+  ): Promise<{ output: string; empty: boolean; runId?: string }> {
+    await ensureRunnableAgent(this.deps.store, "envoy-harness");
+    // Capture before we temporarily point the task at the review run.
+    const prior = this.deps.store.findTask(task.id);
+    const conversationAnchor =
+      prior?.runId !== undefined
+        ? {
+            runId: prior.runId,
+            status: prior.status,
+          }
+        : undefined;
+    const model = envoyRunModel(this.deps.paths, task.model);
+    const modelConfig = resolveModelDelivery("envoy-harness", model);
+    const launch =
+      this.deps.resolveLaunch !== undefined
+        ? this.deps.resolveLaunch({
+            harness: "envoy-harness",
+            cwd: task.cwd,
+            ...(model ? { model } : {}),
+          })
+        : launchForAgent({
+            id: "envoy-harness",
+            cwd: task.cwd,
+            paths: this.deps.paths,
+            ...(this.deps.platform ? { platform: this.deps.platform } : {}),
+            ...(model ? { model } : {}),
+            ...(this.deps.deliveryOf
+              ? { delivery: this.deps.deliveryOf("envoy-harness") }
+              : {}),
+          });
+
+    const runId = randomUUID();
+    const file = transcriptFile(this.deps.paths.transcriptsDir, runId);
+    const run: AgentRun = {
+      id: runId,
+      taskId: task.id,
+      harness: "envoy-harness",
+      ...(model ? { model } : {}),
+      hostId: "local",
+      startedAt: this.now(),
+      status: "running",
+      ...(file !== undefined && this.settings().keepTranscripts ? { transcriptPath: file } : {}),
+    };
+    let markDone = (): void => undefined;
+    const done = new Promise<void>((resolve) => {
+      markDone = resolve;
+    });
+    const live: LiveRun = {
+      run,
+      events: [],
+      transcriptBytes: 0,
+      seq: 0,
+      client: undefined,
+      launch,
+      sessionConfigs: modelConfig ? [modelConfig] : [],
+      sessionPolicy: undefined,
+      turn: undefined,
+      queued: [],
+      // No drive loop — send must refuse, not queue into a run that never prompts.
+      reviewOnly: true,
+      reviewInFlight: true,
+      intent: "none",
+      approval: undefined,
+      approvalChain: Promise.resolve(),
+      stderr: [],
+      settled: false,
+      touchedFiles: new Map(),
+      lastContextUsed: undefined,
+      lastContextSize: undefined,
+      done,
+      markDone,
+    };
+    this.active.set(run.id, live);
+    if (run.transcriptPath !== undefined) {
+      await rememberRun(this.deps.paths.transcriptsDir, task.id, run.id).catch(() => undefined);
+    }
+    // Temporary: UI can stream this slice; restored in finally when a conversation already existed.
+    await this.deps.store.setTaskRun(task.id, { runId: run.id, status: "running" });
+    await this.record(live, {
+      kind: "run.started",
+      harness: run.harness,
+      ...(run.model ? { model: run.model } : {}),
+      hostId: run.hostId,
+    });
+
+    const startClient = this.deps.startClient ?? AcpClient.start;
+    let client: AcpClient | undefined;
+    try {
+      client = await startClient({
+        launch,
+        handshakeTimeoutMs: 30_000,
+        requestTimeoutMs: 30 * 60_000,
+        ...(live.sessionConfigs.length > 0 ? { sessionConfigs: live.sessionConfigs } : {}),
+        onStderr: (line) => {
+          live.stderr = [...live.stderr.slice(-20), line];
+        },
+      });
+      live.client = client;
+      const { output } = await client.sessionReview(staged ? { staged: true } : undefined);
+      const empty = isEmptyReviewOutput(output);
+      // Cancel finishes review-only runs itself (no drive loop). Do not overwrite cancelled → done.
+      if (live.settled || live.intent === "cancel") {
+        if (!live.settled) await this.finish(live, "cancelled", null);
+        throw coderError(
+          ENVOYDEV_ERRORS.badRequest,
+          "The review was stopped before it finished.",
+        );
+      }
+      await this.record(live, {
+        kind: "run.output",
+        stream: "assistant",
+        text: output,
+        messageId: `review-${randomUUID()}`,
+      });
+      await this.finish(live, "done", 0);
+      return { output, empty, runId: run.id };
+    } catch (error) {
+      if (live.settled) {
+        throw error instanceof Error && "code" in error
+          ? error
+          : coderError(
+              ENVOYDEV_ERRORS.harnessFailed,
+              error instanceof Error ? error.message : String(error),
+            );
+      }
+      const note = error instanceof Error ? error.message : String(error);
+      await this.record(live, { kind: "run.status", status: "failed", note }).catch(() => undefined);
+      await this.finish(live, "failed", null);
+      throw error instanceof Error && "code" in error
+        ? error
+        : coderError(ENVOYDEV_ERRORS.harnessFailed, note);
+    } finally {
+      live.reviewInFlight = false;
+      if (client !== undefined) {
+        await client.stop().catch(() => undefined);
+      }
+      await this.restoreConversationAnchor(task.id, conversationAnchor).catch(() => undefined);
+    }
+  }
+
+  /**
+   * Put the task's primary `runId` back on the conversation after an ephemeral review run.
+   * Review stays in history via `rememberRun`; it must not own resume / reload.
+   */
+  private async restoreConversationAnchor(
+    taskId: string,
+    anchor: { runId: string; status: TaskStatus } | undefined,
+  ): Promise<void> {
+    if (anchor === undefined) return;
+    const current = this.deps.store.findTask(taskId);
+    if (current === undefined || current.runId === anchor.runId) return;
+    const status =
+      anchor.status === "running" || anchor.status === "needs-attention" ? "idle" : anchor.status;
+    await this.deps.store.setTaskRun(taskId, { runId: anchor.runId, status });
   }
 
   /**
@@ -1226,6 +1492,23 @@ export class RunManager {
                 continue;
               }
             }
+            // Idle timer may have fired while `session/review` was still on this client —
+            // waitForQueueOrIdle defers timeout until reviewInFlight clears; re-check here too.
+            if (live.reviewInFlight === true) {
+              if ((await waitWhileReviewInFlight(live)) === "cancel") {
+                await this.finish(live, "cancelled", null);
+                return;
+              }
+              if (live.queued.length > 0) {
+                const followUp = live.queued.shift();
+                if (followUp !== undefined) {
+                  await this.setStatus(live, "running");
+                  prompt = followUp.text;
+                  images = followUp.images;
+                  continue;
+                }
+              }
+            }
             await this.finish(live, "done", null);
             return;
           }
@@ -1822,6 +2105,20 @@ export class RunManager {
         ref("error.runFinished"),
       );
     }
+    // One-shot review has no drive loop — a queued message would be recorded then discarded.
+    if (live.reviewOnly === true) {
+      throw coderError(
+        ENVOYDEV_ERRORS.badRequest,
+        "Wait until the review finishes, then send a message.",
+      );
+    }
+    // Idle keep-alive mid-`session/review` — do not wake into an overlapping `session/prompt`.
+    if (live.reviewInFlight === true) {
+      throw coderError(
+        ENVOYDEV_ERRORS.badRequest,
+        "Wait until the review finishes, then send a message.",
+      );
+    }
     // Stop already requested — do not append a ghost user line that cancel will drop.
     if (live.intent === "cancel" || live.run.status === "cancelled") {
       throw coderError(
@@ -1881,6 +2178,12 @@ export class RunManager {
     live.client?.cancel();
     // Idle keep-alive must not wait out the full timeout after Stop.
     wakeQueue(live);
+    // One-shot `session/review` has no drive() loop — cancel must settle the run itself, or the
+    // review path would later `finish(..., "done")` and erase Stop.
+    if (live.reviewOnly === true) {
+      await this.finish(live, "cancelled", null);
+      return true;
+    }
     await this.setStatus(live, "cancelled");
     return true;
   }
@@ -2231,6 +2534,16 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
+/** Peer `runSessionReview` empty-diff sentences. */
+function isEmptyReviewOutput(output: string): boolean {
+  const text = output.trim().toLowerCase();
+  return (
+    text === "no changes to review" ||
+    text.includes("no actionable code changes to review") ||
+    text === ""
+  );
+}
+
 /** Backoff that still honors Stop — do not make the user wait out the full delay. */
 async function sleepUnlessCancelled(
   live: { intent: "none" | "cancel" | "steer" },
@@ -2255,12 +2568,15 @@ function wakeQueue(live: { queueWake?: (() => void) | undefined }): void {
  * After a clean turn on an auth-tax agent: wait for the next `send`, Stop, or idle timeout.
  *
  * `send` / `cancel` call {@link wakeQueue}; without that, Stop would block until the timeout.
+ * While `reviewInFlight` is set, an idle timeout is deferred so `session/review` is not torn down
+ * by `client.stop()` from the drive loop's finish path.
  */
 async function waitForQueueOrIdle(
   live: {
     intent: "none" | "cancel" | "steer";
     queued: unknown[];
     queueWake?: (() => void) | undefined;
+    reviewInFlight?: boolean;
   },
   ms: number,
 ): Promise<"queue" | "cancel" | "timeout"> {
@@ -2269,8 +2585,22 @@ async function waitForQueueOrIdle(
 
   return await new Promise<"queue" | "cancel" | "timeout">((resolve) => {
     let settled = false;
+    let deferringReview = false;
     const finish = (result: "queue" | "cancel" | "timeout") => {
       if (settled) return;
+      // Idle timer must not kill a shared ACP session mid-`session/review`.
+      if (result === "timeout" && live.reviewInFlight === true) {
+        if (deferringReview) return;
+        deferringReview = true;
+        void waitWhileReviewInFlight(live).then((outcome) => {
+          deferringReview = false;
+          if (settled) return;
+          if (outcome === "cancel" || isCancelIntent(live)) finish("cancel");
+          else if (live.queued.length > 0) finish("queue");
+          else finish("timeout");
+        });
+        return;
+      }
       settled = true;
       clearTimeout(timer);
       if (live.queueWake === onWake) live.queueWake = undefined;
@@ -2299,6 +2629,18 @@ async function waitForQueueOrIdle(
     if (isCancelIntent(live)) finish("cancel");
     else if (live.queued.length > 0) finish("queue");
   });
+}
+
+/** Poll until `session/review` clears, or Stop. */
+async function waitWhileReviewInFlight(live: {
+  intent: "none" | "cancel" | "steer";
+  reviewInFlight?: boolean;
+}): Promise<"ok" | "cancel"> {
+  while (live.reviewInFlight === true) {
+    if (isCancelIntent(live)) return "cancel";
+    await sleep(50);
+  }
+  return isCancelIntent(live) ? "cancel" : "ok";
 }
 
 function sawRetriableLeak(live: { retriableLeakSeen?: boolean }): boolean {

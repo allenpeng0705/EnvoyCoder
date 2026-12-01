@@ -1010,6 +1010,30 @@ function handle(message) {
       ok(id, { ok: true });
       return;
     }
+    case "session/review": {
+      // Peer `session/review` (envoy-harness REPL `/review`): markdown findings for the cwd diff.
+      // `FAKE_ACP_REVIEW_EMPTY=1` returns the peer's empty-diff sentence; otherwise a staged flag is
+      // echoed so tests can assert the request shape without running git.
+      // `FAKE_ACP_REVIEW_SLOW_MS` delays the answer so overlap with `send` is observable.
+      if (params?.sessionId !== sessionId) {
+        fail(id, -32602, `unknown session: ${String(params?.sessionId)}`);
+        return;
+      }
+      const answer = () => {
+        if (process.env.FAKE_ACP_REVIEW_EMPTY === "1") {
+          ok(id, { output: "no changes to review" });
+          return;
+        }
+        const scope = params?.staged === true ? "staged" : "working-tree";
+        ok(id, {
+          output: `## Review (${scope})\n\n- fake finding for ${String(params?.sessionId)}`,
+        });
+      };
+      const slowMs = Number(process.env.FAKE_ACP_REVIEW_SLOW_MS || "0");
+      if (slowMs > 0) setTimeout(answer, slowMs);
+      else answer();
+      return;
+    }
     case "session/cancel": {
       // A real agent answers the in-flight prompt with `cancelled`, and that is what the run loop
       // distinguishes a steer from a cancel by.

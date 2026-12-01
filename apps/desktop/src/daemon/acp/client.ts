@@ -671,6 +671,26 @@ export class AcpClient {
   }
 
   /**
+   * One-shot worktree code review — ACP `session/review` (envoy-harness REPL `/review` parity).
+   *
+   * The peer reviews `git diff` or `git diff --cached` in the session cwd and returns markdown
+   * findings. Session must be idle. Other agents do not implement this method.
+   */
+  async sessionReview(options?: { staged?: boolean }): Promise<{ output: string }> {
+    const sessionId = this.requireSession();
+    const result = (await this.request(
+      "session/review",
+      {
+        sessionId,
+        ...(options?.staged === true ? { staged: true } : {}),
+      },
+      this.options.requestTimeoutMs ?? 30 * 60_000,
+    )) as { output?: unknown };
+    const output = typeof result?.output === "string" ? result.output : "";
+    return { output };
+  }
+
+  /**
    * Send one turn and wait for it to finish.
    *
    * The updates arrive through `onUpdate` while this is in flight; the promise settles when the

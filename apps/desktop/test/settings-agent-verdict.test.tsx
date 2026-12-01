@@ -72,7 +72,7 @@ function harness(over: Partial<HarnessSummary> & { id: HarnessSummary["id"] }): 
       agentMode: true,
       model: true,
       thinking: true,
-      approvalPolicy: true,
+      approvalPolicy: true, sessionReview: false,
     },
     availability: { state: "ready", binary: "/usr/local/bin/agent" },
     auth: { state: "ready", methodId: "login" },

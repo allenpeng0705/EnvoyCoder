@@ -1114,6 +1114,38 @@ export class CoderStore {
   }
 
   /**
+   * Envoy Harness worktree review (`session/review`). Other agents refuse.
+   */
+  async reviewChanges(
+    taskId: string,
+    options?: { staged?: boolean },
+  ): Promise<{ ok: true; output: string; empty: boolean; runId?: string } | Refusal> {
+    const result = await this.mutate(
+      "coder.reviewChanges",
+      {
+        taskId,
+        ...(options?.staged === true ? { staged: true } : {}),
+      },
+      (answer) => {
+        const body = answer as { output: string; empty: boolean; runId?: string };
+        return {
+          ok: true as const,
+          output: body.output,
+          empty: body.empty,
+          ...(body.runId !== undefined ? { runId: body.runId } : {}),
+        };
+      },
+    );
+    // Daemon restores the conversation `runId` after one-shot review; refresh lists + history so
+    // findings appear as a prior slice without anchoring the pane on the ephemeral review run.
+    if (result.ok) {
+      await this.loadLists();
+      await this.openTaskHistory(taskId);
+    }
+    return result;
+  }
+
+  /**
    * Read a project's repository: the state, then its branches.
    *
    * Two calls, in that order, and the second only when the first says `git` — `coder.gitBranches` refuses a

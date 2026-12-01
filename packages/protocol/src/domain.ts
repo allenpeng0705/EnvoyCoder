@@ -1688,6 +1688,13 @@ export const RPC_METHODS = [
    */
   "coder.readWorktreeDiff",
   /**
+   * Model review of the task worktree's git diff via Envoy Harness ACP `session/review`.
+   *
+   * Only for `envoy-harness` (`capabilities.sessionReview`). Other agents refuse — they keep their
+   * own review tools. Prefer an idle live session; otherwise a short-lived ACP session.
+   */
+  "coder.reviewChanges",
+  /**
    * The repository's state, the branches it has, and the two branch actions — all on the **project's own
    * folder**, never on a task's, and all executed by the daemon on the desktop the folder lives on.
    *
