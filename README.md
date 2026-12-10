@@ -201,7 +201,11 @@ Current desktop product version: see the one-line **`VERSION`** file at the repo
 git clone https://github.com/allenpeng0705/EnvoyCoder.git
 cd EnvoyCoder
 npm install
-npm run tauri:dev   # the desktop app (Tauri shell + daemon)
+# Family-same local loop (like EnvoyMesh): backend + Vite UI in two terminals
+npm run node:dev    # daemon alone (alias of `npm run daemon`)
+npm run social:dev  # Vite UI (alias of `npm run dev`)
+# Or one window: Tauri shell + daemon
+npm run tauri:dev
 ```
 
 To bump the desktop version before packaging:
@@ -220,7 +224,7 @@ Useful gates from the repo root:
 ```bash
 npm run gates       # peers, wiring, docs, typecheck, tests, …
 npm run smoke       # real host, real pairing, real agent probes
-npm run daemon      # daemon alone (for pairing a phone in another process)
+npm run node:dev    # daemon alone (alias of `npm run daemon`; for phone pairing, etc.)
 ```
 
 The mobile app is Flutter:
