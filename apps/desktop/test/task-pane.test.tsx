@@ -677,8 +677,9 @@ describe("the composer", () => {
 
   it("shows one queue status line while running, without repeating it in the placeholder", () => {
     renderPane([], { runLive: true, task: { ...task, status: "running" } });
+    // Envoy can steer — status names the Shift/Alt one-shot; agents that must queue stay quieter.
     expect(screen.getByTestId("composer-queue-status").textContent).toBe(
-      "Will send when the agent finishes this reply",
+      "Will send when the agent finishes this reply · Shift-click or Alt+Enter sends now instead",
     );
     const field = screen.getByLabelText("Message the agent") as HTMLTextAreaElement;
     expect(field.placeholder).toBe("Add a follow-up");
@@ -1170,7 +1171,9 @@ describe("the agent's mode control", () => {
     // The list arrives asynchronously, and a pane with no daemon has none at all. Reporting an agent's
     // *lack* of modes when the truth is our own ignorance is the mistake this asserts against.
     renderPane([], { task: envoyTask });
-    expect(screen.getByText(/has not been told which modes Envoy Harness offers yet/)).toBeTruthy();
+    expect(
+      screen.getByText(/Ask Envoy Harness what it offers — EnvoyDev has not learned its modes yet/),
+    ).toBeTruthy();
     expect(screen.getByLabelText("Mode").closest(".composer__chip")?.getAttribute("data-hint") ?? "").not.toContain(
       "does not offer selectable modes",
     );
@@ -1434,7 +1437,9 @@ describe("the model control", () => {
     // rendered without a daemon has none at all. Reporting the agent's *lack* of models when the truth
     // is our own ignorance is the mistake this asserts against.
     renderPane([], { task: envoyTask });
-    expect(screen.getByText(/has not been told which models Envoy Harness offers yet/)).toBeTruthy();
+    expect(
+      screen.getByText(/Ask Envoy Harness what it offers — EnvoyDev has not learned which models/),
+    ).toBeTruthy();
     expect(screen.queryByText(/does not take a model/)).toBeNull();
   });
 });
@@ -1567,7 +1572,9 @@ describe("the thinking control", () => {
 
     const picker = screen.getByLabelText("Thinking") as HTMLSelectElement;
     expect(picker.disabled).toBe(true);
-    expect(screen.getByText(/has not opened a session with DeepSeek Harness yet/)).toBeTruthy();
+    expect(
+      screen.getByText(/Ask DeepSeek Harness what it offers — it only lists thinking levels/),
+    ).toBeTruthy();
     // Not "it offers none", and not "not wired up yet": three different facts, three sentences.
     expect(screen.queryByText(/does not offer a thinking level/)).toBeNull();
     expect(screen.queryByText(/Choosing how much/)).toBeNull();

@@ -559,7 +559,10 @@ export function TaskPane(props: TaskPaneProps): JSX.Element {
       : undefined;
   const selectedModeId = pickedMode ?? storedMode ?? controls.mode.selected ?? undefined;
   const modeEnabled = controls.mode.enabled;
-  const modeOff = modeOffReason(controls.mode, { known: summary !== undefined, agent: agent.label });
+  const modeOff = modeOffReason(controls.mode, {
+    known: summary !== undefined && agent.modes !== undefined,
+    agent: agent.label,
+  });
   // The model's half of the same rule, and it reads the *logic's* answer rather than the task again:
   // `task.model` is handed to `composerControls` above, so "what the control shows" is decided in one
   // place instead of being recomputed here where the two could drift. `undefined` — nothing stored and
@@ -578,8 +581,10 @@ export function TaskPane(props: TaskPaneProps): JSX.Element {
     options: listed,
     stored,
   });
+  // `models === undefined` is ignorance (Ask first), not `kind: "none"` — coalescing in
+  // `composerControls` would otherwise make a provider look like it never takes a model.
   const modelOff = modelOffReason(controls.model, {
-    known: summary !== undefined,
+    known: summary !== undefined && agent.models !== undefined,
     agent: agent.label,
   });
 
@@ -588,7 +593,7 @@ export function TaskPane(props: TaskPaneProps): JSX.Element {
   // is what keeps the first from being read as the second.
   const selectedThinkingLevel = pickedThinking ?? controls.thinking.selected ?? undefined;
   const thinkingOff = thinkingOffReason(controls.thinking, {
-    known: summary !== undefined,
+    known: summary !== undefined && agent.thinking !== undefined,
     agent: agent.label,
   });
   // Idle + a resumable session in the transcript + the agent advertises resume → the next Start
@@ -1383,7 +1388,9 @@ export function TaskPane(props: TaskPaneProps): JSX.Element {
                       className="composer__queue-status"
                       data-testid="composer-queue-status"
                     >
-                      {t("task.composer.queueStatus")}
+                      {followUpMustQueue(task.harness)
+                        ? t("task.composer.queueStatus")
+                        : t("task.composer.send.queued")}
                     </p>
                   </div>
                 );
@@ -1565,6 +1572,8 @@ export function TaskPane(props: TaskPaneProps): JSX.Element {
               modes={controls.mode.options}
               selectedModeId={selectedModeId}
               modeOff={modeOff}
+              modesKind={agent.modes?.kind}
+              catalogueModesHint={agent.catalogueModesHint === true}
               onChooseMode={(chosen) => {
                 setPickedMode(chosen);
                 void props.onChangeMode?.(chosen);

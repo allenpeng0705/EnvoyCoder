@@ -40,6 +40,15 @@ describe("harnessSwitchPatch", () => {
     expect(patch.harness).toBe("deepseek-harness");
   });
 
+  it("always clears thinking when the harness changes", () => {
+    const patch = harnessSwitchPatch(
+      { agentModeId: undefined, model: undefined, thinkingLevel: "high" },
+      "claudecode",
+    );
+    expect(patch.clearThinkingLevel).toBe(true);
+    expect(patch.thinkingLevel).toBeUndefined();
+  });
+
   it("clears a Mobile / Web domain preset when leaving envoy-harness", () => {
     const patch = harnessSwitchPatch(
       {

@@ -85,9 +85,12 @@ class _NewTaskSheet extends StatefulWidget {
 class _NewTaskSheetState extends State<_NewTaskSheet> {
   late String? _projectId;
   late ComposerSelection _selection;
+  late List<HarnessInfo> _harnesses;
   final _prompt = TextEditingController();
   bool _busy = false;
   String? _error;
+  bool _probeBusy = false;
+  bool _probeAskedOnce = false;
 
   ProjectInfo? _projectFor(String? id) {
     for (final p in widget.projects) {
@@ -110,6 +113,53 @@ class _NewTaskSheetState extends State<_NewTaskSheet> {
         (widget.projects.isNotEmpty ? widget.projects.first.id : null);
     final project = _projectFor(_projectId);
     _selection = ComposerSelection(harnessId: _projectAgent(project));
+    _harnesses = List.of(widget.harnesses);
+  }
+
+  Future<void> _probeAgent() async {
+    final id = _selection.harnessId;
+    if (id == null || id.isEmpty || _probeBusy) return;
+    setState(() {
+      _probeBusy = true;
+      _error = null;
+    });
+    try {
+      await widget.client.call('coder.probeSessionOptions', {
+        'harness': id,
+        if (_probeAskedOnce) 'force': true,
+      });
+      final providers = await widget.client.call('coder.listProviders', {});
+      final harnesses = await widget.client.call('coder.listHarnesses', {});
+      final next = <HarnessInfo>[];
+      final list = harnesses['harnesses'];
+      if (list is List) {
+        next.addAll(
+          list.whereType<Map>().map((e) => HarnessInfo.fromJson(Map<String, dynamic>.from(e))),
+        );
+      }
+      final added = providers['providers'];
+      if (added is List) {
+        final taken = next.map((h) => h.id).toSet();
+        for (final raw in added.whereType<Map>()) {
+          final h = HarnessInfo.fromJson(Map<String, dynamic>.from(raw));
+          if (!h.ready || !taken.add(h.id)) continue;
+          next.add(h);
+        }
+      }
+      if (!mounted) return;
+      setState(() {
+        _harnesses = next;
+        _probeAskedOnce = true;
+        _probeBusy = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _probeBusy = false;
+        _probeAskedOnce = true;
+        _error = error.toString();
+      });
+    }
   }
 
   @override
@@ -256,10 +306,13 @@ class _NewTaskSheetState extends State<_NewTaskSheet> {
                 const SizedBox(height: CoderSpace.md2),
               ],
               ComposerControls(
-                harnesses: widget.harnesses,
+                harnesses: _harnesses,
                 selection: _selection,
                 enabled: !_busy,
                 onChanged: (next) => setState(() => _selection = next),
+                onProbeAgent: () => unawaited(_probeAgent()),
+                probeBusy: _probeBusy,
+                probeAskedOnce: _probeAskedOnce,
               ),
               const SizedBox(height: CoderSpace.md2),
               TextField(

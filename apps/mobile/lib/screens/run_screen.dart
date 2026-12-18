@@ -98,6 +98,9 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
   String? _domainPreset;
   List<_SlashCommand> _commands = const [];
   StreamSubscription<Map<String, dynamic>>? _eventSub;
+  bool _probeBusy = false;
+  bool _probeAskedOnce = false;
+  String? _probeError;
 
   TextRevealState _reveal = beginTextReveal('');
   String? _revealMessageId;
@@ -280,6 +283,35 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
         });
       }
     } catch (_) {}
+  }
+
+  /// Ask the selected agent what it offers (`coder.probeSessionOptions`).
+  Future<void> _probeAgent({bool force = false}) async {
+    final id = _selection.harnessId;
+    if (id == null || id.isEmpty || _probeBusy) return;
+    setState(() {
+      _probeBusy = true;
+      _probeError = null;
+    });
+    try {
+      await widget.client.call('coder.probeSessionOptions', {
+        'harness': id,
+        if (force || _probeAskedOnce) 'force': true,
+      });
+      await _loadAgents();
+      if (!mounted) return;
+      setState(() {
+        _probeAskedOnce = true;
+        _probeBusy = false;
+      });
+    } catch (error) {
+      if (!mounted) return;
+      setState(() {
+        _probeBusy = false;
+        _probeAskedOnce = true;
+        _probeError = error.toString();
+      });
+    }
   }
 
   /// Shipped harnesses + added providers + ready catalogue recipes (with documented modes).
@@ -1189,7 +1221,17 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
                         requireApproval: _requireApproval,
                         onChooseAutonomyPreset: (preset) =>
                             unawaited(_applyAutonomyPreset(preset)),
+                        onProbeAgent: () => unawaited(_probeAgent()),
+                        probeBusy: _probeBusy,
+                        probeAskedOnce: _probeAskedOnce,
                       ),
+                      if (_probeError != null) ...[
+                        const SizedBox(height: 4),
+                        Text(
+                          _probeError!,
+                          style: TextStyle(color: colors.statusDanger, fontSize: 12),
+                        ),
+                      ],
                       const SizedBox(height: 8),
                     ],
                     if (_live && !_sessionIdle && !approvalOpen) ...[
@@ -1252,7 +1294,11 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
                                 ],
                                 const SizedBox(height: 4),
                                 Text(
-                                  l10n.runComposerQueueStatus,
+                                  followUpMustQueue(
+                                    _runHarnessId ?? _selection.harnessId,
+                                  )
+                                      ? l10n.runComposerQueueStatus
+                                      : l10n.runComposerQueueStatusSteer,
                                   style: TextStyle(
                                     color: colors.foregroundMuted,
                                     fontSize: 11,

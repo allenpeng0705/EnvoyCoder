@@ -83,6 +83,9 @@ class ComposerControls extends StatelessWidget {
     this.onChooseDomainPreset,
     this.requireApproval,
     this.onChooseAutonomyPreset,
+    this.onProbeAgent,
+    this.probeBusy = false,
+    this.probeAskedOnce = false,
   });
 
   final List<HarnessInfo> harnesses;
@@ -99,16 +102,26 @@ class ComposerControls extends StatelessWidget {
   final bool? requireApproval;
   /// Apply Read only / Default / Full access (Settings + optional mode).
   final ValueChanged<AutonomyPresetId>? onChooseAutonomyPreset;
+  /// Pre-flight Ask — `coder.probeSessionOptions`. Null when the daemon cannot be asked.
+  final VoidCallback? onProbeAgent;
+  /// True while a probe is in flight (disables Ask again).
+  final bool probeBusy;
+  /// True after at least one probe this session (label becomes Ask again).
+  final bool probeAskedOnce;
 
   @override
   Widget build(BuildContext context) {
     final l10n = context.l10n;
     final colors = CoderTheme.of(context);
     final current = harnessById(harnesses, selection.harnessId);
+    final showAsk = current != null &&
+        current.needsSessionProbe &&
+        onProbeAgent != null;
+    // Discover modes: prefer Ask over a disabled Mode stuck on "Not set".
+    final deferModeToAsk = showAsk && current.modesKind == 'session';
 
     // **One line, glyphs instead of category words.** Agent first — it decides which of the other
-    // three exist — then model, mode, thinking. The category is the screen-reader label, not the
-    // visible text.
+    // three exist — then model, mode, thinking. Disabled-with-reason beats hidden (desktop twin).
     final chips = <Widget>[
       if (harnesses.isNotEmpty)
         _ChipButton(
@@ -120,37 +133,53 @@ class ComposerControls extends StatelessWidget {
           colors: colors,
           onTap: () => _pickAgent(context),
         ),
-      if (current != null && current.modelApplicable && current.modelsKind != 'none')
+      if (current != null &&
+          (current.modelsKind == 'listed' ||
+              current.modelsKind == 'free-text' ||
+              (current.modelsKind == 'unknown' && current.needsSessionProbe)))
         _ChipButton(
           icon: Icons.memory,
           label: _modelLabel(l10n, current, selection.model),
           semanticsLabel: l10n.composerModelValue(_modelLabel(l10n, current, selection.model)),
-          tooltip: l10n.composerModelTooltip,
-          enabled: enabled,
+          tooltip: current.modelApplicable &&
+                  (current.modelsKind == 'listed' || current.modelsKind == 'free-text')
+              ? l10n.composerModelTooltip
+              : l10n.composerModelAskFirst(current.label),
+          enabled: enabled &&
+              current.modelApplicable &&
+              (current.modelsKind == 'listed' || current.modelsKind == 'free-text'),
           colors: colors,
           onTap: () => _pickModel(context, current),
         ),
-      if (current != null && current.agentModeApplicable && current.modes.isNotEmpty)
+      if (current != null &&
+          !deferModeToAsk &&
+          ((current.modesKind == 'listed' && current.modes.isNotEmpty) ||
+              current.modesKind == 'session'))
         _ChipButton(
           icon: Icons.tune,
           label: _modeLabel(l10n, current, selection.agentModeId),
           semanticsLabel: l10n.composerModeValue(_modeLabel(l10n, current, selection.agentModeId)),
-          tooltip: l10n.composerModeTooltip,
-          enabled: enabled,
+          tooltip: current.agentModeApplicable && current.modes.isNotEmpty
+              ? l10n.composerModeTooltip
+              : l10n.composerModeAskFirst(current.label),
+          enabled: enabled && current.agentModeApplicable && current.modes.isNotEmpty,
           colors: colors,
           onTap: () => _pickMode(context, current),
         ),
       if (current != null &&
-          current.thinkingApplicable &&
-          current.thinkingKind == 'listed' &&
-          current.thinkingOptions.isNotEmpty)
+          (current.thinkingKind == 'listed' || current.thinkingKind == 'session'))
         _ChipButton(
           icon: Icons.lightbulb_outline,
           label: _thinkingLabel(l10n, current, selection.thinkingLevel),
           semanticsLabel:
               l10n.composerThinkingValue(_thinkingLabel(l10n, current, selection.thinkingLevel)),
-          tooltip: l10n.composerThinkingTooltip,
-          enabled: enabled,
+          tooltip: current.thinkingApplicable && current.thinkingKind == 'listed'
+              ? l10n.composerThinkingTooltip
+              : l10n.composerThinkingAskFirst(current.label),
+          enabled: enabled &&
+              current.thinkingApplicable &&
+              current.thinkingKind == 'listed' &&
+              current.thinkingOptions.isNotEmpty,
           colors: colors,
           onTap: () => _pickThinking(context, current),
         ),
@@ -190,18 +219,44 @@ class ComposerControls extends StatelessWidget {
 
     // A harness list that has not arrived leaves nothing to set up, and a row of nothing would spend
     // the composer on a gap. An agent with no model / mode / thinking still shows the Agent chip.
-    if (chips.isEmpty) return const SizedBox.shrink();
+    if (chips.isEmpty && !showAsk) return const SizedBox.shrink();
 
     // **`Flexible`, so it is one line by construction.** Each chip takes what its own text needs and no
     // more, and a value too long for its share ellipsizes inside the chip instead of pushing the row
     // onto a second line — which is what the `Wrap` did, and what the owner asked to stop. Three chips
     // share the width at 320pt with room for a chip glyph and a readable value each.
-    return Row(
+    final chipRow = chips.isEmpty
+        ? null
+        : Row(
+            children: [
+              for (var index = 0; index < chips.length; index += 1) ...[
+                if (index > 0) const SizedBox(width: CoderSpace.sm2),
+                Flexible(child: chips[index]),
+              ],
+            ],
+          );
+    final askRow = !showAsk
+        ? null
+        : Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: enabled && !probeBusy ? onProbeAgent : null,
+              child: Text(
+                probeBusy
+                    ? l10n.composerProbeAsking(current.label)
+                    : probeAskedOnce
+                        ? l10n.composerProbeAskAgain(current.label)
+                        : l10n.composerProbeAsk(current.label),
+              ),
+            ),
+          );
+    if (chipRow == null) return askRow ?? const SizedBox.shrink();
+    if (askRow == null) return chipRow;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (var index = 0; index < chips.length; index += 1) ...[
-          if (index > 0) const SizedBox(width: CoderSpace.sm2),
-          Flexible(child: chips[index]),
-        ],
+        chipRow,
+        askRow,
       ],
     );
   }

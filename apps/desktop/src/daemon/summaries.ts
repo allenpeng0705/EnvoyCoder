@@ -43,6 +43,7 @@ import {
   harnessDefinition,
   providerEnvState,
   resolveCatalogModeParam,
+  providerSessionFacts,
   sessionFacts,
   sessionModeFacts,
   type HarnessProbe,
@@ -222,10 +223,9 @@ export function authOf(record: AgentAuthObservation | undefined): HarnessAuth {
  * provider adds are its command line — so a user can see what the row would run — and the environment
  * variables it names, each with whether this daemon has it.
  *
- * There is no `models` / `thinking` until a session exists. **Modes** come from a catalogue wire
- * list when the entry documents one, from a live `session/new` observation (a run or
- * `coder.probeSessionOptions`), or as `session` for discover-at-session catalogue entries until
- * asked.
+ * **Modes** come from a catalogue wire list, a live observation, or `session` for discover agents.
+ * **Models / thinking** appear only after a session observation (`providerSessionFacts`) — there is
+ * no static catalogue list for a user-declared provider.
  */
 export function summarizeProvider(
   provider: AgentProviderConfig,
@@ -266,6 +266,14 @@ export function summarizeProvider(
   );
   const agentMode =
     provider.transport === "acp" && modes?.kind === "listed" && modeParam !== undefined;
+  const session =
+    provider.transport === "acp" && observed !== undefined
+      ? providerSessionFacts(observed)
+      : undefined;
+  const canSetModel =
+    provider.transport === "acp" && session?.models?.kind === "listed";
+  const canSetThinking =
+    provider.transport === "acp" && session?.thinking?.kind === "listed";
   return {
     id: provider.id,
     label: provider.label,
@@ -277,6 +285,21 @@ export function summarizeProvider(
     availability: harnessAvailability(result),
     ...(auth !== undefined ? { auth: authOf(auth) } : {}),
     ...(modes !== undefined ? { modes, agentMode } : {}),
+    ...(session?.models !== undefined ? { models: session.models, canSetModel } : {}),
+    ...(session?.thinking !== undefined
+      ? { thinking: session.thinking, canSetThinking }
+      : provider.transport === "acp"
+        ? {
+            // Unobserved ACP provider: mark thinking `session` so Ask appears (desktop + mobile).
+            // Do not invent free-text models — wire shape is unknown until a session answers.
+            thinking: {
+              kind: "session" as const,
+              options: [],
+              source: `No session observed yet for ${provider.id}; Ask what it offers.`,
+            },
+            canSetThinking: false,
+          }
+        : {}),
     detail:
       result.state === "ready"
         ? `Ready to run${result.binaryPath ? ` (${result.binaryPath})` : ""}.`

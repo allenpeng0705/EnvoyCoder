@@ -2025,7 +2025,16 @@ export interface AgentProviderSummary {
    * modes default to ACP `modeId` when the catalogue did not record one.
    */
   agentMode?: boolean;
-
+  /**
+   * Models / thinking from the last session observation (probe or run). Absent until a session
+   * has been opened for this provider — same honesty as modes before Ask.
+   */
+  models?: AgentModels;
+  thinking?: AgentThinking;
+  /** True when `models.kind` is `"listed"` and the daemon can apply a choice via `set_config_option`. */
+  canSetModel?: boolean;
+  /** True when `thinking.kind` is `"listed"` and the daemon can apply a choice via `set_config_option`. */
+  canSetThinking?: boolean;
 }
 
 export const AgentProviderSummarySchema = z
@@ -2042,6 +2051,10 @@ export const AgentProviderSummarySchema = z
     catalogEntryId: z.string().min(1).optional(),
     modes: AgentModesSchema.optional(),
     agentMode: z.boolean().optional(),
+    models: AgentModelsSchema.optional(),
+    thinking: AgentThinkingSchema.optional(),
+    canSetModel: z.boolean().optional(),
+    canSetThinking: z.boolean().optional(),
   })
   .strict();
 

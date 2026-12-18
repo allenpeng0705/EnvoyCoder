@@ -107,6 +107,11 @@ export interface ComposerAgent {
    * catalogued CLI could offer one this build has no way to deliver. `undefined` is again **no**.
    */
   thinkingApplicable?: boolean;
+  /**
+   * Hand-typed provider id that collides with a catalogue recipe which documents modes — modes stay
+   * off until Add-from-catalogue (no `catalogEntryId`). Composer may show a one-line hint.
+   */
+  catalogueModesHint?: boolean;
 }
 
 /**
@@ -669,7 +674,7 @@ export function composerControls(
     modeBundle === undefined
       ? undefined
       : modeKind === "session"
-        ? `EnvoyDev has not been told which modes ${agent.label} offers yet, so the picker is off for now.`
+        ? `Ask ${agent.label} what it offers — EnvoyDev has not learned its modes yet.`
         : !modesKnown
           ? `${agent.label} does not offer selectable modes.`
           : agent.modesApplicable !== true
@@ -752,23 +757,25 @@ export function composerControls(
   const thinking = agent.thinking;
   const thinkingKind = thinking?.kind ?? "none";
   const thinkingEnabled = thinkingKind === "listed" && agent.thinkingApplicable === true;
+  // Prefer `session` (our ignorance — Ask / first run) over `notWired`: an unobserved provider is
+  // marked session so Ask appears, and must not read as "this build cannot deliver a level".
   const thinkingReason = thinking === undefined
     ? undefined
     : thinkingKind === "none"
       ? `${agent.label} does not offer a thinking level.`
-      : agent.thinkingApplicable !== true
-        ? `Choosing how much ${agent.label} thinks is not wired up yet, so the control is off rather than silently ignored.`
-        : thinkingKind === "session"
-          ? `EnvoyDev has not opened a session with ${agent.label} yet, and ${agent.label} only lists its thinking levels inside a session — so there is nothing to choose from until it has run once.`
+      : thinkingKind === "session"
+        ? `Ask ${agent.label} what it offers — it only lists thinking levels inside a session, and EnvoyDev has not asked yet.`
+        : agent.thinkingApplicable !== true
+          ? `Choosing how much ${agent.label} thinks is not wired up yet, so the control is off rather than silently ignored.`
           : undefined;
   const thinkingReasonKey: MessageKey | undefined = thinking === undefined
     ? undefined
     : thinkingKind === "none"
       ? "task.composer.thinking.none"
-      : agent.thinkingApplicable !== true
-        ? "task.composer.thinking.notWired"
-        : thinkingKind === "session"
-          ? "task.composer.thinking.notSeen"
+      : thinkingKind === "session"
+        ? "task.composer.thinking.notSeen"
+        : agent.thinkingApplicable !== true
+          ? "task.composer.thinking.notWired"
           : undefined;
 
   /* ── sending ── */

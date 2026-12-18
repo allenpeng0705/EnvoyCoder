@@ -5,8 +5,13 @@
  * --watch`. The match is the command itself, or — when the step is not a command — the tool and the
  * file it names. A step we cannot name is not remembered: remembering "bash" would allow every
  * command.
+ *
+ * Pathless tools still need a *specific* fingerprint or the same defect returns:
+ *   * `apply_patch` — sorted file paths from the patch text, or a content hash when headers are missing
+ *   * `glob` / `grep` — pattern (+ optional path / file-glob), never the bare tool name
  */
 
+import { createHash } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 
@@ -25,8 +30,27 @@ export function permissionMemoryKey(input: { toolName?: string; args?: unknown }
     if (command !== "") return `command\t${command}`;
   }
   const tool = input.toolName?.trim();
+  if (tool === undefined || tool === "") return undefined;
+
+  // Tool-specific fingerprints first: glob/grep also carry an optional `path`, and that must not
+  // collapse to `file\tglob\t…` (which would allow every pattern under the same directory).
+  if (tool === "apply_patch") {
+    const patchKey = applyPatchMemoryKey(args);
+    return patchKey !== undefined ? `patch\t${patchKey}` : undefined;
+  }
+  if (tool === "glob") {
+    const pattern = stringArg(args, "pattern");
+    if (pattern === undefined) return undefined;
+    return `glob\t${pattern}\t${stringArg(args, "path") ?? ""}`;
+  }
+  if (tool === "grep") {
+    const pattern = stringArg(args, "pattern");
+    if (pattern === undefined) return undefined;
+    return `grep\t${pattern}\t${stringArg(args, "path") ?? ""}\t${stringArg(args, "glob") ?? ""}`;
+  }
+
   const path = firstPath(args);
-  if (tool !== undefined && tool !== "" && path !== undefined) return `file\t${tool}\t${path}`;
+  if (path !== undefined) return `file\t${tool}\t${path}`;
   return undefined;
 }
 
@@ -45,7 +69,51 @@ export function approvalSubject(args: unknown): string | undefined {
   }
   const path = firstPath(record);
   if (path !== undefined) return truncateSubject(path);
+  const pattern = stringArg(record, "pattern");
+  if (pattern !== undefined) return truncateSubject(pattern);
+  const patchPaths = applyPatchPaths(record);
+  if (patchPaths.length === 1) return truncateSubject(patchPaths[0]!);
+  if (patchPaths.length > 1) {
+    return truncateSubject(`${patchPaths[0]} (+${patchPaths.length - 1} more)`);
+  }
   return undefined;
+}
+
+/** Paths named in an `apply_patch` body — same headers the harness safe-only classifier reads. */
+export function applyPatchPaths(args: Record<string, unknown> | unknown): string[] {
+  const record = asRecord(args);
+  if (record === undefined) return [];
+  const patch = record.patch;
+  if (typeof patch !== "string" || patch.trim() === "") return [];
+  const paths: string[] = [];
+  const seen = new Set<string>();
+  for (const line of patch.replace(/\r\n/g, "\n").split("\n")) {
+    const update = /^\*\*\*\s+Update File:\s+(.+)$/.exec(line);
+    const addFile = /^\*\*\*\s+Add File:\s+(.+)$/.exec(line);
+    const unified = /^\+\+\+\s+(?:b\/)?(.+)$/.exec(line);
+    const raw = (update?.[1] ?? addFile?.[1] ?? unified?.[1] ?? "").trim();
+    if (!raw || raw === "/dev/null") continue;
+    if (seen.has(raw)) continue;
+    seen.add(raw);
+    paths.push(raw);
+  }
+  return paths;
+}
+
+function applyPatchMemoryKey(args: Record<string, unknown>): string | undefined {
+  const paths = applyPatchPaths(args);
+  if (paths.length > 0) return [...paths].sort().join("|");
+  const patch = args.patch;
+  if (typeof patch !== "string" || patch.trim() === "") return undefined;
+  // Exact same patch text only — never a bare "apply_patch" key.
+  return createHash("sha256").update(patch.replace(/\r\n/g, "\n")).digest("hex").slice(0, 32);
+}
+
+function stringArg(args: Record<string, unknown>, name: string): string | undefined {
+  const value = args[name];
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  return trimmed !== "" ? trimmed : undefined;
 }
 
 function truncateSubject(value: string): string {

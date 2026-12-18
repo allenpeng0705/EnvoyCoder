@@ -90,6 +90,7 @@ import {
   observeSessionOptions,
   ompApprovalLaunchArgs,
   collaborationModeToSet,
+  resolveObservedSessionConfig,
 } from "@envoydev/agent-catalog";
 import { cataloguedUnattendedModeId } from "@envoydev/agent-catalog/catalog";
 import type { PlatformId } from "@envoydev/platform";
@@ -907,12 +908,47 @@ export class RunManager {
     // failure — a sentence a translated window cannot render, from a layer that cannot know which
     // refusal it is — where this produces the keyed one. Both refuse; only one of them is explainable
     // to a user.
-    const modelConfig = shipped ? resolveModelDelivery(shipped, model) : undefined;
+    const observedOptions = this.deps.store.sessionOptions(runHarness);
+    const providerLabel = provider?.label ?? runHarness;
+    const modelConfig = shipped
+      ? resolveModelDelivery(shipped, model)
+      : resolveObservedSessionConfig(observedOptions, "model", model);
+    // Providers: a chosen model with no config to send would name the model on the run while the
+    // agent kept its default — refuse before spawn (same honesty as shipped resolveModelDelivery).
+    if (!shipped && model !== undefined && model !== "" && modelConfig === undefined) {
+      throw coderError(
+        ENVOYDEV_ERRORS.badRequest,
+        observedOptions === undefined
+          ? `${providerLabel} has not told EnvoyDev which models it offers yet. Ask what it offers, then choose a model.`
+          : `${providerLabel} does not publish a model called "${model}", so the run was not started.`,
+        observedOptions === undefined
+          ? ref("error.modelNeedsObservation", { harness: providerLabel })
+          : ref("error.modelUnknown", { harness: providerLabel, model }),
+      );
+    }
     // The thinking level, on the same terms and with an extra one recorded below: the *value* is not
     // checked against anything we have seen, because the observed list is a record of an earlier
     // session and the agent is the authority on what it currently accepts.
     const thinkingLevel = input.thinkingLevel ?? task.thinkingLevel;
-    const thinkingConfig = shipped ? resolveThinkingDelivery(shipped, thinkingLevel) : undefined;
+    const thinkingConfig = shipped
+      ? resolveThinkingDelivery(shipped, thinkingLevel)
+      : resolveObservedSessionConfig(observedOptions, "thinking", thinkingLevel);
+    if (
+      !shipped &&
+      thinkingLevel !== undefined &&
+      thinkingLevel !== "" &&
+      thinkingConfig === undefined
+    ) {
+      throw coderError(
+        ENVOYDEV_ERRORS.harnessUnsupported,
+        observedOptions === undefined
+          ? `${providerLabel} has not told EnvoyDev which thinking levels it offers yet. Leave thinking unset, or Ask what it offers first.`
+          : `${providerLabel} cannot be given a thinking level over the protocol EnvoyDev speaks to it, so the run was not started. Leave the thinking level unset to run ${providerLabel} the way it decides for itself.`,
+        observedOptions === undefined
+          ? ref("error.thinkingNeedsObservation", { harness: providerLabel })
+          : ref("error.thinkingUnsupported", { harness: providerLabel }),
+      );
+    }
     /**
      * Whether this agent asks before destructive actions — the app setting, resolved for *this* agent.
      *
@@ -1004,9 +1040,10 @@ export class RunManager {
       id: runId,
       taskId: task.id,
       harness: runHarness,
-      ...(model ? { model } : {}),
-      // Only when the agent accepted it, which `resolveThinkingDelivery` has just established: a run
-      // that named a level the agent refused never gets here, so this field cannot claim one.
+      // Only when a config (or argv) will actually carry it — never name a model we did not apply.
+      ...(modelConfig && model ? { model } : {}),
+      // Only when the agent accepted it, which `resolveThinkingDelivery` / observed resolve has just
+      // established: a run that named a level we could not send never gets here.
       ...(thinkingConfig && thinkingLevel ? { thinkingLevel } : {}),
       hostId: runHostId,
       startedAt: this.now(),
@@ -1947,8 +1984,9 @@ export class RunManager {
           detail:
             step !== undefined
               ? keyed(
-                  "approval.detail.remember",
-                  "Allowing this step lets it run again in this project without asking.",
+                  "approval.detail.rememberNamed",
+                  `Allowing “${step}” again in this project will not ask.`,
+                  { step },
                 )
               : keyed(
                   "approval.detail",

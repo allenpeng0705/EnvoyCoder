@@ -106,7 +106,14 @@ export interface ComposerControlsProps {
   selectedModeId: string | undefined;
   /** Which reason leaves the picker off — a key and its values, or nothing when it works. */
   modeOff?: ModeOffReason | undefined;
+  /**
+   * When `"session"`, modes exist only after Ask / a run — prefer the Ask CTA over a disabled Mode
+   * chip that only says "unset".
+   */
+  modesKind?: "listed" | "session" | "none";
   onChooseMode: (id: string) => void;
+  /** Hand-typed provider that collides with a catalogue recipe — one-line Add hint. */
+  catalogueModesHint?: boolean;
   /**
    * Which of the three model controls to draw — **carried, not inferred from `models.length`**.
    *
@@ -409,11 +416,18 @@ export function ComposerControls(props: ComposerControlsProps): JSX.Element {
         )
       : null;
 
+  // Discover-at-session modes: empty list + Ask is clearer than a disabled Mode stuck on "Not set".
+  const deferModeToAsk =
+    props.modesKind === "session" &&
+    props.probeAction !== undefined &&
+    props.onProbeAgent !== undefined;
+
   return (
     <>
       {confirmDialog}
       <div className="composer__controls">
         <div className="composer__chips">
+        {deferModeToAsk ? null : (
         <span
           className="composer__chip has-hint"
           data-hint={t("task.composer.hint.mode")}
@@ -502,6 +516,7 @@ export function ComposerControls(props: ComposerControlsProps): JSX.Element {
             </p>
           )}
         </span>
+        )}
 
         {/* **Three shapes for three facts, and the middle one is the reason this is not one `<select>`.**
             A list to choose from is a picker. An agent that publishes none and takes one is a text field —
@@ -711,12 +726,21 @@ export function ComposerControls(props: ComposerControlsProps): JSX.Element {
 
           One line at the most, in that order. Measured: `composer-notes.test.tsx` counts them. */}
       {(probeText !== undefined && probeText !== "") ||
-        (props.probeAction !== undefined && props.onProbeAgent !== undefined) ? (
+        (props.probeAction !== undefined && props.onProbeAgent !== undefined) ||
+        props.catalogueModesHint === true ? (
         <p className="composer__control-note">
-          {probeText === undefined ? null : <span>{probeText}</span>}
+          {props.catalogueModesHint === true ? (
+            <span>{t("task.composer.catalogueModesHint", { agent: props.agentLabel })}</span>
+          ) : null}
+          {probeText === undefined ? null : (
+            <span>
+              {props.catalogueModesHint === true ? " " : null}
+              {probeText}
+            </span>
+          )}
           {props.probeAction === undefined || props.onProbeAgent === undefined ? null : (
             <>
-              {probeText === undefined ? null : " "}
+              {probeText === undefined && props.catalogueModesHint !== true ? null : " "}
               <button
                 type="button"
                 className="button button--ghost"

@@ -72,6 +72,50 @@ void main() {
       expect(harness.modes.map((m) => m.id).toList(), ['default', 'yolo']);
     });
 
+    test('honours provider canSetModel / canSetThinking after a session observation', () {
+      final harness = HarnessInfo.fromJson({
+        'id': 'gemini',
+        'label': 'Gemini CLI',
+        'models': {
+          'kind': 'listed',
+          'options': [
+            {'id': 'gemini-2.5-flash', 'label': 'Flash'},
+          ],
+        },
+        'thinking': {
+          'kind': 'listed',
+          'options': [
+            {'value': 'high', 'label': 'High'},
+          ],
+        },
+        'canSetModel': true,
+        'canSetThinking': true,
+        'availability': {'state': 'ready'},
+      });
+      expect(harness.modelApplicable, isTrue);
+      expect(harness.thinkingApplicable, isTrue);
+      expect(harness.modelsKind, 'listed');
+      expect(harness.modelOptions.single.id, 'gemini-2.5-flash');
+      expect(harness.thinkingOptions.single.value, 'high');
+      expect(harness.needsSessionProbe, isFalse);
+    });
+
+    test('needsSessionProbe for unobserved and session-discover agents', () {
+      final unobserved = HarnessInfo.fromJson({
+        'id': 'my-agent',
+        'label': 'My Agent',
+        'availability': {'state': 'ready'},
+      });
+      expect(unobserved.needsSessionProbe, isTrue);
+      final discover = HarnessInfo.fromJson({
+        'id': 'kiro',
+        'label': 'Kiro',
+        'modes': {'kind': 'session', 'options': [], 'source': 'discover'},
+        'availability': {'state': 'ready'},
+      });
+      expect(discover.needsSessionProbe, isTrue);
+    });
+
     test('keeps discover modes as session with an empty list', () {
       final harness = HarnessInfo.fromJson({
         'id': 'kiro',

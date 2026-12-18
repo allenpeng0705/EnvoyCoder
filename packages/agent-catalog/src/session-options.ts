@@ -349,12 +349,30 @@ function valueShapeFor(id: HarnessId): ModelValueShape {
 
 /** The models an observed record actually yields, which is `[]` when its values are not model pairs. */
 function observedModels(id: HarnessId, options: readonly ObservedSessionOption[]): AgentModel[] {
+  // One shape only: falling through to bare-id would treat garbage JSON as a model id and replace
+  // DeepSeek's free-text catalogue answer with a fake listed list.
+  return observedModelsWithShapes(options, [valueShapeFor(id)]);
+}
+
+/**
+ * Decode model select values under the given shapes, in order.
+ *
+ * Providers have no catalogue delivery table: try JSON pair first (DeepSeek-shaped values), then
+ * bare id (Gemini / Qwen). Bare-id first would swallow every JSON-pair string as a fake model id.
+ */
+function observedModelsWithShapes(
+  options: readonly ObservedSessionOption[],
+  shapes: readonly ModelValueShape[],
+): AgentModel[] {
   const option = findOption(options, MODEL_CATEGORY, "model");
   if (option === undefined) return [];
-  const shape = valueShapeFor(id);
   const out: AgentModel[] = [];
   for (const value of option.values) {
-    const decoded = decodeModelValue(value.value, shape);
+    let decoded: { provider: string; model: string; id: string } | undefined;
+    for (const shape of shapes) {
+      decoded = decodeModelValue(value.value, shape);
+      if (decoded !== undefined) break;
+    }
     if (decoded === undefined) continue;
     out.push({
       id: decoded.id,
@@ -634,4 +652,93 @@ export function sessionFacts(
         };
 
   return { models: resolvedModels, thinking, ...(modes !== undefined ? { modes } : {}) };
+}
+
+/**
+ * Models / thinking from a session observation for a **provider** (no HarnessId catalogue table).
+ *
+ * Modes stay on `sessionModeFacts` (catalogue + observation). Here we only fill what
+ * `configOptions` published — same three-state honesty as `sessionFacts`, without inventing a
+ * static list for an agent we never catalogued that way.
+ */
+export function providerSessionFacts(
+  observed: ObservedSessionOptions | undefined,
+): { models?: AgentModels; thinking?: AgentThinking } {
+  if (observed === undefined) return {};
+  const at = observed.observedAt;
+  const listed = observedModelsWithShapes(observed.options, ["json-pair", "bare-id"]);
+  const models: AgentModels =
+    listed.length > 0
+      ? {
+          kind: "listed",
+          options: listed,
+          source:
+            `Observed from a session this daemon opened at ${at}: the agent's own model option ` +
+            `enumerated ${listed.length} model(s).`,
+          observedAt: at,
+        }
+      : {
+          kind: "none",
+          options: [],
+          source:
+            `Observed: the session opened at ${at} published no decodeable model option, ` +
+            `so there is no list to offer from that session.`,
+          observedAt: at,
+        };
+
+  const thought = findOption(observed.options, THOUGHT_LEVEL_CATEGORY, "reasoning_effort");
+  const thinking: AgentThinking =
+    thought === undefined || thought.values.length === 0
+      ? {
+          kind: "none",
+          options: [],
+          source:
+            `Observed: the session opened at ${at} published no option in the ` +
+            `${THOUGHT_LEVEL_CATEGORY} category.`,
+          observedAt: at,
+        }
+      : {
+          kind: "listed",
+          options: thought.values,
+          source:
+            `Observed from a session this daemon opened at ${at}: "${thought.configId}" ` +
+            `enumerated ${thought.values.length} value(s).`,
+          observedAt: at,
+        };
+
+  return { models, thinking };
+}
+
+/**
+ * `session/set_config_option` payload for a chosen model or thinking level, from an observation.
+ *
+ * Providers have no `HARNESS_*_DELIVERY` row: the config id and wire value come from what the
+ * agent published. Matching prefers the decoded model id (composer stores that), then the raw
+ * select value.
+ *
+ * **Thinking** sends the chosen value whenever a thought_level option exists — the observed list
+ * is a stale record, and the agent validates the level (same honesty as `resolveThinkingDelivery`).
+ * **Model** still requires a match: without one we cannot know which wire encoding to send.
+ */
+export function resolveObservedSessionConfig(
+  observed: ObservedSessionOptions | undefined,
+  kind: "model" | "thinking",
+  chosen: string | undefined,
+): { configId: string; value: string } | undefined {
+  if (chosen === undefined || chosen === "" || observed === undefined) return undefined;
+  if (kind === "thinking") {
+    const thought = findOption(observed.options, THOUGHT_LEVEL_CATEGORY, "reasoning_effort");
+    if (thought === undefined) return undefined;
+    return { configId: thought.configId, value: chosen };
+  }
+  const option = findOption(observed.options, MODEL_CATEGORY, "model");
+  if (option === undefined) return undefined;
+  for (const value of option.values) {
+    if (value.value === chosen) return { configId: option.configId, value: value.value };
+    for (const shape of ["json-pair", "bare-id"] as const) {
+      const decoded = decodeModelValue(value.value, shape);
+      if (decoded?.id === chosen) return { configId: option.configId, value: value.value };
+    }
+  }
+  return undefined;
 }

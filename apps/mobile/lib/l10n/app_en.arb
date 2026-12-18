@@ -2126,6 +2126,52 @@
   "@composerThinkingTooltip": {
     "description": "composerthinkingtooltip — Reused from desktop task.composer.thinking.title"
   },
+  "composerModelAskFirst": "Ask {agent} what it offers — EnvoyDev has not learned which models it lists yet.",
+  "@composerModelAskFirst": {
+    "description": "Disabled model chip — Ask first (desktop task.composer.model.unknown)",
+    "placeholders": {
+      "agent": { "type": "String" }
+    }
+  },
+  "composerModeAskFirst": "Ask {agent} what it offers — EnvoyDev has not learned its modes yet.",
+  "@composerModeAskFirst": {
+    "description": "Disabled mode chip — Ask first",
+    "placeholders": {
+      "agent": { "type": "String" }
+    }
+  },
+  "composerThinkingAskFirst": "Ask {agent} what it offers — EnvoyDev has not learned its thinking levels yet.",
+  "@composerThinkingAskFirst": {
+    "description": "Disabled thinking chip — Ask first",
+    "placeholders": {
+      "agent": { "type": "String" }
+    }
+  },
+  "composerProbeAsk": "Ask {agent} what it offers",
+  "@composerProbeAsk": {
+    "description": "task.composer.probe.ask",
+    "placeholders": {
+      "agent": { "type": "String" }
+    }
+  },
+  "composerProbeAskAgain": "Ask {agent} again",
+  "@composerProbeAskAgain": {
+    "description": "task.composer.probe.askAgain",
+    "placeholders": {
+      "agent": { "type": "String" }
+    }
+  },
+  "composerProbeAsking": "Asking {agent}…",
+  "@composerProbeAsking": {
+    "description": "Short busy label while probeSessionOptions runs",
+    "placeholders": {
+      "agent": { "type": "String" }
+    }
+  },
+  "runComposerQueueStatusSteer": "Will send when the agent finishes this reply · Settings Steer interrupts when this agent allows it",
+  "@runComposerQueueStatusSteer": {
+    "description": "Queue status when steer can apply (Envoy / DeepSeek)"
+  },
   "composerPlanOn": "Plan",
   "@composerPlanOn": {
     "description": "composerplanon — Plan mode is on"

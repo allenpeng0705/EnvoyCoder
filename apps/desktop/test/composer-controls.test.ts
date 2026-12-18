@@ -327,7 +327,7 @@ describe("the model control is honest about what it can do", () => {
 
     const off = modelOffReason(controls.model, { known: false, agent: "Claude Code" });
     expect(off?.key).toBe("task.composer.model.unknown");
-    expect(createTranslator("en").t(off!.key, off!.values)).toMatch(/has not been told which models/);
+    expect(createTranslator("en").t(off!.key, off!.values)).toMatch(/Ask Claude Code what it offers/);
     // Not the agent's fault, and not the same sentence.
     expect(off?.key).not.toBe("task.composer.model.none");
 
@@ -473,8 +473,8 @@ describe("the thinking control is honest about what it can do", () => {
     expect(off?.key).not.toBe("task.composer.thinking.none");
     // The sentence names the agent *and* the one thing that would fix it, because this is the only
     // disabled state a user can resolve on their own.
-    expect(createTranslator("en").t(off!.key, off!.values)).toMatch(/has not opened a session with DeepSeek Harness yet/);
-    expect(createTranslator("en").t(off!.key, off!.values)).toMatch(/until it has run once/);
+    expect(createTranslator("en").t(off!.key, off!.values)).toMatch(/Ask DeepSeek Harness what it offers/);
+    expect(createTranslator("en").t(off!.key, off!.values)).toMatch(/thinking levels inside a session/);
     // And the same reason the module words in English, asserted word for word — one sentence, two
     // renderers, which is the arrangement `error.*` uses for the daemon's refusals.
     expect(createTranslator("en").t(off!.key, off!.values)).toBe(controls.thinking.reason);
@@ -521,7 +521,7 @@ describe("the thinking control is honest about what it can do", () => {
 
     const off = thinkingOffReason(controls.thinking, { known: false, agent: "Claude Code" });
     expect(off?.key).toBe("task.composer.thinking.unknown");
-    expect(createTranslator("en").t(off!.key, off!.values)).toMatch(/has not been told what Claude Code offers yet/);
+    expect(createTranslator("en").t(off!.key, off!.values)).toMatch(/Ask Claude Code what it offers/);
     expect(off?.key).not.toBe("task.composer.thinking.none");
     expect(off?.key).not.toBe("task.composer.thinking.notSeen");
 
@@ -635,6 +635,43 @@ describe("the controls follow the agent's capabilities", () => {
     expect(controls.controls.find((c) => c.kind === "cancel")?.enabled).toBe(false);
     expect(controls.controls.find((c) => c.kind === "approvals")?.enabled).toBe(false);
     expect(provider.modesApplicable).toBe(false);
+    expect(provider.modelApplicable).toBe(false);
+    expect(provider.thinkingApplicable).toBe(false);
+  });
+
+  it("enables model and thinking for a provider only after canSet* lands", async () => {
+    const { agentForProvider } = await import("../src/composer/agent-for.js");
+    const provider = agentForProvider("gemini", {
+      label: "Gemini CLI",
+      availability: { state: "ready" },
+      canSetModel: true,
+      canSetThinking: true,
+      models: {
+        kind: "listed",
+        options: [{ id: "gemini-2.5-flash", label: "Flash", provider: "acp", model: "gemini-2.5-flash" }],
+        source: "test",
+      },
+      thinking: {
+        kind: "listed",
+        options: [{ value: "high", label: "High" }],
+        source: "test",
+      },
+    });
+    expect(provider.modelApplicable).toBe(true);
+    expect(provider.thinkingApplicable).toBe(true);
+    expect(provider.models?.options.map((model) => model.id)).toEqual(["gemini-2.5-flash"]);
+  });
+
+  it("marks an unobserved stored provider so Ask can unlock models", async () => {
+    const { agentForProvider } = await import("../src/composer/agent-for.js");
+    const { publishesOnlyInSession } = await import("../src/composer/probe.js");
+    const provider = agentForProvider("my-gemini", {
+      label: "My Gemini",
+      availability: { state: "ready" },
+    });
+    expect(provider.thinking?.kind).toBe("session");
+    expect(provider.models).toBeUndefined();
+    expect(publishesOnlyInSession(provider)).toBe(true);
   });
 
   it("offers modes for a provider when the summary carries catalogue-documented ones", async () => {

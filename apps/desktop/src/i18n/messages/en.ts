@@ -432,7 +432,7 @@ export const en = {
     "Choosing a mode for {agent} is not wired up yet, so the picker is off rather than silently ignored.",
   // A third, and the one that is easiest to mistake for the first: nothing has told us yet.
   "task.composer.agentMode.unknown":
-    "EnvoyDev has not been told which modes {agent} offers yet, so the picker is off for now.",
+    "Ask {agent} what it offers — EnvoyDev has not learned its modes yet.",
 
   /* ── the model the task runs on ──
      The third control, and the one with the most ways to be wrong, so its states are spelled out.
@@ -456,7 +456,7 @@ export const en = {
   "task.composer.model.notWired":
     "Choosing a model for {agent} is not wired up yet, so the control is off rather than silently ignored.",
   "task.composer.model.unknown":
-    "EnvoyDev has not been told which models {agent} offers yet, so the control is off for now.",
+    "Ask {agent} what it offers — EnvoyDev has not learned which models it lists yet.",
   // The free-text case: the agent accepts a model and publishes no list we can read before a run
   // exists. The field is *usable* — this note says what shape the value has to be, and why.
   "task.composer.model.freeText":
@@ -493,11 +493,11 @@ export const en = {
   // have not seen yet, or this build cannot deliver one. Only the first is about the agent.
   "task.composer.thinking.none": "{agent} does not offer a thinking level.",
   "task.composer.thinking.notSeen":
-    "EnvoyDev has not opened a session with {agent} yet, and {agent} only lists its thinking levels inside a session — so there is nothing to choose from until it has run once.",
+    "Ask {agent} what it offers — it only lists thinking levels inside a session, and EnvoyDev has not asked yet.",
   "task.composer.thinking.notWired":
     "Choosing how much {agent} thinks is not wired up yet, so the control is off rather than silently ignored.",
   "task.composer.thinking.unknown":
-    "EnvoyDev has not been told what {agent} offers yet, so the control is off for now.",
+    "Ask {agent} what it offers — EnvoyDev has not learned its thinking levels yet.",
   // The observation, said out loud — and it carries more weight here than for the model, because a
   // thought level is derived from the model the session resolved: the list describes the model that
   // agent last ran on, so a user who changed the model may see a level the agent no longer accepts.
@@ -1730,6 +1730,10 @@ export const en = {
   // answers on the hermetic demo backend while the window still looks empty. External agents may omit.
   "error.modelRequired":
     "{harness} has no model configured. Choose a model from the list, then try again.",
+  // Provider run named a model before Ask / a session published configOptions — refuse rather than
+  // label the run with a choice the agent never received.
+  "error.modelNeedsObservation":
+    "{harness} has not told EnvoyDev which models it offers yet. Ask what it offers, then choose a model.",
   "error.envoyLlmUnknownModel":
     "Envoy Harness does not publish {provider}/{model} as a default model, so the LLM settings were not saved.",
   "error.envoyLlmApiKeyRequired":
@@ -1742,6 +1746,8 @@ export const en = {
   // own sentence, which the run surfaces. This refusal is about the agent having no such method at all.
   "error.thinkingUnsupported":
     "{harness} cannot be given a thinking level over the protocol EnvoyDev speaks to it, so the run was not started. Leave the thinking level unset to run {harness} the way it decides for itself.",
+  "error.thinkingNeedsObservation":
+    "{harness} has not told EnvoyDev which thinking levels it offers yet. Leave thinking unset, or Ask what it offers first.",
   // The straight quotes are the daemon's own (`service.ts`, `runs.ts` write `${id}` inside `"…"`),
   // and they are kept here deliberately: this entry *is* the sentence an English user already reads,
   // and an equality test in `daemon-errors-i18n.test.ts` fails if the two ever drift.
@@ -1982,7 +1988,13 @@ export const en = {
     "It has stopped before this step and will not continue until you answer. Allowing it lets this same step run again in this project without asking.",
   "approval.detail.remember":
     "Allowing this step lets it run again in this project without asking.",
+  // Pathless tools (glob / grep / apply_patch): name the pattern or files, not "this kind of step".
+  "approval.detail.rememberNamed":
+    "Allowing “{step}” again in this project will not ask.",
   "approval.allow": "Allow",
+  // Hand-typed provider id that matches a catalogue recipe — modes stay off until Add from catalogue.
+  "task.composer.catalogueModesHint":
+    "Add {agent} from the catalogue to keep its documented modes. A hand-typed command with the same id does not inherit them.",
   "approval.deny": "Don't allow",
   "approval.question.ask": "The agent asked a question.",
   "approval.detail.pick": "Pick one. This answer is only for this question.",

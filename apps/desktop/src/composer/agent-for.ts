@@ -269,10 +269,9 @@ export function agentFor(
 /**
  * A provider the user added — or a catalogue recipe chosen before Add.
  *
- * Models / thinking stay unknown until a session. Modes come from the provider summary when it carries
- * catalogue-documented session modes, or — when there is not yet a stored provider — from the catalogue
- * entry whose id was picked (`docs/catalog-mode-audit.md`). A stored provider without `catalogEntryId`
- * never gets modes from a bare id collision.
+ * Modes come from the provider summary / catalogue. Models and thinking stay unknown until a
+ * session observation lands on the summary (`canSetModel` / `canSetThinking` enable the pills).
+ * A stored provider without `catalogEntryId` never gets modes from a bare id collision.
  */
 export function agentForProvider(
   id: string,
@@ -294,6 +293,10 @@ export function agentForProvider(
         };
         agentMode?: boolean;
         catalogEntryId?: string;
+        models?: ComposerAgent["models"];
+        thinking?: ComposerAgent["thinking"];
+        canSetModel?: boolean;
+        canSetThinking?: boolean;
       }
     | undefined,
 ): ComposerAgent {
@@ -332,10 +335,33 @@ export function agentForProvider(
   const modesApplicable =
     (summary?.agentMode === true && modes.kind === "listed") ||
     (summary === undefined && fromCatalogue !== undefined);
+  // Until Ask / a run writes session facts, invent nothing for models (no free-text guess) but mark
+  // thinking as `session` so `publishesOnlyInSession` offers Ask — including providers that already
+  // have catalogue modes and would otherwise never unlock model/thinking pills.
+  const observedThinking = summary?.thinking;
+  const thinking =
+    observedThinking !== undefined
+      ? observedThinking
+      : summary !== undefined
+        ? {
+            kind: "session" as const,
+            options: [],
+            source: `No session observed yet for ${id}; Ask what it offers to learn models and thinking.`,
+          }
+        : undefined;
+  // Hand-typed provider whose id collides with a catalogue recipe: modes stay off (no catalogEntryId),
+  // but the catalogue *would* have documented some — surface that once so Add-from-catalogue is discoverable.
+  const catalogueModesHint =
+    summary !== undefined &&
+    summary.catalogEntryId === undefined &&
+    !modesApplicable &&
+    cataloguedSessionModes(id) !== undefined;
   return {
     id,
     label: summary?.label ?? id,
     modes,
+    ...(summary?.models !== undefined ? { models: summary.models } : {}),
+    ...(thinking !== undefined ? { thinking } : {}),
     capabilities: {
       resume: false,
       cancel: false,
@@ -346,7 +372,8 @@ export function agentForProvider(
     },
     availability: availabilityOf(summary),
     modesApplicable,
-    modelApplicable: false,
-    thinkingApplicable: false,
+    modelApplicable: summary?.canSetModel === true,
+    thinkingApplicable: summary?.canSetThinking === true,
+    ...(catalogueModesHint ? { catalogueModesHint: true as const } : {}),
   };
 }

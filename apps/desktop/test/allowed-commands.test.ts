@@ -33,6 +33,30 @@ describe("a command the person already allowed", () => {
     expect(permissionMemoryKey({ toolName: "bash", args: {} })).toBeUndefined()
   })
 
+  it("names pathless tools by a specific fingerprint, never the bare tool", () => {
+    const patch = ["*** Update File: src/a.ts", "-old", "+new", "*** Update File: src/b.ts", "-x", "+y"].join(
+      "\n",
+    )
+    expect(permissionMemoryKey({ toolName: "apply_patch", args: { patch } })).toBe(
+      "patch\tsrc/a.ts|src/b.ts",
+    )
+    expect(permissionMemoryKey({ toolName: "apply_patch", args: { patch: "not a real patch" } })).toMatch(
+      /^patch\t[0-9a-f]{32}$/,
+    )
+    expect(permissionMemoryKey({ toolName: "apply_patch", args: {} })).toBeUndefined()
+    expect(permissionMemoryKey({ toolName: "glob", args: { pattern: "**/*.ts", path: "src" } })).toBe(
+      "glob\t**/*.ts\tsrc",
+    )
+    expect(permissionMemoryKey({ toolName: "glob", args: { pattern: "**/*.ts" } })).toBe("glob\t**/*.ts\t")
+    expect(permissionMemoryKey({ toolName: "glob", args: {} })).toBeUndefined()
+    expect(
+      permissionMemoryKey({
+        toolName: "grep",
+        args: { pattern: "TODO", path: "apps", glob: "*.ts" },
+      }),
+    ).toBe("grep\tTODO\tapps\t*.ts")
+  })
+
   it("remembers the command for that project only", async () => {
     const stateDir = await mkdtemp(join(tmpdir(), "envoydev-allowed-"))
     dirs.push(stateDir)
@@ -48,6 +72,12 @@ describe("a command the person already allowed", () => {
     expect(approvalSubject({ command: "  npm   test  " })).toBe("npm test")
     expect(approvalSubject({ path: "src/a.ts", content: "x".repeat(500) })).toBe("src/a.ts")
     expect(approvalSubject({ file_path: "/tmp/out" })).toBe("/tmp/out")
+    expect(approvalSubject({ pattern: "**/*.ts" })).toBe("**/*.ts")
+    expect(
+      approvalSubject({
+        patch: ["*** Update File: src/a.ts", "-a", "+b", "*** Update File: src/b.ts", "-c", "+d"].join("\n"),
+      }),
+    ).toBe("src/a.ts (+1 more)")
     expect(approvalSubject({})).toBeUndefined()
     expect(approvalSubject({ command: "x".repeat(300) })?.endsWith("…")).toBe(true)
   })

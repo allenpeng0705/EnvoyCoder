@@ -6,12 +6,8 @@
  * sentence about a choice made for a *different* agent.
  */
 
-import {
-  canApplyThinking,
-  harnessDefinition,
-  resolveModelChoice,
-} from "@envoydev/agent-catalog";
-import type { AgentId, HarnessId, Task } from "@envoydev/protocol";
+import { harnessDefinition, resolveModelChoice } from "@envoydev/agent-catalog";
+import type { AgentId, Task } from "@envoydev/protocol";
 import { isHarnessId } from "@envoydev/protocol";
 
 /** Fields to write when moving a task onto `nextHarness`. */
@@ -91,12 +87,9 @@ export function harnessSwitchPatch(
     clearModel = false;
   }
 
-  let clearThinkingLevel = false;
-  let thinkingLevel = task.thinkingLevel;
-  if (thinkingLevel !== undefined && !canApplyThinking(nextHarness)) {
-    thinkingLevel = undefined;
-    clearThinkingLevel = true;
-  }
+  // Always drop the previous agent's thinking level — same honesty as model. Keeping "high" from
+  // agent A onto agent B is how a run refuses (or quietly diverges) on a choice made for someone else.
+  const clearThinkingLevel = task.thinkingLevel !== undefined && task.thinkingLevel !== "";
 
   return {
     harness: nextHarness,
@@ -104,7 +97,6 @@ export function harnessSwitchPatch(
     clearAgentMode,
     ...(model !== undefined ? { model } : {}),
     clearModel,
-    ...(thinkingLevel !== undefined ? { thinkingLevel } : {}),
     clearThinkingLevel,
     clearDomainPreset,
   };

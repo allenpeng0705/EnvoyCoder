@@ -1565,6 +1565,40 @@ class AppLocalizationsEn extends AppLocalizations {
       'How much the agent thinks before it answers';
 
   @override
+  String composerModelAskFirst(String agent) {
+    return 'Ask $agent what it offers — EnvoyDev has not learned which models it lists yet.';
+  }
+
+  @override
+  String composerModeAskFirst(String agent) {
+    return 'Ask $agent what it offers — EnvoyDev has not learned its modes yet.';
+  }
+
+  @override
+  String composerThinkingAskFirst(String agent) {
+    return 'Ask $agent what it offers — EnvoyDev has not learned its thinking levels yet.';
+  }
+
+  @override
+  String composerProbeAsk(String agent) {
+    return 'Ask $agent what it offers';
+  }
+
+  @override
+  String composerProbeAskAgain(String agent) {
+    return 'Ask $agent again';
+  }
+
+  @override
+  String composerProbeAsking(String agent) {
+    return 'Asking $agent…';
+  }
+
+  @override
+  String get runComposerQueueStatusSteer =>
+      'Will send when the agent finishes this reply · Settings Steer interrupts when this agent allows it';
+
+  @override
   String get composerPlanOn => 'Plan';
 
   @override

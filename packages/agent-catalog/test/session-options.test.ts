@@ -37,6 +37,8 @@ import {
   observeSessionOptions,
   parseSessionAvailableModes,
   parseSessionConfigOptions,
+  providerSessionFacts,
+  resolveObservedSessionConfig,
   sessionFacts,
   sessionModeFacts,
   thinkingDelivery,
@@ -428,5 +430,115 @@ describe("session modes from availableModes", () => {
     });
     expect(modes.kind).toBe("none");
     expect(modes.observedAt).toBe(AT);
+  });
+});
+
+describe("providerSessionFacts", () => {
+  it("lists bare model ids and thinking from a provider observation", () => {
+    const observed = observeSessionOptions({
+      harness: "gemini",
+      observedAt: AT,
+      configOptions: [
+        {
+          id: "model",
+          name: "Model",
+          category: "model",
+          type: "select",
+          options: [
+            { value: "gemini-2.5-pro", name: "Pro" },
+            { value: "gemini-2.5-flash", name: "Flash" },
+          ],
+        },
+        {
+          id: "effort",
+          name: "Effort",
+          category: "thought_level",
+          type: "select",
+          options: [
+            { value: "low", name: "Low" },
+            { value: "high", name: "High" },
+          ],
+        },
+      ],
+    });
+    const facts = providerSessionFacts(observed);
+    expect(facts.models?.kind).toBe("listed");
+    expect(facts.models?.options.map((model) => model.id)).toEqual([
+      "gemini-2.5-pro",
+      "gemini-2.5-flash",
+    ]);
+    expect(facts.thinking?.kind).toBe("listed");
+    expect(facts.thinking?.options.map((level) => level.value)).toEqual(["low", "high"]);
+    expect(resolveObservedSessionConfig(observed, "model", "gemini-2.5-flash")).toEqual({
+      configId: "model",
+      value: "gemini-2.5-flash",
+    });
+    expect(resolveObservedSessionConfig(observed, "thinking", "high")).toEqual({
+      configId: "effort",
+      value: "high",
+    });
+  });
+
+  it("prefers JSON-pair encoding over treating the raw string as a bare id", () => {
+    const pair = JSON.stringify(["deepseek-official", "deepseek-chat"]);
+    const observed = observeSessionOptions({
+      harness: "my-deepseek",
+      observedAt: AT,
+      configOptions: [
+        {
+          id: "model",
+          name: "Model",
+          category: "model",
+          type: "select",
+          options: [{ value: pair, name: "Chat" }],
+        },
+      ],
+    });
+    const facts = providerSessionFacts(observed);
+    // Qualified id from the pair — never the raw JSON string as a fake bare model id.
+    expect(facts.models?.options.map((model) => model.id)).toEqual([
+      "deepseek-official/deepseek-chat",
+    ]);
+    expect(resolveObservedSessionConfig(observed, "model", "deepseek-official/deepseek-chat")).toEqual({
+      configId: "model",
+      value: pair,
+    });
+  });
+
+  it("sends a thinking level the list does not name when a thought_level option exists", () => {
+    const observed = observeSessionOptions({
+      harness: "gemini",
+      observedAt: AT,
+      configOptions: [
+        {
+          id: "effort",
+          name: "Effort",
+          category: "thought_level",
+          type: "select",
+          options: [{ value: "low", name: "Low" }],
+        },
+      ],
+    });
+    expect(resolveObservedSessionConfig(observed, "thinking", "max")).toEqual({
+      configId: "effort",
+      value: "max",
+    });
+  });
+
+  it("refuses thinking when the observation published no thought_level option", () => {
+    const observed = observeSessionOptions({
+      harness: "gemini",
+      observedAt: AT,
+      configOptions: [
+        {
+          id: "model",
+          name: "Model",
+          category: "model",
+          type: "select",
+          options: [{ value: "gemini-2.5-flash", name: "Flash" }],
+        },
+      ],
+    });
+    expect(resolveObservedSessionConfig(observed, "thinking", "high")).toBeUndefined();
   });
 });

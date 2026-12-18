@@ -83,8 +83,7 @@ abstract class AppLocalizations {
   /// delegates.
   ///
   /// Returns a list of localizations delegates containing this delegate along with
-  /// GlobalMaterialLocalizations.delegate, GlobalCupertinoLocalizations.delegate,
-  /// and GlobalWidgetsLocalizations.delegate.
+  /// GlobalMaterialLocalizations.delegates.
   ///
   /// Additional delegates can be added by appending to this list in
   /// MaterialApp. This list does not have to be used at all if a custom list
@@ -92,9 +91,7 @@ abstract class AppLocalizations {
   static const List<LocalizationsDelegate<dynamic>> localizationsDelegates =
       <LocalizationsDelegate<dynamic>>[
     delegate,
-    GlobalMaterialLocalizations.delegate,
-    GlobalCupertinoLocalizations.delegate,
-    GlobalWidgetsLocalizations.delegate,
+    ...GlobalMaterialLocalizations.delegates,
   ];
 
   /// A list of this localizations delegate's supported locales.
@@ -2711,6 +2708,48 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'How much the agent thinks before it answers'**
   String get composerThinkingTooltip;
+
+  /// Disabled model chip — Ask first (desktop task.composer.model.unknown)
+  ///
+  /// In en, this message translates to:
+  /// **'Ask {agent} what it offers — EnvoyDev has not learned which models it lists yet.'**
+  String composerModelAskFirst(String agent);
+
+  /// Disabled mode chip — Ask first
+  ///
+  /// In en, this message translates to:
+  /// **'Ask {agent} what it offers — EnvoyDev has not learned its modes yet.'**
+  String composerModeAskFirst(String agent);
+
+  /// Disabled thinking chip — Ask first
+  ///
+  /// In en, this message translates to:
+  /// **'Ask {agent} what it offers — EnvoyDev has not learned its thinking levels yet.'**
+  String composerThinkingAskFirst(String agent);
+
+  /// task.composer.probe.ask
+  ///
+  /// In en, this message translates to:
+  /// **'Ask {agent} what it offers'**
+  String composerProbeAsk(String agent);
+
+  /// task.composer.probe.askAgain
+  ///
+  /// In en, this message translates to:
+  /// **'Ask {agent} again'**
+  String composerProbeAskAgain(String agent);
+
+  /// Short busy label while probeSessionOptions runs
+  ///
+  /// In en, this message translates to:
+  /// **'Asking {agent}…'**
+  String composerProbeAsking(String agent);
+
+  /// Queue status when steer can apply (Envoy / DeepSeek)
+  ///
+  /// In en, this message translates to:
+  /// **'Will send when the agent finishes this reply · Settings Steer interrupts when this agent allows it'**
+  String get runComposerQueueStatusSteer;
 
   /// composerplanon — Plan mode is on
   ///

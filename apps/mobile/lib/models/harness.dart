@@ -130,12 +130,14 @@ class HarnessInfo {
       modelOptions: modelOptions,
       thinkingKind: thinkingKind,
       thinkingOptions: thinkingOptions,
-      // Shipped harnesses nest this under `capabilities`; catalogue providers put
-      // `agentMode` at the top level when `docs/catalog-mode-audit.md` recorded modes.
+      // Shipped harnesses nest flags under `capabilities`; catalogue providers put
+      // `agentMode` / `canSetModel` / `canSetThinking` at the top level after Ask / a run.
       agentModeApplicable:
           (caps is Map && caps['agentMode'] == true) || json['agentMode'] == true,
-      modelApplicable: caps is Map && caps['model'] == true,
-      thinkingApplicable: caps is Map && caps['thinking'] == true,
+      modelApplicable:
+          (caps is Map && caps['model'] == true) || json['canSetModel'] == true,
+      thinkingApplicable:
+          (caps is Map && caps['thinking'] == true) || json['canSetThinking'] == true,
       approvalPolicy: caps is Map && caps['approvalPolicy'] == true,
       // Unknown → treat as true so a pending event can still take over (desktop twin).
       approvals: !approvalsKnown || (caps is Map && caps['approvals'] == true),
@@ -154,6 +156,17 @@ class HarnessInfo {
       return parts.first[0].toUpperCase() + parts.first.substring(1);
     }
     return label;
+  }
+
+  /// Desktop twin of `publishesOnlyInSession`: Ask can learn modes / models / thinking.
+  bool get needsSessionProbe {
+    if (!ready) return false;
+    if (modesKind == 'session') return true;
+    if (thinkingKind == 'session') return true;
+    if (modelsKind == 'free-text') return true;
+    // Unobserved provider: neither fact arrived yet (wire omits both until Ask / a run).
+    if (modelsKind == 'unknown' && thinkingKind == 'unknown') return true;
+    return false;
   }
 }
 
