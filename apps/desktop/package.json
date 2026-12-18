@@ -9,8 +9,8 @@
     "preview": "vite preview",
     "tauri:dev": "npm run daemon:build && tauri dev",
     "tauri:build": "node ../../scripts/stage-desktop-bundle.mjs && tauri build --config src-tauri/tauri.conf.bundle.json",
-    "tauri:build:mac": "bash ../../scripts/build-dmg.sh",
-    "tauri:build:win": "powershell -NoProfile -ExecutionPolicy Bypass -File ../../scripts/build-exe.ps1",
+    "tauri:build:mac": "bash ../../scripts/build-desktop.sh",
+    "tauri:build:win": "powershell -NoProfile -ExecutionPolicy Bypass -File ../../scripts/build-desktop.ps1",
     "tauri:build:linux": "bash ../../scripts/build-linux.sh",
     "daemon:build": "node scripts/build-daemon.mjs",
     "daemon:package": "node scripts/build-daemon.mjs --package"

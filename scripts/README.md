@@ -20,11 +20,14 @@ npx tsc -b
 Each script stages the daemon, a Node sidecar, and Envoy Harness, then runs the
 Tauri bundle for that platform.
 
-| OS | Command | Output name pattern |
+| OS | Command | Output |
 |---|---|---|
-| macOS | `bash scripts/build-dmg.sh` | `envoydev-desktop-{ver}-macos-{arch}.dmg` |
-| Windows | `.\scripts\build-exe.ps1` | `envoydev-desktop-{ver}-windows-{arch}-setup.exe` |
+| macOS | `bash scripts/build-desktop.sh` | `envoydev-desktop-{ver}-macos-{arch}.dmg` **and** `envoydev-desktop.dmg` |
+| Windows | `.\scripts\build-desktop.ps1` | `envoydev-desktop-{ver}-windows-{arch}-setup.exe` **and** `envoydev-desktop.exe` |
 | Linux | `bash scripts/build-linux.sh` | under `release/` (AppImage / deb as Tauri emits) |
+
+Same naming pattern as EnvoyHome / EnvoyMesh: a versioned archive plus a stable
+mirror for the fixed download URL.
 
 ### Use a local envoy-harness checkout
 
@@ -45,13 +48,13 @@ for `protocol`, `identity`, and `agent-adapter`).
 
 ```bash
 # macOS / Linux
-ENVOY_HARNESS_DIR=../envoy-harness bash scripts/build-dmg.sh   # or build-linux.sh
+ENVOY_HARNESS_DIR=../envoy-harness bash scripts/build-desktop.sh   # or build-linux.sh
 ```
 
 ```powershell
 # Windows (PowerShell)
 $env:ENVOY_HARNESS_DIR = "..\envoy-harness"
-.\scripts\build-exe.ps1
+.\scripts\build-desktop.ps1
 ```
 
 Needs **pnpm** (or Node’s **corepack**) on `PATH`. On Windows, prefer
@@ -70,7 +73,7 @@ as EnvoyHome). Model files are not. `ENVOYDEV_STRATA_FORCE=1` downloads it again
 - Node.js ≥ 22, git, Rust toolchain
 - pnpm or corepack (harness build)
 - **macOS:** Xcode CLT; for a Gatekeeper-friendly DMG see signing below
-- **Windows:** Visual Studio C++ build tools; run `build-exe.ps1` in PowerShell.
+- **Windows:** Visual Studio C++ build tools; run `build-desktop.ps1` in PowerShell.
   Step `[0/3]` checks Node ≥ 22, git, Rust (`cargo`/`rustc`, including
   `%USERPROFILE%\.cargo\bin`), and MSVC via `vswhere`, then runs `npm install`
   / installs `@tauri-apps/cli-win32-*-msvc` when the workspace or Tauri optional
@@ -84,7 +87,7 @@ Release DMGs are **always signed**. Missing credentials abort the build.
 
 1. Copy `sign-macos-release.env.example` → `sign-macos-release.env` (gitignored).
 2. Fill the four Apple Developer ID exports (same values as EnvoyMesh are fine).
-3. Run `bash scripts/build-dmg.sh`.
+3. Run `bash scripts/build-desktop.sh`.
 
 Staged Node/native addons and `EnvoyDev.app` are signed (Node needs JIT
 entitlements in `macos-node.entitlements` — keep that plist **free of XML
@@ -95,11 +98,11 @@ comments**, or `codesign` embeds nothing and the packaged daemon dies with
 ### Related checks
 
 ```bash
-node scripts/check-installer-scripts.mjs   # parsers accept build-dmg / build-exe / build-linux
+node scripts/check-installer-scripts.mjs   # parsers accept build-desktop / build-linux
 node scripts/check-bundle-resources.mjs    # staged resources shape (daemon + harness skills; no network)
 ```
 
-`build-dmg.sh`, `build-exe.ps1`, and `build-linux.sh` run the bundle-resources
+`build-desktop.sh`, `build-desktop.ps1`, and `build-linux.sh` run the bundle-resources
 check right after staging so a missing `envoy-harness/skills/` fails before Tauri
 builds. Sibling harness fallback must match `scripts/envoy-harness.pin` unless
 `ENVOY_HARNESS_ALLOW_UNPINNED=1`.

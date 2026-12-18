@@ -26,7 +26,7 @@
 //! ## What the shell does *not* decide
 //!
 //! Where the daemon's code lives once the app is packaged is decided by the installer scripts
-//! (`scripts/build-dmg.sh`, `scripts/build-exe.ps1`, `scripts/build-linux.sh`): the bundle sits in
+//! (`scripts/build-desktop.sh`, `scripts/build-desktop.ps1`, `scripts/build-linux.sh`): the bundle sits in
 //! the app's resources, next to the Node runtime that runs it. This module looks there first, then
 //! at the development bundle (`dist-daemon/main.mjs`), and says so clearly when it finds neither.
 

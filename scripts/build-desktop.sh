@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the macOS DMG.
+# Build the macOS desktop installer (EnvoyHome / EnvoyMesh pattern).
 #
 # The Tauri app and the daemon are one package. The app starts the daemon
 # when the first window opens and stops it when the last window closes.
@@ -13,7 +13,7 @@
 # before build.
 #
 # Run this on a Mac, from the EnvoyCoder checkout:
-#   bash scripts/build-dmg.sh
+#   bash scripts/build-desktop.sh
 #
 # Needs: git, Node.js >= 22, pnpm (or corepack), Rust, and the Xcode
 # command line tools.
@@ -30,13 +30,23 @@
 #   Set TAURI_DEFER_APP_SIGN=0 to let Tauri codesign the .app inline instead.
 #   Family guide: ../EnvoyMesh/docs/macos-mirror-signing.md
 #
-# Output: release/envoydev-desktop-{version}-macos-{arch}.dmg
-# Override the folder with OUT_DIR=… (default: release).
+# Output (repo-root release/ by default):
+#   release/envoydev-desktop-{version}-macos-{arch}.dmg   (versioned archive)
+#   release/envoydev-desktop.dmg                          (stable mirror)
+# Override the folder with OUT_DIR=… (relative → under repo root; absolute OK).
 
 set -euo pipefail
 
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-OUT="$ROOT/${OUT_DIR:-release}"
+# Repo-root release/ by default (not apps/desktop/…/target).
+if [ -n "${OUT_DIR:-}" ]; then
+  case "$OUT_DIR" in
+    /*) OUT="$OUT_DIR" ;;
+    *) OUT="$ROOT/$OUT_DIR" ;;
+  esac
+else
+  OUT="$ROOT/release"
+fi
 TAURI_TARGET="$ROOT/apps/desktop/src-tauri/target"
 UNSIGNED_CONF="src-tauri/tauri.conf.unsigned-build.json"
 BUNDLE_CONF="src-tauri/tauri.conf.bundle.json"
@@ -56,7 +66,7 @@ desktop_arch() {
 
 if [ "$(uname -s)" != "Darwin" ]; then
   echo "This script builds a Mac DMG. Run it on a Mac." >&2
-  echo "Windows: scripts/build-exe.ps1    Linux: scripts/build-linux.sh" >&2
+  echo "Windows: scripts/build-desktop.ps1    Linux: scripts/build-linux.sh" >&2
   exit 1
 fi
 
@@ -210,5 +220,10 @@ if [ -z "$best" ]; then
 fi
 cp -f "$best" "$OUT/$versioned"
 echo "  $versioned (from ${best#$ROOT/})"
+# Stable mirror filename (EnvoyHome / EnvoyMesh download URL convention).
+cp -f "$best" "$OUT/envoydev-desktop.dmg"
+echo "  envoydev-desktop.dmg  (stable mirror)"
 
-echo "Done. Signed (and notarized when Apple accepted the ticket) DMG is in $OUT/$versioned"
+echo "Done. Signed (and notarized when Apple accepted the ticket) DMG is in:"
+echo "  $OUT/$versioned"
+echo "  $OUT/envoydev-desktop.dmg"

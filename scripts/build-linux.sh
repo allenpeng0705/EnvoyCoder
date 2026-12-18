@@ -44,7 +44,7 @@ desktop_arch() {
 
 if [ "$(uname -s)" != "Linux" ]; then
   echo "This script builds the Linux installer. Run it on Linux." >&2
-  echo "Mac: scripts/build-dmg.sh    Windows: scripts/build-exe.ps1" >&2
+  echo "Mac: scripts/build-desktop.sh    Windows: scripts/build-desktop.ps1" >&2
   exit 1
 fi
 

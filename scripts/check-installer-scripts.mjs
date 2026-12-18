@@ -1,7 +1,7 @@
 /**
  * The installer scripts, checked by the parser of the shell that will run them.
  *
- * `scripts/build-dmg.sh`, `build-exe.ps1` and `build-linux.sh` are the only path that produces a
+ * `scripts/build-desktop.sh`, `build-desktop.ps1` and `build-linux.sh` are the only path that produces a
  * *distributable* app — they stage the daemon, the Node runtime and Envoy Harness into the bundle resources and
  * build against `tauri.conf.bundle.json` — and nothing typechecks them. A shell script is not compiled until it
  * runs, and the run that matters is on somebody else's machine, at release time, after `git tag`. `bash -n` and
@@ -24,12 +24,12 @@ const run = promisify(execFile);
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 
 const SHELL_SCRIPTS = [
-  "scripts/build-dmg.sh",
+  "scripts/build-desktop.sh",
   "scripts/build-linux.sh",
   "scripts/sign-macos-app-bundle.sh",
   "scripts/sign-macos-staged-resources.sh",
 ];
-const POWERSHELL_SCRIPTS = ["scripts/build-exe.ps1"];
+const POWERSHELL_SCRIPTS = ["scripts/build-desktop.ps1"];
 
 /** Run a parser whose absence is a *skip*, not a failure. */
 async function attempt(command, args) {

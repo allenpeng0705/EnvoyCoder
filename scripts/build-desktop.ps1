@@ -1,4 +1,4 @@
-# Build the Windows installer (EXE).
+# Build the Windows desktop installer (EnvoyHome / EnvoyMesh pattern).
 #
 # The Tauri app and the daemon are one package. The app starts the daemon
 # when the first window opens and stops it when the last window closes.
@@ -12,7 +12,7 @@
 # before build.
 #
 # Run this on Windows, from the EnvoyCoder checkout:
-#   .\scripts\build-exe.ps1
+#   .\scripts\build-desktop.ps1
 #
 # Needs: git, Node.js >= 22, pnpm (or corepack), Rust, and the Visual
 # Studio C++ build tools. The EXE is an NSIS installer.
@@ -25,14 +25,24 @@
 # Keep this file ASCII-only. Windows PowerShell 5.1 mis-parses UTF-8 ellipsis /
 # dashes without a BOM and then reports bogus errors on later "From" lines.
 #
-# Output: release\envoydev-desktop-{version}-windows-{arch}-setup.exe
-# Override the folder with $env:OUT_DIR (default: release).
+# Output (repo-root release\ by default):
+#   release\envoydev-desktop-{version}-windows-{arch}-setup.exe   (versioned)
+#   release\envoydev-desktop.exe                                  (stable mirror)
+# Override the folder with $env:OUT_DIR (relative -> under repo root; absolute OK).
 
 $ErrorActionPreference = "Stop"
 
 $Root = Split-Path -Parent $PSScriptRoot
-$OutDirName = if ($env:OUT_DIR) { $env:OUT_DIR } else { "release" }
-$Out = Join-Path $Root $OutDirName
+if ($env:OUT_DIR -and $env:OUT_DIR.Trim().Length -gt 0) {
+  if ([System.IO.Path]::IsPathRooted($env:OUT_DIR)) {
+    $Out = $env:OUT_DIR
+  } else {
+    $Out = Join-Path $Root $env:OUT_DIR
+  }
+} else {
+  $Out = Join-Path $Root "release"
+}
+$OutDirName = Split-Path -Leaf $Out
 
 $Version = "0.0.0"
 $versionFile = Join-Path $Root "VERSION"
@@ -361,7 +371,7 @@ Then open a new PowerShell and re-run this script.
 }
 
 if ($env:OS -ne "Windows_NT") {
-  Write-Die "This script builds a Windows EXE. Run it on Windows.`nMac: scripts/build-dmg.sh    Linux: scripts/build-linux.sh"
+  Write-Die "This script builds a Windows EXE. Run it on Windows.`nMac: scripts/build-desktop.sh    Linux: scripts/build-linux.sh"
 }
 
 Assert-BuildHost
@@ -401,6 +411,13 @@ if ($found.Count -eq 0) {
 $newest = $found | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
 $arch = Get-DesktopArch
 $versioned = "envoydev-desktop-$Version-windows-$arch-setup.exe"
-Copy-Item -Force $newest.FullName (Join-Path $Out $versioned)
+$dest = Join-Path $Out $versioned
+Copy-Item -Force $newest.FullName $dest
 Write-Host "  $versioned (from $($newest.FullName.Substring($Root.Length).TrimStart('\')))"
-Write-Host "Done. The EXE is in $(Join-Path $Out $versioned)"
+# Stable mirror filename (EnvoyHome / EnvoyMesh download URL convention).
+$stable = Join-Path $Out "envoydev-desktop.exe"
+Copy-Item -Force $newest.FullName $stable
+Write-Host "  envoydev-desktop.exe  (stable mirror)"
+Write-Host "Done. The EXE is in:"
+Write-Host "  $dest"
+Write-Host "  $stable"

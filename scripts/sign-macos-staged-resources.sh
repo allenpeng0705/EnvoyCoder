@@ -6,7 +6,7 @@
 # Apple notarization rejects the bundle until every nested Mach-O has a
 # Developer ID signature with hardened runtime and a secure timestamp.
 #
-# Requires APPLE_SIGNING_IDENTITY (set by apply_apple_signing_env in build-dmg.sh).
+# Requires APPLE_SIGNING_IDENTITY (set by apply_apple_signing_env in build-desktop.sh).
 # Usage: bash scripts/sign-macos-staged-resources.sh [resources-dir]
 set -euo pipefail
 
