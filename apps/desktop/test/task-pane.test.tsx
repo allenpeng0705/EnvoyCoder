@@ -94,7 +94,7 @@ function harnessFor(
     label: id === "envoy-harness" ? "Envoy Harness" : "DeepSeek Harness",
     tier: id === "envoy-harness" ? "built-in" : "catalogued",
     summary: "…",
-    modes: [...HARNESS_CATALOG[id].modes],
+    modes: { kind: "listed", options: [...HARNESS_CATALOG[id].modes], source: "test" },
     models: harnessModels(id),
     // Read from the catalogue rather than typed out here, on the same principle as `models`: a change to
     // what the catalogue claims shows up in this test instead of being shadowed by a stale copy. For
@@ -1126,7 +1126,7 @@ describe("the agent's mode control", () => {
       harnesses: [
         {
           ...base,
-          modes: [],
+          modes: { kind: "none", options: [], source: "test" },
           capabilities: { ...base.capabilities, agentMode: false },
         },
       ],
@@ -1206,7 +1206,7 @@ describe("the agent's mode control", () => {
       harnesses: [
         {
           ...harnessFor("deepseek-harness"),
-          modes: [],
+          modes: { kind: "none", options: [], source: "test" },
           capabilities: { ...harnessFor("deepseek-harness").capabilities, agentMode: false },
         },
       ],

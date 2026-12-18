@@ -54,6 +54,7 @@ import {
   type ProbeFinding,
   cataloguedEnvValues,
   cataloguedInstall,
+  cataloguedModesAtSession,
   cataloguedProviderInput,
   cataloguedSessionModes,
   harnessAvailability,
@@ -164,13 +165,26 @@ function rowOf(entry: AcpAgentEntry, finding: ProbeFinding): CatalogEntry {
     ...(documented !== undefined
       ? {
           agentMode: true as const,
-          modes: documented.modes.map((mode) => ({
-            id: mode.id,
-            label: mode.label,
-            ...(mode.description !== undefined ? { description: mode.description } : {}),
-            ...(mode.unattended !== undefined ? { unattended: mode.unattended } : {}),
-          })),
+          modes: {
+            kind: "listed" as const,
+            options: documented.modes.map((mode) => ({
+              id: mode.id,
+              label: mode.label,
+              ...(mode.description !== undefined ? { description: mode.description } : {}),
+              ...(mode.unattended !== undefined ? { unattended: mode.unattended } : {}),
+            })),
+            source: `Catalogue wire modes for ${entry.id}`,
+          },
         }
-      : {}),
+      : cataloguedModesAtSession(entry.id) !== undefined
+        ? {
+            agentMode: false as const,
+            modes: {
+              kind: "session" as const,
+              options: [],
+              source: `Discover-at-session modes for ${entry.id}`,
+            },
+          }
+        : {}),
   };
 }

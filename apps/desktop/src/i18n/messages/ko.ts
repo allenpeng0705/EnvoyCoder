@@ -874,6 +874,7 @@ export const ko: Catalogue = {
   "settings.agent.modelsFreeText": "직접 입력하는 아무 모델",
   "settings.agent.thinking.title": "사고 수준",
   "settings.agent.thinkingSession": "세션 안에서만 알려 주며, 아직 세션을 연 적이 없습니다",
+  "settings.agent.modesSession": "세션 안에서만 알려 주며, 아직 세션을 연 적이 없습니다",
   "settings.agent.noneDeclared": "선언 없음",
   "settings.agent.notDeclared": "이 창이 이야기하는 서비스가 {agent}이 자신에 대해 밝히는 내용을 보내지 않아 여기에 표시할 것이 없습니다. 둘이 다른 버전일 때 생기는 일이니, EnvoyDev를 다시 시작해 둘 다 같은 버전에서 오게 하세요.",
   "settings.shortcuts.note": "이 창이 듣는 키입니다. 여기 없는 키는 아무 일도 하지 않습니다.",

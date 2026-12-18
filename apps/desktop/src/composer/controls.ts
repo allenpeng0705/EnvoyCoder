@@ -38,7 +38,12 @@ import { isMessageKey, type MessageKey } from "../i18n/messages/en.js";
 export interface ComposerAgent {
   id: string;
   label: string;
-  modes: readonly ComposerMode[];
+  /**
+   * Session modes with the same three-state honesty as thinking (`listed` / `session` / `none`).
+   * Prefer reading `.kind` before `.options.length` — empty options with `session` is not "none".
+   * `undefined` means nobody has told us yet (harness list not arrived) — not `"none"`.
+   */
+  modes?: ComposerModes;
   /**
    * What this agent publishes about its models, and what an empty list means.
    *
@@ -161,6 +166,14 @@ export interface ComposerMode extends WordedOption {
   unattended?: boolean;
   /** The mode to show when the task has not stored one. See `AgentMode.preferred`. */
   preferred?: boolean;
+}
+
+/** What an agent offers for session modes — `AgentModes`, restated for this module. */
+export interface ComposerModes {
+  kind: "listed" | "session" | "none";
+  options: readonly ComposerMode[];
+  observedAt?: string;
+  source: string;
 }
 
 export interface ComposerState {
@@ -637,29 +650,41 @@ export function composerControls(
   }
 
   /* ── the agent's own mode ── */
+  const modeBundle = agent.modes;
+  const modeOptions = modeBundle?.options ?? [];
+  const modeKind = modeBundle?.kind ?? "none";
   const selected =
     options.selectedModeId ??
-    agent.modes.find((mode) => mode.preferred === true)?.id ??
-    agent.modes.find((mode) => mode.unattended !== true)?.id ??
+    modeOptions.find((mode) => mode.preferred === true)?.id ??
+    modeOptions.find((mode) => mode.unattended !== true)?.id ??
     null;
-  const modesKnown = agent.modes.length > 0;
+  const modesKnown = modeKind === "listed" && modeOptions.length > 0;
   const modeEnabled = modesKnown && agent.modesApplicable === true && available;
   /**
-   * Which of the two reasons applies, and it is not a wording choice: an agent with **no** modes has
-   * nothing to offer, while an agent with modes we cannot set has something a user can see and cannot
-   * yet use. Saying the first when the second is true is how a user concludes the agent has no plan
-   * mode — when it has one, and we simply cannot reach it.
+   * Three reasons once we know the answer: session (expect ads, not asked), none (agent), notWired
+   * (list we cannot deliver). `modes === undefined` leaves no key — that is the caller's
+   * `known: false`, same contract as models/thinking.
    */
-  const modeReason = !modesKnown
-    ? `${agent.label} does not offer selectable modes.`
-    : agent.modesApplicable !== true
-      ? `Choosing a mode for ${agent.label} is not wired up yet, so the picker is off rather than silently ignored.`
-      : undefined;
-  const modeReasonKey: MessageKey | undefined = !modesKnown
-    ? "task.composer.agentMode.none"
-    : agent.modesApplicable !== true
-      ? "task.composer.agentMode.notWired"
-      : undefined;
+  const modeReason =
+    modeBundle === undefined
+      ? undefined
+      : modeKind === "session"
+        ? `EnvoyDev has not been told which modes ${agent.label} offers yet, so the picker is off for now.`
+        : !modesKnown
+          ? `${agent.label} does not offer selectable modes.`
+          : agent.modesApplicable !== true
+            ? `Choosing a mode for ${agent.label} is not wired up yet, so the picker is off rather than silently ignored.`
+            : undefined;
+  const modeReasonKey: MessageKey | undefined =
+    modeBundle === undefined
+      ? undefined
+      : modeKind === "session"
+        ? "task.composer.agentMode.unknown"
+        : !modesKnown
+          ? "task.composer.agentMode.none"
+          : agent.modesApplicable !== true
+            ? "task.composer.agentMode.notWired"
+            : undefined;
 
   /* ── the model this task runs on ── */
   /**
@@ -805,7 +830,7 @@ export function composerControls(
   return {
     agent: { id: agent.id, label: agent.label, available },
     mode: {
-      options: agent.modes,
+      options: modeOptions,
       selected,
       enabled: modeEnabled,
       ...(modeReason ? { reason: modeReason } : {}),

@@ -154,7 +154,7 @@ export interface StartCoderDaemonOptions {
    */
   warm?: boolean;
   resolveLaunch?: (input: {
-    harness: import("@envoydev/protocol").HarnessId;
+    harness: import("@envoydev/protocol").AgentId;
     cwd: string;
     extraArgs?: string;
     model?: string;

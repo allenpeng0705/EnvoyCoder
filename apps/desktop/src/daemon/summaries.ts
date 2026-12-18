@@ -37,11 +37,14 @@ import {
 import {
   canApplyModel,
   canApplyThinking,
+  cataloguedModesAtSession,
   cataloguedSessionModes,
   harnessAvailability,
   harnessDefinition,
   providerEnvState,
+  resolveCatalogModeParam,
   sessionFacts,
+  sessionModeFacts,
   type HarnessProbe,
   type ProbeFinding,
   type ProviderProbe,
@@ -105,13 +108,26 @@ export function summarize(
   const result = probe(id);
   // **The one place the two halves of "what does this agent offer" are joined.** The catalogue knows
   // what an agent documents; the store knows what an agent actually said in its last session; and for
-  // the model list and the thinking level the second is the better answer while it lasts. See
-  // `sessionFacts` for the precedence rules, including why a session that says nothing about models
-  // does not overwrite a catalogue list.
-  const facts = sessionFacts(id, observed);
+  // the model list, thinking level, and (for ACP agents) session modes the second is the better
+  // answer while it lasts. See `sessionFacts` / `sessionModeFacts` for precedence.
+  const permissionOwned = id === "envoy-harness" || id === "deepseek-harness";
+  const facts = sessionFacts(id, observed, {
+    catalogueModes: definition.modes,
+    catalogueSource: definition.evidence,
+    permissionOwned,
+    modesAtSession: false,
+  });
+  const modes = facts.modes ?? {
+    kind: "none" as const,
+    options: [],
+    source: definition.evidence,
+  };
   // Pin + package version for Envoy Harness — matches ACP agentInfo.version; commit is the
   // unique handle (versions alone are not).
   const runtime = id === "envoy-harness" ? resolveEnvoyHarnessRuntime() : undefined;
+  // Picker on only when there is a list *and* the catalogue says we can deliver a choice
+  // (set_mode, permission env, …). `session` / `none` leave it off with a reason.
+  const canSetListedMode = modes.kind === "listed" && definition.capabilities.agentMode;
   return {
     id,
     label: definition.label,
@@ -120,12 +136,7 @@ export function summarize(
     ...(runtime !== undefined
       ? { runtimeVersion: runtime.version, runtimeCommit: runtime.commit }
       : {}),
-    // The agent's own modes, so a composer can render its picker from the wire rather than from a
-    // hardcoded list. Empty means "the agent declares none here", which for `deepseek-harness` is the
-    // answer rather than a gap: its ACP surface has no `session/set_mode`, so it has nothing to offer.
-    // (This said the real answer "arrives in the `session/new` response" — it does not, for either
-    // harness. See the citations on `agentMode` in `@envoydev/agent-catalog`.)
-    modes: definition.modes,
+    modes,
     // The models this agent publishes — **and what an empty list means**, which is the half a list
     // alone cannot carry. `deepseek-harness` publishes none we can read before a run exists and still
     // takes one, so its `kind` is `"free-text"`; once a run has happened, the list that run reported
@@ -144,10 +155,8 @@ export function summarize(
       structuredTools: definition.capabilities.structuredTools,
       streaming: definition.capabilities.streaming,
       images: definition.capabilities.images,
-      // Carried so a composer can enable its mode picker on the daemon's answer rather than on its
-      // own assumption. `modes` alone is not enough to decide: an agent can declare modes it has no
-      // way to be *set* into, and a picker that offered one would be a control that does nothing.
-      agentMode: definition.capabilities.agentMode,
+      // Listed + known delivery. Session/none leave the picker off with a reason.
+      agentMode: canSetListedMode,
       // The same distinction for the model, and a different wire: whether this daemon can make a chosen
       // model the one the agent runs on. `envoy-harness` reads it from argv; `deepseek-harness` and the
       // three agents reached over ACP read it from the session the agent just opened. The four entries
@@ -213,21 +222,50 @@ export function authOf(record: AgentAuthObservation | undefined): HarnessAuth {
  * provider adds are its command line — so a user can see what the row would run — and the environment
  * variables it names, each with whether this daemon has it.
  *
- * There is no `models` / `thinking` until a session exists. **Modes** may appear when the provider
- * was added from a catalogue entry that cites a fixed `session/set_mode` list
- * (`docs/catalog-mode-audit.md`) — recipe evidence, not a live probe.
+ * There is no `models` / `thinking` until a session exists. **Modes** come from a catalogue wire
+ * list when the entry documents one, from a live `session/new` observation (a run or
+ * `coder.probeSessionOptions`), or as `session` for discover-at-session catalogue entries until
+ * asked.
  */
 export function summarizeProvider(
   provider: AgentProviderConfig,
   probe: (provider: AgentProviderConfig) => ProviderProbe,
   env: NodeJS.ProcessEnv,
   auth: AgentAuthObservation | undefined = undefined,
+  observed: ObservedSessionOptions | undefined = undefined,
 ): AgentProviderSummary {
   const result = probe(provider);
   // Catalogue evidence via `catalogEntryId` only (never a colliding bare provider id).
-  // Stored `modeParam` may be absent for providers added before the audit — launch falls back.
   const documented = cataloguedSessionModes(provider.catalogEntryId);
-  const canSetMode = documented !== undefined && provider.transport === "acp";
+  const discover = cataloguedModesAtSession(provider.catalogEntryId);
+  const catalogueModes = (documented?.modes ?? []).map((mode) => ({
+    id: mode.id,
+    label: mode.label,
+    ...(mode.description !== undefined ? { description: mode.description } : {}),
+    ...(mode.unattended !== undefined ? { unattended: mode.unattended } : {}),
+  }));
+  const modes =
+    provider.transport === "acp"
+      ? sessionModeFacts({
+          catalogueModes,
+          catalogueSource:
+            documented !== undefined
+              ? `Catalogue wire modes for ${provider.catalogEntryId ?? provider.id}`
+              : discover !== undefined
+                ? `Discover-at-session modes for ${provider.catalogEntryId ?? provider.id}`
+                : `No catalogue modes for ${provider.id}`,
+          permissionOwned: false,
+          modesAtSession: discover !== undefined && documented === undefined,
+          observed,
+        })
+      : undefined;
+  const modeParam = resolveCatalogModeParam(
+    provider.catalogEntryId,
+    provider.modeParam,
+    (observed?.modes?.length ?? 0) > 0,
+  );
+  const agentMode =
+    provider.transport === "acp" && modes?.kind === "listed" && modeParam !== undefined;
   return {
     id: provider.id,
     label: provider.label,
@@ -238,17 +276,7 @@ export function summarizeProvider(
     ...(provider.catalogEntryId !== undefined ? { catalogEntryId: provider.catalogEntryId } : {}),
     availability: harnessAvailability(result),
     ...(auth !== undefined ? { auth: authOf(auth) } : {}),
-    ...(canSetMode
-      ? {
-          modes: documented.modes.map((mode) => ({
-            id: mode.id,
-            label: mode.label,
-            ...(mode.description !== undefined ? { description: mode.description } : {}),
-            ...(mode.unattended !== undefined ? { unattended: mode.unattended } : {}),
-          })),
-          agentMode: true,
-        }
-      : {}),
+    ...(modes !== undefined ? { modes, agentMode } : {}),
     detail:
       result.state === "ready"
         ? `Ready to run${result.binaryPath ? ` (${result.binaryPath})` : ""}.`

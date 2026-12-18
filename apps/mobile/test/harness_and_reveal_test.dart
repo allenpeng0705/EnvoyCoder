@@ -8,9 +8,13 @@ void main() {
       final harness = HarnessInfo.fromJson({
         'id': 'envoy-harness',
         'label': 'Envoy Harness',
-        'modes': [
-          {'id': 'default', 'label': 'Default'},
-        ],
+        'modes': {
+          'kind': 'listed',
+          'options': [
+            {'id': 'default', 'label': 'Default'},
+          ],
+          'source': 'test',
+        },
         'models': {
           'kind': 'listed',
           'options': [
@@ -26,6 +30,7 @@ void main() {
         'availability': {'state': 'ready'},
       });
       expect(harness.ready, isTrue);
+      expect(harness.modesKind, 'listed');
       expect(harness.modes.single.id, 'default');
       expect(harness.modelsKind, 'listed');
       expect(harness.modelOptions.single.id, 'anthropic/claude');
@@ -49,17 +54,39 @@ void main() {
       final harness = HarnessInfo.fromJson({
         'id': 'gemini',
         'label': 'Gemini CLI',
-        'modes': [
-          {'id': 'default', 'label': 'Default'},
-          {'id': 'yolo', 'label': 'YOLO'},
-        ],
+        'modes': {
+          'kind': 'listed',
+          'options': [
+            {'id': 'default', 'label': 'Default'},
+            {'id': 'yolo', 'label': 'YOLO'},
+          ],
+          'source': 'test',
+        },
         'agentMode': true,
         'transport': 'acp',
         'availability': {'state': 'ready'},
       });
       expect(harness.ready, isTrue);
       expect(harness.agentModeApplicable, isTrue);
+      expect(harness.modesKind, 'listed');
       expect(harness.modes.map((m) => m.id).toList(), ['default', 'yolo']);
+    });
+
+    test('keeps discover modes as session with an empty list', () {
+      final harness = HarnessInfo.fromJson({
+        'id': 'kiro',
+        'label': 'Kiro',
+        'modes': {
+          'kind': 'session',
+          'options': [],
+          'source': 'discover',
+        },
+        'agentMode': false,
+        'availability': {'state': 'ready'},
+      });
+      expect(harness.modesKind, 'session');
+      expect(harness.modes, isEmpty);
+      expect(harness.agentModeApplicable, isFalse);
     });
   });
 

@@ -1533,9 +1533,9 @@ export class CoderStore {
    * we could not ask, and here is why.
    *
    * Nothing is refetched here. A successful probe writes the observation through the store, which emits
-   * `coder:state-changed {kind: "harnesses"}`, and the window already refetches the agent list on that
-   * event — the push-driven arrangement this store is built on, rather than a second path that could
-   * disagree with it about when the list is current.
+   * `coder:state-changed {kind: "harnesses"}` or `{kind: "providers"}` for the agent that answered, and
+   * the window already refetches that list on that event — the push-driven arrangement this store is
+   * built on, rather than a second path that could disagree with it about when the list is current.
    */
   async probeSessionOptions(
     harness: string,

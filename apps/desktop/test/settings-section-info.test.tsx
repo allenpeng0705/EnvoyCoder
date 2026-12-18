@@ -59,7 +59,7 @@ const harnesses: CoderState["harnesses"] = (["envoy-harness", "deepseek-harness"
   label: id === "envoy-harness" ? "Envoy Harness" : "DeepSeek Harness",
   tier: id === "envoy-harness" ? ("built-in" as const) : ("catalogued" as const),
   summary: "…",
-  modes: [{ id: "plan", label: "plan" }],
+  modes: { kind: "listed", options: [{ id: "plan", label: "plan" }], source: "test" },
   models: {
     kind: "listed" as const,
     options: [

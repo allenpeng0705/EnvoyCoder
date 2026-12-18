@@ -24,7 +24,8 @@ export function askingIsDeliverable(input: {
   if (isHarnessId(input.harnessId)) {
     return askingControl(input.harnessId) !== "none";
   }
-  return cataloguedUnattendedModeId(input.catalogEntryId ?? input.harnessId) !== undefined;
+  // Catalogue evidence only via `catalogEntryId` — never invent YOLO from a colliding bare provider id.
+  return cataloguedUnattendedModeId(input.catalogEntryId) !== undefined;
 }
 
 export function canStopAskingApprovals(input: {

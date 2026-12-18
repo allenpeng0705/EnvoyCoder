@@ -20,7 +20,10 @@
  * the class of drift this repository keeps paying for.
  */
 
-import { cataloguedSessionModes } from "@envoydev/agent-catalog/catalog";
+import {
+  cataloguedModesAtSession,
+  cataloguedSessionModes,
+} from "@envoydev/agent-catalog/catalog";
 import type {
   HarnessAvailability,
   HarnessId,
@@ -233,10 +236,10 @@ export function agentFor(
   return {
     id: harness,
     label: summary?.label ?? harnessLabel(harness),
-    modes: summary?.modes ?? [],
-    // Passed through whole, `undefined` included: "nobody has told us what it publishes" is a third
-    // state with its own sentence, and defaulting it to `{ kind: "none", options: [] }` would turn our
-    // ignorance into a claim about the agent.
+    // Modes, models, and thinking are all passed whole with `undefined` included: "nobody has told
+    // us" is a third state, and defaulting any of them to `{ kind: "none" }` would turn our ignorance
+    // into a claim about the agent.
+    modes: summary?.modes,
     models: summary?.models,
     // A third fact about the same agent, passed whole for the same reason: `"session"` means the agent
     // publishes its thinking levels only inside a session and nobody has opened one yet, and defaulting
@@ -277,18 +280,57 @@ export function agentForProvider(
     | {
         label: string;
         availability?: HarnessAvailability;
-        modes?: readonly { id: string; label: string; description?: string; unattended?: boolean }[];
+        modes?: {
+          kind: "listed" | "session" | "none";
+          options: readonly {
+            id: string;
+            label: string;
+            description?: string;
+            unattended?: boolean;
+            preferred?: boolean;
+          }[];
+          source: string;
+          observedAt?: string;
+        };
         agentMode?: boolean;
         catalogEntryId?: string;
       }
     | undefined,
 ): ComposerAgent {
-  const fromSummary = summary?.modes ?? [];
+  const fromSummary = summary?.modes;
   const fromCatalogue =
-    fromSummary.length === 0 && summary === undefined ? cataloguedSessionModes(id) : undefined;
-  const modes = fromSummary.length > 0 ? [...fromSummary] : [...(fromCatalogue?.modes ?? [])];
+    fromSummary === undefined && summary === undefined ? cataloguedSessionModes(id) : undefined;
+  const discover =
+    fromSummary === undefined && summary === undefined && fromCatalogue === undefined
+      ? cataloguedModesAtSession(id)
+      : undefined;
+  const modes =
+    fromSummary !== undefined
+      ? {
+          kind: fromSummary.kind,
+          options: [...fromSummary.options],
+          source: fromSummary.source,
+          ...(fromSummary.observedAt !== undefined ? { observedAt: fromSummary.observedAt } : {}),
+        }
+      : fromCatalogue !== undefined
+        ? {
+            kind: "listed" as const,
+            options: [...fromCatalogue.modes],
+            source: `Catalogue wire modes for ${id}`,
+          }
+        : discover !== undefined
+          ? {
+              kind: "session" as const,
+              options: [],
+              source: `Discover-at-session modes for ${id}`,
+            }
+          : {
+              kind: "none" as const,
+              options: [],
+              source: `No modes for ${id}`,
+            };
   const modesApplicable =
-    (summary?.agentMode === true && fromSummary.length > 0) ||
+    (summary?.agentMode === true && modes.kind === "listed") ||
     (summary === undefined && fromCatalogue !== undefined);
   return {
     id,

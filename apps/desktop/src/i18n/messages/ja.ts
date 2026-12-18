@@ -874,6 +874,7 @@ export const ja: Catalogue = {
   "settings.agent.modelsFreeText": "あなたが入力する任意のモデル",
   "settings.agent.thinking.title": "思考レベル",
   "settings.agent.thinkingSession": "セッションの中でのみ示される項目で、まだセッションを開いていません",
+  "settings.agent.modesSession": "セッションの中でのみ示される項目で、まだセッションを開いていません",
   "settings.agent.noneDeclared": "申告なし",
   "settings.agent.notDeclared": "このウィンドウが通信しているサービスは、{agent} が自身について公表している内容を送っていないため、ここに表示できるものはありません。両者が別のバージョンのときに起こります。EnvoyDev を再起動して、両方を同じバージョンにしてください。",
   "settings.shortcuts.note": "このウィンドウが受け付けるキー。ここにないキーは何もしません。",

@@ -21,9 +21,10 @@
  *
  * ## One spawn path, not two
  *
- * The launch is resolved by `launch.ts` — the same function `RunManager` calls — so the probe cannot
- * drift from a run on argv, on the environment, or on which agents are drivable at all. A second spawn
- * path written from memory is how the two come to disagree on the day the catalogue changes.
+ * The launch is resolved by `launchForAgent` — the same function `RunManager` and `SessionSignIn` call —
+ * so the probe cannot drift from a run on argv, on the environment, or on which agents are drivable at
+ * all (shipped harness or stored provider). A second spawn path written from memory is how the two come
+ * to disagree on the day the catalogue changes.
  *
  * ## Three outcomes, never two
  *
@@ -88,10 +89,12 @@
 import { stat } from "node:fs/promises";
 
 import {
+  type AgentId,
   type HarnessAuth,
   type HarnessId,
   type ProbeOutcome,
   coderErrorMessage,
+  isHarnessId,
 } from "@envoydev/protocol";
 import {
   harnessAcpFacts,
@@ -99,6 +102,7 @@ import {
   harnessTransport,
   observeSessionOptions,
   probeHarness,
+  probeProvider,
 } from "@envoydev/agent-catalog";
 import { currentSearchPath, type PlatformId } from "@envoydev/platform";
 import type { CoderPaths } from "@envoydev/host-bridge";
@@ -113,7 +117,8 @@ import {
 } from "./agent-processes.js";
 // The shared rule for "what is this agent's authentication", used by the sign-in flow too.
 import { observeAuth } from "./auth-observation.js";
-import { launchForHarness } from "./launch.js";
+import { launchForAgent } from "./launch.js";
+import { findRunnableProvider } from "./runnable-agent.js";
 // The one projection of an auth record onto the wire — shared with `coder.listHarnesses`, so this answer and
 // the store's cannot be two spellings of one fact.
 import { authOf } from "./summaries.js";
@@ -153,9 +158,13 @@ const PROBE_STOP_BUDGET_MS = 5_000;
 export interface SessionProbeDeps {
   paths: CoderPaths;
   store: CoderStore;
-  /** Resolve the agent's binary and argv. Injected so tests drive a fixture, not a real CLI. */
+  /**
+   * Resolve the agent's binary and argv. Injected so tests drive a fixture, not a real CLI.
+   *
+   * `harness` is any `AgentId` (shipped or provider): the field name is the wire's, not a type claim.
+   */
   resolveLaunch?: (input: {
-    harness: HarnessId;
+    harness: AgentId;
     cwd: string;
     extraArgs?: string;
     model?: string;
@@ -163,7 +172,7 @@ export interface SessionProbeDeps {
   platform?: PlatformId;
   /**
    * **How this agent's connector is delivered** — the user's stored choice, read here rather than inside
-   * `launchForHarness`.
+   * `launchForAgent`. Only consulted for shipped harnesses; providers have no delivery preference.
    *
    * Injected because the launch is a pure function of its input by design, and because a test that wants to prove
    * the `npx` argv must not need a state file to do it. Absent means `installed`.
@@ -188,12 +197,12 @@ export interface SessionProbeDeps {
    * rebuilding an agent, and because "cheap to detect" is the only requirement here: `undefined` never
    * matches a cache entry, so an unmeasurable build is re-probed rather than trusted.
    */
-  fingerprint?: (harness: HarnessId) => string | undefined;
+  fingerprint?: (id: AgentId) => string | undefined;
 }
 
 /** What asking came back as. The wire's result, and the shape the store's record was built from. */
 export interface ProbeAnswer {
-  harness: HarnessId;
+  harness: AgentId;
   outcome: ProbeOutcome;
   /** The evidence, or the reason we could not ask. A keyed English sentence. */
   detail: string;
@@ -202,8 +211,8 @@ export interface ProbeAnswer {
    *
    * The fourth thing a probe learns, and the first one that is not about the session it opened. It travels
    * on the answer as well as into the store because the two callers differ: the handler returns the outcome
-   * to the window that asked, while `coder.listHarnesses` reads the record for every other window and for
-   * the phone. Same fact, two readers, one measurement.
+   * to the window that asked, while `coder.listHarnesses` / `coder.listProviders` read the record for every
+   * other window and for the phone. Same fact, two readers, one measurement.
    */
   auth: HarnessAuth;
 }
@@ -219,9 +228,9 @@ interface CacheEntry {
 export class SessionProbe {
   private readonly deps: SessionProbeDeps;
   /** Answers we already have. Dropped by a build change, by staleness, and by `force`. */
-  private readonly cache = new Map<HarnessId, CacheEntry>();
+  private readonly cache = new Map<AgentId, CacheEntry>();
   /** One probe per agent at a time: a second ask joins the first rather than spawning again. */
-  private readonly inflight = new Map<HarnessId, Promise<ProbeAnswer>>();
+  private readonly inflight = new Map<AgentId, Promise<ProbeAnswer>>();
   /**
    * The agents this probe owns right now, and the once-only teardown they all go through.
    *
@@ -240,11 +249,14 @@ export class SessionProbe {
    * `force` is "ask the agent, not your notes": it is what the window's *Ask again* sends, and it is
    * the only way past a fresh cache entry. It does **not** bypass the in-flight join, because two probes
    * of one agent racing would write two observations and the loser could be the older one.
+   *
+   * `id` is any agent the daemon can run: a shipped harness or a stored / catalogue provider. The
+   * handler materialises a catalogue recipe via `ensureRunnableAgent` before calling here.
    */
-  async probe(harness: HarnessId, options: { force?: boolean } = {}): Promise<ProbeAnswer> {
-    const running = this.inflight.get(harness);
+  async probe(id: AgentId, options: { force?: boolean } = {}): Promise<ProbeAnswer> {
+    const running = this.inflight.get(id);
     if (running) return running;
-    return this.begin(harness, options);
+    return this.begin(id, options);
   }
 
   /**
@@ -258,17 +270,17 @@ export class SessionProbe {
    * agent" promises not to happen, and nothing about the promise is visible in a test that asks twice in
    * sequence — `session-probe.test.ts` asks twice in one turn for that reason.
    */
-  private begin(harness: HarnessId, options: { force?: boolean }): Promise<ProbeAnswer> {
+  private begin(id: AgentId, options: { force?: boolean }): Promise<ProbeAnswer> {
     const attempt = (async (): Promise<ProbeAnswer> => {
       if (options.force !== true) {
-        const cached = await this.fresh(harness);
+        const cached = await this.fresh(id);
         if (cached) return cached;
       }
-      return this.run(harness);
+      return this.run(id);
     })().finally(() => {
-      this.inflight.delete(harness);
+      this.inflight.delete(id);
     });
-    this.inflight.set(harness, attempt);
+    this.inflight.set(id, attempt);
     return attempt;
   }
 
@@ -290,38 +302,44 @@ export class SessionProbe {
    * `unreachable` is the *absence* of an answer — a state that changes under us when the user installs
    * the agent or adds a credential. Serving a failure from cache would hide the retry that fixes it.
    */
-  private async fresh(harness: HarnessId): Promise<ProbeAnswer | undefined> {
-    const entry = this.cache.get(harness);
+  private async fresh(id: AgentId): Promise<ProbeAnswer | undefined> {
+    const entry = this.cache.get(id);
     if (!entry) return undefined;
     if (this.nowMs() - entry.at >= PROBE_STALE_MS) return undefined;
     // An unmeasurable build never matches, on either side: a fingerprint we cannot take is not evidence
     // that nothing changed.
-    const current = await this.fingerprintOf(harness);
+    const current = await this.fingerprintOf(id);
     if (current === undefined || entry.fingerprint !== current) return undefined;
     return entry.answer;
   }
 
   /** The agent's installed build, or `undefined` when we cannot tell. Path + mtime + size. */
-  private async fingerprintOf(harness: HarnessId): Promise<string | undefined> {
-    if (this.deps.fingerprint) return this.deps.fingerprint(harness);
-    // The same resolved search path the launch uses, for the same reason `launchForHarness` reads it once:
+  private async fingerprintOf(id: AgentId): Promise<string | undefined> {
+    if (this.deps.fingerprint) return this.deps.fingerprint(id);
+    // The same resolved search path the launch uses, for the same reason `launchForAgent` reads it once:
     // a fingerprint taken from a *different* list than the one the spawn will search would key the cache on
     // a build we are not running. `ready` and `unsupported` both resolved a path, and either is worth
     // fingerprinting — an agent we cannot drive still has a build, and the node list must show a change
     // when the user installs a new one.
     const search = currentSearchPath();
-    const probe = probeHarness(harness, {
+    const probeOptions = {
       pathDirs: search.dirs,
       searchable: search.searchable,
       ...(this.deps.platform ? { platform: this.deps.platform } : {}),
-    });
-    if (probe.binaryPath === undefined) return undefined;
+    };
+    const binaryPath = isHarnessId(id)
+      ? probeHarness(id, probeOptions).binaryPath
+      : (() => {
+          const provider = findRunnableProvider(this.deps.store, id);
+          return provider === undefined ? undefined : probeProvider(provider, probeOptions).binaryPath;
+        })();
+    if (binaryPath === undefined) return undefined;
     // `stat`, not a hash: this runs on every ask, and a build whose content changed without its mtime or
     // size changing is not a case worth reading 40 MB per click for. Wrapped rather than allowed to
     // throw, because a fingerprint we cannot take must not fail an ask.
     try {
-      const info = await stat(probe.binaryPath);
-      return `${probe.binaryPath}:${info.mtimeMs}:${info.size}`;
+      const info = await stat(binaryPath);
+      return `${binaryPath}:${info.mtimeMs}:${info.size}`;
     } catch {
       return undefined;
     }
@@ -329,25 +347,41 @@ export class SessionProbe {
 
   /* ────────────────────────────── one probe ────────────────────────────── */
 
-  private async run(harness: HarnessId): Promise<ProbeAnswer> {
-    const label = harnessDefinition(harness).label;
+  private async run(id: AgentId): Promise<ProbeAnswer> {
+    const shipped = isHarnessId(id) ? id : undefined;
+    const provider = shipped ? undefined : findRunnableProvider(this.deps.store, id);
+    const label = shipped ? harnessDefinition(shipped).label : (provider?.label ?? id);
+    const declaredAuth =
+      shipped !== undefined
+        ? harnessAcpFacts(shipped).authMethodId
+        : provider?.authMethodId;
     let client: ProbedAgent | undefined;
     try {
       // Session options come from ACP `session/new`. OMP/Pi speak JSONL RPC — no ACP option list yet.
-      if (harnessTransport(harness) === "rpc-ui") {
+      if (shipped !== undefined && harnessTransport(shipped) === "rpc-ui") {
         throw new Error(
           `${label} runs over JSONL RPC. EnvoyDev starts runs for it, but does not probe session options over ACP.`,
         );
       }
-      const cwd = await agentScratchDir(this.deps.paths, harness);
+      if (provider !== undefined && provider.transport !== "acp") {
+        throw new Error(
+          `${label} speaks ${provider.transport}, not ACP. EnvoyDev starts runs for it when it can, but does not probe session options over ACP.`,
+        );
+      }
+      const cwd = await agentScratchDir(this.deps.paths, id);
+      // Same seam as `SessionSignIn`: an injected launch (tests) covers any AgentId; production uses
+      // `launchForAgent` so shipped and provider paths cannot drift from a run.
       const launch = this.deps.resolveLaunch
-        ? this.deps.resolveLaunch({ harness, cwd })
-        : launchForHarness({
-            harness,
+        ? this.deps.resolveLaunch({ harness: id, cwd })
+        : launchForAgent({
+            id,
+            ...(provider !== undefined ? { provider } : {}),
             cwd,
             paths: this.deps.paths,
             ...(this.deps.platform ? { platform: this.deps.platform } : {}),
-            ...(this.deps.deliveryOf ? { delivery: this.deps.deliveryOf(harness) } : {}),
+            ...(shipped !== undefined && this.deps.deliveryOf
+              ? { delivery: this.deps.deliveryOf(shipped) }
+              : {}),
           });
 
       // **Two steps, not one, and the split is what makes the auth fact measurable.** The agent is started
@@ -364,14 +398,15 @@ export class SessionProbe {
       } catch (error) {
         sessionError = error;
       }
-      const auth = await this.recordAuth(harness, {
+      const auth = await this.recordAuth(id, {
         opened: sessionError === undefined,
         authMethods,
         sessionError,
+        declared: declaredAuth,
         // **What the agent says a terminal would do.** Copilot's method carries it and its protocol step cannot
         // perform the login, so the row renders the command instead of a Sign in button that would change nothing.
-        ...(client.authTerminalCommand(harnessAcpFacts(harness).authMethodId) !== undefined
-          ? { terminal: client.authTerminalCommand(harnessAcpFacts(harness).authMethodId) }
+        ...(client.authTerminalCommand(declaredAuth) !== undefined
+          ? { terminal: client.authTerminalCommand(declaredAuth) }
           : {}),
       });
 
@@ -384,7 +419,7 @@ export class SessionProbe {
           sessionError instanceof Error ? sessionError.message : String(sessionError),
         );
         return {
-          harness,
+          harness: id,
           outcome: "unreachable",
           detail: keyed(
             "task.composer.probe.failed",
@@ -399,44 +434,55 @@ export class SessionProbe {
       // the same function a run goes through, so the record on disk has one shape whichever path
       // produced it. Read straight off the client, so nothing can happen between the session opening
       // and this daemon keeping what it said.
+      const modes =
+        typeof client.sessionAvailableModes === "function" ? client.sessionAvailableModes() : [];
       const observation = observeSessionOptions({
-        harness,
+        harness: id,
         observedAt: this.now(),
         ...(client.sessionId !== undefined ? { sessionId: client.sessionId } : {}),
         configOptions: client.sessionConfigOptions(),
+        ...(modes.length > 0 ? { modes } : {}),
       });
       await this.deps.store.recordSessionOptions(observation);
 
-      const answer: ProbeAnswer =
-        observation.options.length > 0
-          ? {
-              harness,
-              outcome: "listed",
-              // **Evidence rather than prose, and deliberately not keyed.** Nothing renders this one: the
-              // store's record is what the user sees — the pickers fill, and the "observed at {time}"
-              // note gains the timestamp of the session this probe just opened. A catalogue key whose
-              // sentence no window draws is a key nobody maintains and nothing can notice rotting, so
-              // this stays a plain English line for the tests and for whoever reads a raw answer.
-              detail:
-                `${label} opened a session and published ${observation.options.length} option(s): ` +
-                `${observation.options.map((option) => option.configId).join(", ")}.`,
-              auth,
-            }
-          : {
-              harness,
-              outcome: "none",
-              detail: keyed(
-                "task.composer.probe.none",
-                `${label} answered and published nothing to choose from, so there is still no list here — ` +
-                  `type a value it documents, or pick one after the first run.`,
-                { agent: label },
-              ),
-              auth,
-            };
+      const modeCount = observation.modes?.length ?? 0;
+      const optionCount = observation.options.length;
+      const publishedSomething = optionCount > 0 || modeCount > 0;
+      const answer: ProbeAnswer = publishedSomething
+        ? {
+            harness: id,
+            outcome: "listed",
+            // **Evidence rather than prose, and deliberately not keyed.** Nothing renders this one: the
+            // store's record is what the user sees — the pickers fill, and the "observed at {time}"
+            // note gains the timestamp of the session this probe just opened. A catalogue key whose
+            // sentence no window draws is a key nobody maintains and nothing can notice rotting, so
+            // this stays a plain English line for the tests and for whoever reads a raw answer.
+            detail:
+              optionCount > 0 && modeCount > 0
+                ? `${label} opened a session and published ${optionCount} option(s) ` +
+                  `(${observation.options.map((option) => option.configId).join(", ")}) ` +
+                  `and ${modeCount} mode(s).`
+                : optionCount > 0
+                  ? `${label} opened a session and published ${optionCount} option(s): ` +
+                    `${observation.options.map((option) => option.configId).join(", ")}.`
+                  : `${label} opened a session and published ${modeCount} mode(s).`,
+            auth,
+          }
+        : {
+            harness: id,
+            outcome: "none",
+            detail: keyed(
+              "task.composer.probe.none",
+              `${label} answered and published nothing to choose from, so there is still no list here — ` +
+                `type a value it documents, or pick one after the first run.`,
+              { agent: label },
+            ),
+            auth,
+          };
 
-      this.cache.set(harness, {
+      this.cache.set(id, {
         at: this.nowMs(),
-        fingerprint: await this.fingerprintOf(harness),
+        fingerprint: await this.fingerprintOf(id),
         answer,
       });
       return answer;
@@ -450,15 +496,16 @@ export class SessionProbe {
       // embedded as the plain sentence it carries rather than with its own marker (the outer sentence is the
       // one keyed here).
       const reason = coderErrorMessage(error instanceof Error ? error.message : String(error));
-      const auth = await this.recordAuth(harness, {
+      const auth = await this.recordAuth(id, {
         opened: false,
         // Nothing was advertised to us if we never got a handshake, which is the honest input for this
         // branch: an agent we could not start has told us nothing about how it would like to sign in.
         authMethods: [],
         sessionError: error,
+        declared: declaredAuth,
       });
       return {
-        harness,
+        harness: id,
         outcome: "unreachable",
         detail: keyed(
           "task.composer.probe.failed",
@@ -496,26 +543,33 @@ export class SessionProbe {
    * uninstalled is worse than an honest "we could not tell".
    */
   private async recordAuth(
-    harness: HarnessId,
-    input: { opened: boolean; authMethods: readonly string[]; sessionError?: unknown; terminal?: string },
+    id: AgentId,
+    input: {
+      opened: boolean;
+      authMethods: readonly string[];
+      sessionError?: unknown;
+      terminal?: string;
+      /** Catalogue / provider declared method — first candidate for `signInMethod`. */
+      declared?: string;
+    },
   ): Promise<HarnessAuth> {
     // The classification itself is **not** decided here: `./auth-observation.js` owns the rule about which
     // of the three states this is, and the sign-in flow asks it the same question. What this method adds is
     // the two things only a probe has — the clock, and the place the answer is kept.
     const observation = observeAuth({
-      harness,
+      harness: id,
       observedAt: this.now(),
       opened: input.opened,
       authMethods: input.authMethods,
-      declared: harnessAcpFacts(harness).authMethodId,
+      declared: input.declared,
       ...(input.terminal !== undefined ? { terminal: input.terminal } : {}),
       reason: coderErrorMessage(
         input.sessionError instanceof Error ? input.sessionError.message : String(input.sessionError ?? ""),
       ),
     });
     await this.deps.store.recordAgentAuth(observation);
-    // Projected by the same function `coder.listHarnesses` uses, so what this answer carries and what the
-    // store serves cannot be two spellings of one fact.
+    // Projected by the same function `coder.listHarnesses` / `coder.listProviders` uses, so what this answer
+    // carries and what the store serves cannot be two spellings of one fact.
     return authOf(observation);
   }
 

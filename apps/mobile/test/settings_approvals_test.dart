@@ -71,6 +71,7 @@ HarnessInfo harness({
   return HarnessInfo(
     id: id,
     label: label,
+    modesKind: modes.isEmpty ? 'none' : 'listed',
     modes: modes,
     modelsKind: 'none',
     modelOptions: const [],

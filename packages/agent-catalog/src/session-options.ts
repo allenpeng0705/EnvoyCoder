@@ -49,6 +49,8 @@
  */
 
 import type {
+  AgentMode,
+  AgentModes,
   AgentModel,
   AgentModels,
   AgentOptionValue,
@@ -148,24 +150,139 @@ export function parseSessionConfigOptions(raw: unknown): ObservedSessionOption[]
 }
 
 /**
+ * Normalize ACP `session/new` → `modes` (typically `{ availableModes, currentModeId }`).
+ *
+ * Agent words only — no `labelKey`. Unknown shapes are dropped rather than guessed.
+ */
+export function parseSessionAvailableModes(modesField: unknown): AgentMode[] {
+  if (modesField === null || modesField === undefined || typeof modesField !== "object") {
+    return [];
+  }
+  const available = (modesField as { availableModes?: unknown }).availableModes;
+  if (!Array.isArray(available)) return [];
+  const currentId =
+    typeof (modesField as { currentModeId?: unknown }).currentModeId === "string"
+      ? (modesField as { currentModeId: string }).currentModeId
+      : undefined;
+  const out: AgentMode[] = [];
+  for (const raw of available) {
+    if (raw === null || typeof raw !== "object") continue;
+    const row = raw as Record<string, unknown>;
+    const id = typeof row.id === "string" ? row.id.trim() : "";
+    if (id === "") continue;
+    const label =
+      (typeof row.name === "string" && row.name.trim() !== "" ? row.name.trim() : undefined) ??
+      (typeof row.label === "string" && row.label.trim() !== "" ? row.label.trim() : undefined) ??
+      id;
+    const description =
+      typeof row.description === "string" && row.description.trim() !== ""
+        ? row.description.trim()
+        : undefined;
+    out.push({
+      id,
+      label,
+      ...(description !== undefined ? { description } : {}),
+      ...(currentId !== undefined && currentId === id ? { preferred: true } : {}),
+    });
+  }
+  return out;
+}
+
+/**
  * Everything one agent published about its own session configuration, ready to be written to the
  * daemon's state file.
  *
  * `configOptions` is passed in **verbatim** — the array the agent answered with — because normalizing
  * at the boundary is what keeps the daemon's record of "what we saw" and the window's view of "what
- * that means" from being the same computation done twice, differently.
+ * that means" from being the same computation done twice, differently. Modes, when present, are already
+ * normalized (`parseSessionAvailableModes`).
  */
 export function observeSessionOptions(input: {
-  harness: HarnessId;
+  harness: string;
   observedAt: string;
   sessionId?: string;
   configOptions: readonly unknown[];
+  /** Already-normalized ACP availableModes, when the session advertised any. */
+  modes?: readonly AgentMode[];
 }): ObservedSessionOptions {
   return {
     harness: input.harness,
     observedAt: input.observedAt,
     ...(input.sessionId !== undefined && input.sessionId !== "" ? { sessionId: input.sessionId } : {}),
     options: parseSessionConfigOptions(input.configOptions),
+    ...(input.modes !== undefined && input.modes.length > 0 ? { modes: [...input.modes] } : {}),
+  };
+}
+
+/**
+ * Merge catalogue modes with a live session observation.
+ *
+ * Permission harnesses always keep catalogue postures. Otherwise non-empty observed
+ * `availableModes` win; then catalogue wire; then `session` when we expect ads and have not asked;
+ * else `none` (including after an empty observation for a discover agent).
+ */
+export function sessionModeFacts(input: {
+  catalogueModes: readonly AgentMode[];
+  catalogueSource: string;
+  /** Envoy / DeepSeek permission postures — never replaced by ACP availableModes. */
+  permissionOwned: boolean;
+  /** Discover-class ACP: expect modes in a session we have not opened yet. */
+  modesAtSession: boolean;
+  observed: ObservedSessionOptions | undefined;
+}): AgentModes {
+  const { catalogueModes, catalogueSource, permissionOwned, modesAtSession, observed } = input;
+
+  if (permissionOwned) {
+    if (catalogueModes.length === 0) {
+      return { kind: "none", options: [], source: catalogueSource };
+    }
+    return { kind: "listed", options: [...catalogueModes], source: catalogueSource };
+  }
+
+  const observedModes = observed?.modes ?? [];
+  if (observedModes.length > 0) {
+    const at = observed!.observedAt;
+    return {
+      kind: "listed",
+      options: [...observedModes],
+      observedAt: at,
+      source:
+        `Observed from a session this daemon opened at ${at}: the agent's own ` +
+        `modes.availableModes enumerated ${observedModes.length} mode(s).`,
+    };
+  }
+
+  if (catalogueModes.length > 0) {
+    return { kind: "listed", options: [...catalogueModes], source: catalogueSource };
+  }
+
+  // Discover stays `session` only while we have not asked. An empty observation is a fact about the
+  // agent (`none`), not continued ignorance — otherwise a probe that saw no ads would keep the picker
+  // on "we have not looked" forever.
+  if (modesAtSession && observed === undefined) {
+    return {
+      kind: "session",
+      options: [],
+      source:
+        "This agent advertises session modes only inside a session, and none has been opened yet.",
+    };
+  }
+
+  if (observed !== undefined) {
+    return {
+      kind: "none",
+      options: [],
+      observedAt: observed.observedAt,
+      source:
+        `Observed: the session opened at ${observed.observedAt} published no modes.availableModes, ` +
+        "so this agent offers no selectable collaboration modes over the protocol we speak.",
+    };
+  }
+
+  return {
+    kind: "none",
+    options: [],
+    source: catalogueSource || "No catalogue modes and no session observation.",
   };
 }
 
@@ -456,11 +573,23 @@ export function canApplyThinking(id: HarnessId): boolean {
 export function sessionFacts(
   id: HarnessId,
   observed: ObservedSessionOptions | undefined,
-): { models: AgentModels; thinking: AgentThinking } {
+  modeInput?: {
+    catalogueModes: readonly AgentMode[];
+    catalogueSource: string;
+    permissionOwned: boolean;
+    modesAtSession: boolean;
+  },
+): { models: AgentModels; thinking: AgentThinking; modes?: AgentModes } {
   const staticModels = HARNESS_MODELS[id];
   const staticThinking = HARNESS_THINKING[id];
+  const modes =
+    modeInput !== undefined
+      ? sessionModeFacts({ ...modeInput, observed })
+      : undefined;
 
-  if (observed === undefined) return { models: staticModels, thinking: staticThinking };
+  if (observed === undefined) {
+    return { models: staticModels, thinking: staticThinking, ...(modes !== undefined ? { modes } : {}) };
+  }
 
   const at = observed.observedAt;
   const models = observedModels(id, observed.options);
@@ -504,5 +633,5 @@ export function sessionFacts(
           observedAt: at,
         };
 
-  return { models: resolvedModels, thinking };
+  return { models: resolvedModels, thinking, ...(modes !== undefined ? { modes } : {}) };
 }

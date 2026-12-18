@@ -118,8 +118,8 @@ export interface AcpAgentEntry {
    */
   transport: "acp" | "cli" | "rpc-ui";
   /**
-   * Which JSON-RPC field `session/set_mode` reads — only when `sessionModes` is also set from evidence.
-   * See `docs/catalog-mode-audit.md`.
+   * Which JSON-RPC field `session/set_mode` reads — with a wire `sessionModes` list, or with
+   * `modesAtSession` (discover: param known, ids come from a live session). See `docs/catalog-mode-audit.md`.
    */
   modeParam?: "mode" | "modeId";
   /**
@@ -132,6 +132,11 @@ export interface AcpAgentEntry {
     readonly description?: string;
     readonly unattended?: boolean;
   }[];
+  /**
+   * Vendor docs say modes come from `session/new` → `availableModes` and must not be hard-coded.
+   * Composer shows `kind: "session"` until a probe/run observes them (`docs/catalog-mode-audit.md`).
+   */
+  modesAtSession?: boolean;
   /** Where the mode list and `modeParam` were taken from (URL or `file:line`). */
   modesEvidence?: string;
   /**
@@ -393,6 +398,10 @@ export const ACP_AGENT_CATALOG: readonly AcpAgentEntry[] = [
     installLink: "https://fast-agent.ai/acp/",
     command: ["uvx","--from","fast-agent-acp==0.9.22","fast-agent-acp","-x"],
     transport: "acp",
+    // https://fast-agent.ai/acp/ — modes are user-defined agents; do not hard-code ids.
+    modeParam: "modeId",
+    modesAtSession: true,
+    modesEvidence: "https://fast-agent.ai/acp/",
   },
   {
     id: "gemini",
@@ -454,6 +463,10 @@ export const ACP_AGENT_CATALOG: readonly AcpAgentEntry[] = [
     installLink: "https://block.github.io/goose/",
     command: ["goose","acp"],
     transport: "acp",
+    // As ACP server, mode change historically rejected / discover — do not hard-code ids.
+    modeParam: "modeId",
+    modesAtSession: true,
+    modesEvidence: "docs/catalog-mode-audit.md (goose discover)",
   },
   {
     id: "grok",
@@ -514,6 +527,10 @@ export const ACP_AGENT_CATALOG: readonly AcpAgentEntry[] = [
     installLink: "https://kiro.dev/docs/cli/acp/",
     command: ["kiro-cli","acp"],
     transport: "acp",
+    // https://kiro.dev/docs/cli/acp/ + v3 migration — do not hard-code; read availableModes.
+    modeParam: "modeId",
+    modesAtSession: true,
+    modesEvidence: "https://kiro.dev/docs/cli/acp/ ; https://kiro.dev/docs/cli/v3/acp-migration/",
   },
   {
     id: "minimax-code",
@@ -928,6 +945,34 @@ export function cataloguedSessionModes(entryId: string | undefined): {
     return undefined;
   }
   return { modeParam: entry.modeParam, modes: entry.sessionModes };
+}
+
+/** Discover-at-session catalogue row (no hard-coded mode ids). */
+export function cataloguedModesAtSession(entryId: string | undefined): {
+  modeParam: "mode" | "modeId";
+} | undefined {
+  if (entryId === undefined || entryId === "") return undefined;
+  const entry = acpAgent(entryId);
+  if (entry?.modesAtSession !== true || entry.modeParam === undefined) return undefined;
+  return { modeParam: entry.modeParam };
+}
+
+/**
+ * `session/set_mode` parameter name for a catalogue entry or stored provider.
+ * Observed modes without a catalogue param default to ACP `modeId`.
+ */
+export function resolveCatalogModeParam(
+  entryId: string | undefined,
+  stored?: "mode" | "modeId",
+  observedModes = false,
+): "mode" | "modeId" | undefined {
+  if (stored !== undefined) return stored;
+  const wire = cataloguedSessionModes(entryId);
+  if (wire !== undefined) return wire.modeParam;
+  const discover = cataloguedModesAtSession(entryId);
+  if (discover !== undefined) return discover.modeParam;
+  if (observedModes) return "modeId";
+  return undefined;
 }
 
 /**

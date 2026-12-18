@@ -997,7 +997,7 @@ export const en = {
     "EnvoyDev has not been told what {agent} accepts yet, so this stays off rather than storing a choice nothing reads.",
   "settings.guardian.title": "Permission reviewer",
   "settings.guardian.detail":
-    "Guardian auto-allows clear read/search permission cards. Edits, commands, and questions still ask you. Not a second AI.",
+    "Auto-allows clear read/search cards; edits still ask. Not a second AI.",
   "settings.guardian.user": "Always ask me",
   "settings.guardian.guardian": "Guardian (auto-allow safe reads)",
   "settings.sendWhileRunning.title": "Send while the agent is working",
@@ -1440,6 +1440,7 @@ export const en = {
   "settings.agent.modelsFreeText": "Any model you type for it",
   "settings.agent.thinking.title": "Thinking levels",
   "settings.agent.thinkingSession": "It lists these only inside a session, and none has run yet",
+  "settings.agent.modesSession": "It lists these only inside a session, and none has run yet",
   "settings.agent.noneDeclared": "None declared",
   // A daemon one build behind does not send what an agent publishes about itself, and the window accepts
   // its answer rather than refusing the whole list. This is the sentence that says so — see

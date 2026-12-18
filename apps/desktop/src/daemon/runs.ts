@@ -855,7 +855,11 @@ export class RunManager {
     } else {
       agentModeId = shipped
         ? resolveAgentMode(shipped, requestedMode)
-        : resolveCataloguedProviderMode(provider, requestedMode);
+        : resolveCataloguedProviderMode(
+            provider,
+            requestedMode,
+            this.deps.store.sessionOptions(runHarness)?.modes?.map((mode) => mode.id),
+          );
     }
     // Settings Off for agents without `session/set_policy`: force their published unattended mode
     // (Claude `bypassPermissions`, Codex `agent-full-access`, DeepSeek Full access via env). Envoy
@@ -869,7 +873,8 @@ export class RunManager {
         if (unattended !== undefined) agentModeId = unattended;
       } else {
         // Catalogue YOLO / Full modes (Gemini, Qwen, …) — same Settings Off posture as shipped.
-        const unattended = cataloguedUnattendedModeId(provider?.catalogEntryId ?? provider?.id);
+        // `catalogEntryId` only: a hand-typed id that collides with a recipe must not invent YOLO.
+        const unattended = cataloguedUnattendedModeId(provider?.catalogEntryId);
         if (unattended !== undefined) agentModeId = unattended;
       }
     }
@@ -985,6 +990,12 @@ export class RunManager {
             ...(shipped && this.deps.deliveryOf ? { delivery: this.deps.deliveryOf(shipped) } : {}),
             ...(permissionEnv ? { extraEnv: permissionEnv } : {}),
             ...(resumeSessionId ? { resumeSessionId } : {}),
+            ...(provider !== undefined
+              ? {
+                  hasObservedModes:
+                    (this.deps.store.sessionOptions(runHarness)?.modes?.length ?? 0) > 0,
+                }
+              : {}),
           });
 
     const runId = randomUUID();
@@ -1634,16 +1645,18 @@ export class RunManager {
    * disabled states rest on.
    */
   private async recordSessionOptions(live: LiveRun, client: RunAgentClient): Promise<void> {
-    // The catalogue's observation mapper only knows the nine. A provider's session still ran;
-    // its model list stays unknown until a probe written for that id exists.
-    if (!isHarnessId(live.run.harness)) return;
+    // Every agent id (shipped or provider) may publish configOptions and availableModes.
+    // Models/thinking merge still only decode for HarnessId in sessionFacts; modes merge for all.
     try {
+      const modes =
+        typeof client.sessionAvailableModes === "function" ? client.sessionAvailableModes() : [];
       await this.deps.store.recordSessionOptions(
         observeSessionOptions({
           harness: live.run.harness,
           observedAt: this.now(),
           ...(client.sessionId !== undefined ? { sessionId: client.sessionId } : {}),
           configOptions: client.sessionConfigOptions(),
+          ...(modes.length > 0 ? { modes } : {}),
         }),
       );
     } catch {
@@ -2269,7 +2282,7 @@ export class RunManager {
       }
     } else {
       const provider = findRunnableProvider(this.deps.store, harness);
-      const unattended = cataloguedUnattendedModeId(provider?.catalogEntryId ?? provider?.id ?? harness);
+      const unattended = cataloguedUnattendedModeId(provider?.catalogEntryId);
       if (unattended === undefined) {
         throw new Error("asking-unsupported");
       }
@@ -2298,7 +2311,7 @@ export class RunManager {
     const harness = live.run.harness;
     if (!isHarnessId(harness)) {
       const provider = findRunnableProvider(this.deps.store, harness);
-      const mode = cataloguedUnattendedModeId(provider?.catalogEntryId ?? provider?.id ?? harness);
+      const mode = cataloguedUnattendedModeId(provider?.catalogEntryId);
       if (mode === undefined) return;
       try {
         await live.client?.applySessionMode(mode);

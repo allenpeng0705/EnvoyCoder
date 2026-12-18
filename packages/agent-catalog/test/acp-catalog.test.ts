@@ -23,6 +23,7 @@ import {
   cataloguedInstall,
   cataloguedProviderInput,
   cataloguedRecipe,
+  cataloguedModesAtSession,
   cataloguedSessionModes,
   cataloguedUnattendedModeId,
   overlappingAgentIds,
@@ -290,6 +291,11 @@ describe("what an entry states about the dialect it speaks", () => {
         expect(entry.modeParam, `${entry.id} modes need a modeParam`).toMatch(/^(mode|modeId)$/);
         expect(entry.modesEvidence, `${entry.id} modes need a citation`).toBeTruthy();
         expect(input.modeParam).toBe(entry.modeParam);
+      } else if (entry.modesAtSession === true) {
+        // Discover: param is known so a later live list can be applied, but no wire ids cross Add.
+        expect(entry.modeParam, `${entry.id} discover modes need a modeParam`).toMatch(/^(mode|modeId)$/);
+        expect(entry.modesEvidence, `${entry.id} discover modes need a citation`).toBeTruthy();
+        expect(input.modeParam, `${entry.id} must not store a modeParam without wire ids`).toBeUndefined();
       } else {
         expect(input.modeParam, `${entry.id} must not invent a modeParam`).toBeUndefined();
         expect(entry).not.toHaveProperty("modeParam");
@@ -310,6 +316,10 @@ describe("what an entry states about the dialect it speaks", () => {
     expect(cataloguedUnattendedModeId("qwen-code")).toBe("yolo");
     expect(cataloguedSessionModes("goose")).toBeUndefined();
     expect(cataloguedUnattendedModeId("goose")).toBeUndefined();
+    expect(cataloguedModesAtSession("goose")?.modeParam).toBe("modeId");
+    expect(cataloguedModesAtSession("kiro")?.modeParam).toBe("modeId");
+    expect(cataloguedModesAtSession("fast-agent")?.modeParam).toBe("modeId");
+    expect(cataloguedModesAtSession("gemini")).toBeUndefined();
   });
 
   it("carries the command, the args and the environment **names**, and no value", () => {

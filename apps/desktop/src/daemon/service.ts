@@ -51,7 +51,6 @@ import {
   ENVOYDEV_PRODUCT_NAME,
   RPC_METHODS,
   coderError,
-  isHarnessId,
   parseRpcParams,
 } from "@envoydev/protocol";
 import {
@@ -1065,15 +1064,10 @@ export function createCoderHandlers(deps: CoderServiceDeps): Partial<Record<RpcM
         harness: string;
         force?: boolean;
       };
-      if (!isHarnessId(input.harness)) {
-        await ensureRunnableAgent(deps.store, input.harness);
-        return {
-          harness: input.harness,
-          outcome: "unreachable" as const,
-          detail:
-            "What this agent offers is learned from a task run, not from a pre-flight check.",
-        };
-      }
+      // Materialise a catalogue recipe when the id is not yet stored, then open a real session — same
+      // path for shipped harnesses and discover providers (kiro/goose/…). The old early-return that
+      // answered `unreachable` for every non-harness left the Ask button useless for modes.session.
+      await ensureRunnableAgent(deps.store, input.harness);
       const probeSession = requireProbeSession(deps);
       const answer = await probeSession.probe(input.harness, {
         ...(input.force !== undefined ? { force: input.force } : {}),

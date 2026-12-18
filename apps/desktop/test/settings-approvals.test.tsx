@@ -47,11 +47,15 @@ function harnessSummary(id: HarnessId, over: Partial<CoderState["harnesses"][num
     label: def.label,
     tier: "catalogued" as const,
     summary: "…",
-    modes: def.modes.map((mode) => ({
-      id: mode.id,
-      label: mode.label,
-      ...(mode.unattended === true ? { unattended: true as const } : {}),
-    })),
+    modes: {
+      kind: "listed" as const,
+      options: def.modes.map((mode) => ({
+        id: mode.id,
+        label: mode.label,
+        ...(mode.unattended === true ? { unattended: true as const } : {}),
+      })),
+      source: "test",
+    },
     models: { kind: "none" as const, options: [], source: "…" },
     thinking: { kind: "none" as const, options: [], source: "…" },
     capabilities: {
@@ -151,7 +155,7 @@ describe("Safety → Ask before risky steps", () => {
 
   it("disables the switch for Copilot even when the summary lists an unattended mode", () => {
     const copilot = harnessSummary("copilot");
-    expect(copilot.modes.some((mode) => mode.unattended === true)).toBe(true);
+    expect(copilot.modes.options.some((mode) => mode.unattended === true)).toBe(true);
     showSafety(
       stateWith({
         settings: { ...settings, defaults: { harness: "copilot" } },
@@ -168,7 +172,7 @@ describe("Safety → Ask before risky steps", () => {
 
   it("enables the switch for OMP via launch-approval, not via its unattended mode label alone", () => {
     const omp = harnessSummary("omp");
-    expect(omp.modes.some((mode) => mode.unattended === true)).toBe(true);
+    expect(omp.modes.options.some((mode) => mode.unattended === true)).toBe(true);
     showSafety(
       stateWith({
         settings: { ...settings, defaults: { harness: "omp" } },
@@ -196,10 +200,10 @@ describe("Safety → Ask before risky steps", () => {
             detail: "…",
             catalogEntryId: "gemini",
             agentMode: true,
-            modes: [
+            modes: { kind: "listed", options: [
               { id: "default", label: "Default" },
               { id: "yolo", label: "YOLO", unattended: true },
-            ],
+            ], source: "test" },
           },
         ],
       }),

@@ -1315,15 +1315,15 @@ export function CoderApp(props: CoderAppProps): JSX.Element {
                     }),
                   ),
                 );
-                const modes = (summary?.modes ?? []).map((mode) => ({
-                  id: mode.id,
-                  ...(mode.unattended === true ? { unattended: true as const } : {}),
-                }));
+                const modes = (summary?.modes?.kind === "listed" ? summary.modes.options : []).map(
+                  (mode) => ({
+                    id: mode.id,
+                    ...(mode.unattended === true ? { unattended: true as const } : {}),
+                  }),
+                );
                 const unattendedFallback = isHarnessId(harnessId)
                   ? modeForAskingOff(harnessId)
-                  : cataloguedUnattendedModeId(
-                      provider?.catalogEntryId ?? provider?.id ?? harnessId,
-                    );
+                  : cataloguedUnattendedModeId(provider?.catalogEntryId);
                 const modeId = modeIdForPreset(preset, modes, unattendedFallback);
                 if (modeId !== undefined) {
                   toPane(

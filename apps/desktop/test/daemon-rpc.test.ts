@@ -1182,10 +1182,15 @@ describe("the daemon over a socket", () => {
     expect(typeof event.at).toBe("string");
   });
 
-  it("declares exactly the three events the client subscribes to", () => {
+  it("declares exactly the events the client subscribes to", () => {
     // A guard against the failure mode this test file exists for: an event the daemon emits but the
     // disposition table does not name is dropped by the transport as a typo-like no-op.
-    expect([...CODER_EVENTS]).toEqual(["coder:state-changed", "coder:run-event", "coder:mesh-status"]);
+    expect([...CODER_EVENTS]).toEqual([
+      "coder:state-changed",
+      "coder:run-event",
+      "coder:mesh-status",
+      "work:ticket-changed",
+    ]);
   });
 });
 /**
@@ -1469,7 +1474,7 @@ describe("changing the folder a task runs in", () => {
     const answer = (await client.call("coder.listHarnesses", {})) as {
       harnesses: {
         id: string;
-        modes: { id: string; labelKey?: string }[];
+        modes: { kind: string; options: { id: string; labelKey?: string }[] };
         capabilities: { agentMode: boolean };
       }[];
     };
@@ -1478,17 +1483,18 @@ describe("changing the folder a task runs in", () => {
     // The three ids are the peer's own, and the picker's labels carry a key because *we* wrote them —
     // an agent's own wording would arrive without one and be shown as the agent wrote it.
     const envoy = byId.get("envoy-harness");
-    expect(envoy?.modes.map((mode) => mode.id)).toEqual([
+    expect(envoy?.modes.kind).toBe("listed");
+    expect(envoy?.modes.options.map((mode) => mode.id)).toEqual([
       "read-only",
       "workspace-write",
       "danger-full-access",
     ]);
-    expect(envoy?.modes.every((mode) => typeof mode.labelKey === "string")).toBe(true);
+    expect(envoy?.modes.options.every((mode) => typeof mode.labelKey === "string")).toBe(true);
     expect(envoy?.capabilities.agentMode).toBe(true);
 
     // Permission levels, not `session/set_mode`. The preferred one is the process default.
     const deepseek = byId.get("deepseek-harness");
-    expect(deepseek?.modes.map((mode) => mode.id)).toEqual([
+    expect(deepseek?.modes.options.map((mode) => mode.id)).toEqual([
       "read-only",
       "workspace-write",
       "danger-full-access",
@@ -1707,19 +1713,20 @@ describe("the model a task runs on", () => {
     expect(switched.task.harness).toBe("envoy-harness");
     expect(Object.prototype.hasOwnProperty.call(switched.task, "model")).toBe(false);
 
-    // The other direction keeps a value that *is* resolvable for the new agent, because dropping a
-    // choice the user made and that still works would be a silent edit of their task.
+    // Switching agent always drops the previous model's id: DeepSeek is free-text, so an Envoy LLM
+    // id would otherwise follow over and only fail inside the agent. A kept choice must be set again
+    // explicitly after the switch (or arrive as the preferred model for the new agent).
     const kept = (await client.call("coder.updateTask", {
       id: taskId,
       harness: "envoy-harness",
       model: "anthropic/claude-sonnet-4-6",
     })) as { task: { model?: string } };
     expect(kept.task.model).toBe("anthropic/claude-sonnet-4-6");
-    const stillThere = (await client.call("coder.updateTask", {
+    const clearedOnSwitch = (await client.call("coder.updateTask", {
       id: taskId,
       harness: "deepseek-harness",
     })) as { task: { model?: string } };
-    expect(stillThere.task.model).toBe("anthropic/claude-sonnet-4-6");
+    expect(Object.prototype.hasOwnProperty.call(clearedOnSwitch.task, "model")).toBe(false);
   });
 
   it("refuses Envoy Harness with no model, but starts a session-config agent on its own default", async () => {
@@ -2234,6 +2241,64 @@ describe("asking an agent what it offers, before any run", () => {
     // …and a forced ask is the user pressing the button, which means it.
     await client.call("coder.probeSessionOptions", { harness: "deepseek-harness", force: true });
     expect(spawns()).toBe(2);
+  }, 60_000);
+
+  it("surfaces live availableModes on a catalogue agent after a probe", async () => {
+    const home = await mkdtemp(join(tmpdir(), "envoydev-probe-modes-"));
+    cleanups.push(async () => rm(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }));
+
+    const daemon = await startCoderDaemon({
+      port: 0,
+      home,
+      paths: coderPaths(home),
+      skipMeshAttach: true,
+      resolveLaunch: () => ({
+        command: process.execPath,
+        args: [FAKE_AGENT],
+        cwd: home,
+        env: {
+          FAKE_ACP_PUBLISH_MODES: "1",
+          // Ads ⊆ set_mode accept list — same ids a discover agent would both advertise and accept.
+          FAKE_ACP_MODES: "default,yolo",
+          FAKE_ACP_MODE_PARAM: "modeId",
+        },
+      }),
+      startClient: async (options) => AcpClient.start(options),
+    });
+    cleanups.push(async () => daemon.stop());
+
+    const client = await connect(daemon.port);
+    cleanups.push(async () => client.close());
+
+    const listed = (await client.call("coder.probeSessionOptions", {
+      harness: "claudecode",
+    })) as { outcome: string; detail: string };
+    expect(listed.outcome).toBe("listed");
+    expect(listed.detail).toMatch(/2 mode/);
+
+    const after = (await client.call("coder.listHarnesses", undefined)) as {
+      harnesses: {
+        id: string;
+        modes: { kind: string; options: { id: string }[]; observedAt?: string };
+        capabilities: { agentMode: boolean };
+      }[];
+    };
+    const claude = after.harnesses.find((row) => row.id === "claudecode");
+    expect(claude?.modes.kind).toBe("listed");
+    expect(claude?.modes.options.map((mode) => mode.id)).toEqual(["default", "yolo"]);
+    expect(Number.isNaN(Date.parse(claude?.modes.observedAt ?? ""))).toBe(false);
+    expect(claude?.capabilities.agentMode).toBe(true);
+
+    // Permission postures stay catalogue-owned even when the fixture also advertises ACP modes.
+    await client.call("coder.probeSessionOptions", { harness: "envoy-harness" });
+    const again = (await client.call("coder.listHarnesses", undefined)) as {
+      harnesses: { id: string; modes: { options: { id: string }[] } }[];
+    };
+    expect(again.harnesses.find((row) => row.id === "envoy-harness")?.modes.options.map((m) => m.id)).toEqual([
+      "read-only",
+      "workspace-write",
+      "danger-full-access",
+    ]);
   }, 60_000);
 });
 

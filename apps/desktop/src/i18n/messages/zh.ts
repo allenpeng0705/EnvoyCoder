@@ -849,6 +849,7 @@ export const zh: Catalogue = {
   "settings.agent.modelsFreeText": "你为它输入的任意模型",
   "settings.agent.thinking.title": "思考级别",
   "settings.agent.thinkingSession": "它只在会话中列出这些，而目前还没有运行过会话",
+  "settings.agent.modesSession": "它只在会话中列出这些，而目前还没有运行过会话",
   "settings.agent.noneDeclared": "未声明",
   "settings.agent.notDeclared": "这个窗口所连接的服务没有发送 {agent} 关于自身的说明，所以这里没有可显示的内容。当两者来自不同版本时会这样；请重启 EnvoyDev，让它们来自同一个版本。",
   "settings.shortcuts.note": "这个窗口监听的按键。不在此列表中的不起作用。",

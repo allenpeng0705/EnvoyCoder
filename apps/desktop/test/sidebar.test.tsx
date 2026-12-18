@@ -456,7 +456,7 @@ describe("a task's row menu", () => {
       label,
       tier: id === "envoy-harness" ? "built-in" : "catalogued",
       summary: "…",
-      modes: [],
+      modes: { kind: "none", options: [], source: "test" },
       models: { kind: "none", options: [], source: "…" },
       thinking: { kind: "none", options: [], source: "…" },
       capabilities: {

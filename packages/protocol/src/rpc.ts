@@ -1167,6 +1167,46 @@ export const AgentThinkingSchema = z
   });
 
 /**
+ * What an agent offers for its **session modes** — ACP `session/new` → `modes.availableModes`,
+ * by another name.
+ *
+ * Same three `kind`s as `AgentThinking`, because a discover-class ACP agent publishes modes only
+ * inside a session and a catalogue wire list is a different kind of answer from a live observation:
+ *
+ *   * `"listed"` — we have mode ids (catalogue citation and/or last session). `options` non-empty.
+ *   * `"session"` — the agent is expected to advertise modes in a session, and we have not seen one
+ *     yet. **Our ignorance**, not "this agent has no modes".
+ *   * `"none"` — the agent offers none over the protocol we speak (or permission harnesses that use
+ *     a different channel still list postures under `"listed"` from the catalogue).
+ *
+ * Permission harnesses (`envoy-harness`, `deepseek-harness`) keep catalogue postures as `"listed"`
+ * even when a session publishes no ACP `availableModes` — those postures are not that ACP field.
+ */
+export interface AgentModes {
+  kind: "listed" | "session" | "none";
+  /** Non-empty if and only if `kind` is `"listed"`. */
+  options: readonly AgentMode[];
+  /** ISO 8601, daemon clock: when a session published these. Absent for catalogue-only lists. */
+  observedAt?: string;
+  /** Where this answer came from, or why there is none. Never rendered. */
+  source: string;
+}
+
+export const AgentModesSchema = z
+  .object({
+    kind: z.enum(["listed", "session", "none"]),
+    options: z.array(AgentModeSchema).readonly(),
+    observedAt: z.string().optional(),
+    source: z.string().min(1),
+  })
+  .strict()
+  .refine((value) => (value.kind === "listed") === (value.options.length > 0), {
+    message:
+      'modes.kind and modes.options must agree: "listed" means options is non-empty, and any ' +
+      'other kind means the list is empty (use "session" when the agent advertises modes we have not seen yet).',
+  });
+
+/**
  * One session configuration option, as an agent published it, recorded by the daemon.
  *
  * **Not a wire type** — this is what the daemon writes to its own state file after a run
@@ -1215,6 +1255,12 @@ export interface ObservedSessionOptions {
    * rather than about our ignorance.
    */
   options: readonly ObservedSessionOption[];
+  /**
+   * ACP `modes.availableModes` from the same `session/new` (or later refresh), when the agent
+   * advertised any. Absent or empty means that session did not list collaboration modes — which does
+   * not erase a catalogue wire list when merging into `AgentModes`.
+   */
+  modes?: readonly AgentMode[];
 }
 
 export const ObservedSessionOptionsSchema = z
@@ -1223,6 +1269,7 @@ export const ObservedSessionOptionsSchema = z
     observedAt: z.string().min(1),
     sessionId: z.string().optional(),
     options: z.array(ObservedSessionOptionSchema).readonly(),
+    modes: z.array(AgentModeSchema).readonly().optional(),
   })
   .strict();
 
@@ -1482,8 +1529,13 @@ export interface HarnessSummary {
   runtimeVersion?: string;
   /** Full commit from `scripts/envoy-harness.pin` when this row is Envoy Harness. */
   runtimeCommit?: string;
-  /** The agent's own modes. Empty is a fact ("it declares none here"), not a missing answer. */
-  modes: readonly AgentMode[];
+  /**
+   * What this agent offers for session modes, and which of the three states that answer is in.
+   *
+   * Required like `models` / `thinking`: `"session"` means we expect live ads and have not opened a
+   * session yet; `"none"` means the agent offers none; `"listed"` carries the options.
+   */
+  modes: AgentModes;
   /**
    * Which models this agent publishes, and how a choice reaches it.
    *
@@ -1661,13 +1713,9 @@ export const HarnessSummarySchema = z
     /** Envoy Harness pin commit (40 hex). */
     runtimeCommit: z.string().regex(/^[0-9a-f]{40}$/).optional(),
     /**
-     * The modes this agent offers, so a composer can render the picker from data.
-     *
-     * Required rather than optional, and allowed to be empty: an agent with no modes is a fact a client
-     * must be able to tell apart from "we did not ask". Paseo reports ACP modes only after `session/new`;
-     * we list what the catalogue knows and leave the list empty where it is genuinely dynamic.
+     * Session modes, with the same three-state honesty as `thinking`.
      */
-    modes: z.array(AgentModeSchema).readonly(),
+    modes: AgentModesSchema,
     /**
      * The models this agent publishes, and what an empty list means.
      *
@@ -1967,14 +2015,14 @@ export interface AgentProviderSummary {
    */
   catalogEntryId?: string;
   /**
-   * Documented ACP session modes from the catalogue entry (when present). Empty/absent means the
-   * composer mode picker stays off for this provider.
+   * Session modes for this provider — catalogue wire and/or last session observation.
+   * Absent until we have a listed/session/none answer to publish (same honesty as harness rows).
    */
-  modes?: readonly AgentMode[];
+  modes?: AgentModes;
   /**
-   * True when `modes` came from catalogue evidence (`catalogEntryId` → audited session modes), so the
-   * daemon can apply a chosen mode via `session/set_mode`. Stored `modeParam` is preferred at launch;
-   * the catalogue entry supplies it when the provider predates the audit.
+   * True when `modes.kind` is `"listed"` and the daemon can apply a chosen mode via
+   * `session/set_mode` (known `modeParam`). Stored `modeParam` is preferred at launch; observed
+   * modes default to ACP `modeId` when the catalogue did not record one.
    */
   agentMode?: boolean;
 
@@ -1992,7 +2040,7 @@ export const AgentProviderSummarySchema = z
     detail: z.string(),
     auth: HarnessAuthSchema.optional(),
     catalogEntryId: z.string().min(1).optional(),
-    modes: z.array(AgentModeSchema).readonly().optional(),
+    modes: AgentModesSchema.optional(),
     agentMode: z.boolean().optional(),
   })
   .strict();
@@ -2127,11 +2175,11 @@ export const CatalogEntrySchema = z
      */
     availability: HarnessAvailabilitySchema,
     /**
-     * Citation-backed ACP session modes when the audit recorded a fixed list
-     * (`docs/catalog-mode-audit.md`). Absent for most rows.
+     * Catalogue mode answer before a session: wire list (`listed`), discover (`session`), or absent.
+     * (`docs/catalog-mode-audit.md`).
      */
-    modes: z.array(AgentModeSchema).readonly().optional(),
-    /** True when `modes` is present and the daemon can apply one via `session/set_mode`. */
+    modes: AgentModesSchema.optional(),
+    /** True when `modes.kind` is `"listed"` and `session/set_mode` is documented for this entry. */
     agentMode: z.boolean().optional(),
   })
   .strict();

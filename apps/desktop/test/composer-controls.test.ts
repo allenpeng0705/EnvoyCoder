@@ -26,20 +26,25 @@ import {
   thinkingNote,
   thinkingOffReason,
   type ComposerAgent,
+  type ComposerModes,
 } from "../src/composer/controls.js";
 import { probeAsk, publishesOnlyInSession, type ProbeState } from "../src/composer/probe.js";
 import { en, isMessageKey } from "../src/i18n/messages/en.js";
 import { createTranslator } from "../src/i18n/translate.js";
 
+function listedModes(options: ComposerModes["options"]): ComposerModes {
+  return { kind: "listed", options, source: "test" };
+}
+
 function agent(over: Partial<ComposerAgent> = {}): ComposerAgent {
   return {
     id: "claudecode",
     label: "Claude Code",
-    modes: [
+    modes: listedModes([
       { id: "plan", label: "Plan" },
       { id: "acceptEdits", label: "Accept edits" },
       { id: "bypassPermissions", label: "Bypass", unattended: true },
-    ],
+    ]),
     capabilities: {
       resume: true,
       cancel: true,
@@ -90,11 +95,11 @@ describe("the mode picker is honest about what it can do", () => {
     const controls = composerControls(
       agent({
         modesApplicable: true,
-        modes: [
+        modes: listedModes([
           { id: "read-only", label: "Read only" },
           { id: "workspace-write", label: "Workspace change", preferred: true },
           { id: "danger-full-access", label: "Full access", unattended: true },
-        ],
+        ]),
       }),
       idle,
     );
@@ -108,9 +113,43 @@ describe("the mode picker is honest about what it can do", () => {
 
   it("says plainly when an agent has no modes at all", () => {
     // Pi declares none, and that is a fact a user should be able to read.
-    const controls = composerControls(agent({ id: "pi", label: "Pi", modes: [], modesApplicable: true }), idle);
+    const controls = composerControls(
+      agent({
+        id: "pi",
+        label: "Pi",
+        modes: { kind: "none", options: [], source: "test" },
+        modesApplicable: true,
+      }),
+      idle,
+    );
     expect(controls.mode.enabled).toBe(false);
     expect(controls.mode.reason).toMatch(/does not offer selectable modes/);
+  });
+
+  it("says when modes are only known inside a session", () => {
+    const controls = composerControls(
+      agent({
+        id: "kiro",
+        label: "Kiro",
+        modes: { kind: "session", options: [], source: "test" },
+        modesApplicable: false,
+      }),
+      idle,
+    );
+    expect(controls.mode.enabled).toBe(false);
+    expect(controls.mode.reasonKey).toBe("task.composer.agentMode.unknown");
+  });
+
+  it("leaves no mode reason when the harness summary has not arrived", () => {
+    const controls = composerControls(
+      agent({
+        modes: undefined,
+        modesApplicable: false,
+      }),
+      idle,
+    );
+    expect(controls.mode.enabled).toBe(false);
+    expect(controls.mode.reasonKey).toBeUndefined();
   });
 
   it("carries the reason's catalogue key, so a German window does not read our English", () => {
@@ -119,7 +158,15 @@ describe("the mode picker is honest about what it can do", () => {
     // arrangement `client/folder-picker.ts` explains for the folder chooser. Both halves are asserted,
     // because a key without the matching English would make the two surfaces say different things.
     const english = createTranslator("en").t;
-    const none = composerControls(agent({ id: "pi", label: "Pi", modes: [], modesApplicable: true }), idle);
+    const none = composerControls(
+      agent({
+        id: "pi",
+        label: "Pi",
+        modes: { kind: "none", options: [], source: "test" },
+        modesApplicable: true,
+      }),
+      idle,
+    );
     expect(none.mode.reasonKey).toBe("task.composer.agentMode.none");
     expect(none.mode.reasonValues).toEqual({ agent: "Pi" });
     // The template plus the values is the sentence — the same relationship the daemon's refusals have
@@ -596,26 +643,40 @@ describe("the controls follow the agent's capabilities", () => {
       label: "Gemini CLI",
       availability: { state: "ready" },
       agentMode: true,
-      modes: [
-        { id: "default", label: "Default" },
-        { id: "yolo", label: "YOLO", unattended: true },
-      ],
+      modes: {
+        kind: "listed",
+        options: [
+          { id: "default", label: "Default" },
+          { id: "yolo", label: "YOLO", unattended: true },
+        ],
+        source: "test",
+      },
     });
     expect(provider.modesApplicable).toBe(true);
-    expect(provider.modes.map((mode) => mode.id)).toEqual(["default", "yolo"]);
+    expect(provider.modes.options.map((mode) => mode.id)).toEqual(["default", "yolo"]);
   });
 
   it("offers catalogue modes before the provider is stored (first pick)", async () => {
     const { agentForProvider } = await import("../src/composer/agent-for.js");
     const beforeAdd = agentForProvider("gemini", undefined);
     expect(beforeAdd.modesApplicable).toBe(true);
-    expect(beforeAdd.modes.map((mode) => mode.id)).toEqual(["default", "auto_edit", "yolo"]);
+    expect(beforeAdd.modes.options.map((mode) => mode.id)).toEqual(["default", "auto_edit", "yolo"]);
     // A stored hand-typed provider must not invent modes from a colliding id.
     const handTyped = agentForProvider("gemini", {
       label: "My gemini",
       availability: { state: "ready" },
     });
     expect(handTyped.modesApplicable).toBe(false);
+  });
+
+  it("keeps discover catalogue modes as session until a summary carries live ads", async () => {
+    const { agentForProvider } = await import("../src/composer/agent-for.js");
+    const beforeAdd = agentForProvider("kiro", undefined);
+    expect(beforeAdd.modes.kind).toBe("session");
+    expect(beforeAdd.modesApplicable).toBe(false);
+    const controls = composerControls(beforeAdd, idle);
+    expect(controls.mode.enabled).toBe(false);
+    expect(controls.mode.reasonKey).toBe("task.composer.agentMode.unknown");
   });
 
   it("explains a control the agent cannot do, rather than leaving it blank", () => {
@@ -872,12 +933,15 @@ describe("the pre-flight probe decides whether to ask at all", () => {
     expect(ask.note).toBeUndefined();
   });
 
-  it("names the two controls' answers as one question, not two", () => {
-    // One probe answers both pills — the model list and the levels come from the same response — which is
-    // why the button is drawn once and why the *whole agent* decides, not each control separately.
+  it("names the three controls' answers as one question, not three", () => {
+    // One probe answers the pills that publish only inside a session — models, thinking, and discover
+    // modes — which is why the button is drawn once and why the *whole agent* decides, not each control.
     expect(publishesOnlyInSession({ models: { kind: "free-text", options: [], source: "…" } })).toBe(true);
     expect(
       publishesOnlyInSession({ thinking: { kind: "session", options: [], source: "…" } }),
+    ).toBe(true);
+    expect(
+      publishesOnlyInSession({ modes: { kind: "session", options: [], source: "…" } }),
     ).toBe(true);
     // A catalogue list and a genuine "none" are both already answered, so a probe would spend a process to
     // learn nothing. This is the gate that keeps `envoy-harness` from ever being spawned for a probe.
@@ -885,6 +949,7 @@ describe("the pre-flight probe decides whether to ask at all", () => {
       publishesOnlyInSession({
         models: { kind: "listed", options: [], source: "…" },
         thinking: { kind: "none", options: [], source: "…" },
+        modes: { kind: "none", options: [], source: "…" },
       }),
     ).toBe(false);
     // And our own ignorance — the harness list has not arrived — is *not* a reason to ask either: there is

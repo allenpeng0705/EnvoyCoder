@@ -80,6 +80,8 @@ export interface ProbedAgent {
   openSession(): Promise<unknown>;
   readonly sessionId: string | undefined;
   sessionConfigOptions(): readonly unknown[];
+  /** ACP availableModes when advertised; empty otherwise. */
+  sessionAvailableModes?(): readonly import("@envoydev/protocol").AgentMode[];
   stop(): Promise<void>;
 }
 

@@ -64,7 +64,7 @@ function harness(over: Partial<HarnessSummary> & { id: HarnessSummary["id"] }): 
     label: over.id,
     tier: "catalogued",
     summary: "…",
-    modes: [],
+    modes: { kind: "none", options: [], source: "test" },
     models: { kind: "none", options: [], source: "…" },
     thinking: { kind: "none", options: [], source: "…" },
     capabilities: {

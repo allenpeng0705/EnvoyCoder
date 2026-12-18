@@ -60,7 +60,6 @@ import {
   isHarnessId,
 } from "@envoydev/protocol";
 import {
-  cataloguedSessionModes,
   harnessAcpFacts,
   harnessDefinition,
   harnessRecipe,
@@ -68,6 +67,7 @@ import {
   providerRecipe,
   fetchedArgs,
   fetchedRecipe,
+  resolveCatalogModeParam,
   resolveHarnessCommand,
   resolveModelChoice,
   resolveProviderEnv,
@@ -156,6 +156,11 @@ export interface ProviderLaunchInput {
    * environment: that a set variable is copied, and that an unset one is reported.
    */
   env?: NodeJS.ProcessEnv;
+  /**
+   * True when a prior session for this provider advertised `modes.availableModes`. Lets launch carry
+   * ACP's default `modeParam` (`modeId`) without inventing it for every hand-typed provider.
+   */
+  hasObservedModes?: boolean;
 }
 
 /**
@@ -282,10 +287,13 @@ export function launchForHarness(input: LaunchInput): AcpLaunch {
  */
 export function launchForProvider(input: ProviderLaunchInput): AcpLaunch {
   const { provider } = input;
-  // Prefer the stored fact; fall back to catalogue evidence for providers added before the audit.
-  // `catalogEntryId` only — a hand-typed id that happens to match a recipe must not invent modeParam.
-  const modeParam =
-    provider.modeParam ?? cataloguedSessionModes(provider.catalogEntryId)?.modeParam;
+  // Prefer the stored fact; fall back to catalogue wire / discover `modeParam`. Only when a session
+  // actually advertised modes may we default a missing param to ACP `modeId` — never for every Add.
+  const modeParam = resolveCatalogModeParam(
+    provider.catalogEntryId,
+    provider.modeParam,
+    input.hasObservedModes === true,
+  );
   return resolveLaunch(
     {
       label: provider.label,
@@ -556,6 +564,8 @@ export function launchForAgent(input: {
   delivery?: "installed" | "npx";
   env?: NodeJS.ProcessEnv;
   resumeSessionId?: string;
+  /** See `ProviderLaunchInput.hasObservedModes`. */
+  hasObservedModes?: boolean;
 }): AcpLaunch {
   if (isHarnessId(input.id)) {
     return launchForHarness({
@@ -586,5 +596,6 @@ export function launchForAgent(input: {
     ...(input.extraArgs !== undefined ? { extraArgs: input.extraArgs } : {}),
     ...(input.searchDirs !== undefined ? { searchDirs: input.searchDirs } : {}),
     ...(input.env !== undefined ? { env: input.env } : {}),
+    ...(input.hasObservedModes !== undefined ? { hasObservedModes: input.hasObservedModes } : {}),
   });
 }

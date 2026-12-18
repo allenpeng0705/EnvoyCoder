@@ -44,6 +44,7 @@ import {
   ProjectSchema,
   type Task,
   TaskSchema,
+  isHarnessId,
   readCoderSettingsDocument,
 } from "@envoydev/protocol";
 import type { CoderPaths } from "@envoydev/host-bridge";
@@ -655,17 +656,20 @@ export class CoderStore {
    *     published nothing" is a fact about the agent (it is what `envoy-harness` does), and it is a
    *     different statement from "we have not looked yet".
    *
-   * The change kind is `harnesses`, not `tasks`: what moved is the answer about an *agent*, and a
-   * client that refetched its task list on this event would fetch the wrong list.
+   * The change kind is `harnesses` or `providers` — whichever list carries this agent — never `tasks`:
+   * what moved is the answer about an *agent*, and a client that refetched its task list on this event
+   * would fetch the wrong list. Emitting the wrong of those two would leave the composer's pickers on
+   * a stale observation after a probe of a discover provider.
    */
   async recordSessionOptions(observation: ObservedSessionOptions): Promise<void> {
     const others = this.sessionOptionsState.filter((entry) => entry.harness !== observation.harness);
     this.sessionOptionsState = [...others, observation];
+    const kind = isHarnessId(observation.harness) ? "harnesses" : "providers";
     await this.enqueue(
       () => this.files.writeJsonAtomic(this.paths.sessionOptionsFile, this.sessionOptionsState),
       () =>
         this.emit({
-          kind: "harnesses",
+          kind,
           at: this.now().toISOString(),
           ids: [observation.harness],
         }),
@@ -797,19 +801,20 @@ export class CoderStore {
    *     an answer when we tried and failed — *we could not tell* — and keeping a previous `needs-signin` in
    *     front of a user whose agent has since been uninstalled would be a stale fact presented as current.
    *
-   * The change kind is `harnesses`, the same one a session observation emits and for the same reason: what
-   * moved is the answer about an *agent*, so a client that refetched its task list here would fetch the
-   * wrong list.
+   * The change kind is `harnesses` or `providers`, the same split a session observation emits and for
+   * the same reason: what moved is the answer about an *agent*, so a client that refetched its task
+   * list here would fetch the wrong list.
    */
   async recordAgentAuth(observation: AgentAuthObservation): Promise<void> {
     const parsed = AgentAuthObservationSchema.parse(observation);
     const others = this.agentAuthState.filter((entry) => entry.harness !== parsed.harness);
     this.agentAuthState = [...others, parsed];
+    const kind = isHarnessId(parsed.harness) ? "harnesses" : "providers";
     await this.enqueue(
       () => this.files.writeJsonAtomic(this.paths.agentAuthFile, this.agentAuthState),
       () =>
         this.emit({
-          kind: "harnesses",
+          kind,
           at: this.now().toISOString(),
           ids: [parsed.harness],
         }),

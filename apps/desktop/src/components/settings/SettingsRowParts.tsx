@@ -170,9 +170,9 @@ export function ApprovalRow(props: {
   // launch-force, session-auto, launch-approval). Do not enable from `modes[].unattended` alone —
   // Copilot lists allow-all but `askingControl === "none"`. Catalogue YOLO (Gemini, Qwen) follows
   // the same Settings Off → unattended mode path as Claude/Codex.
-  const catalogEntryId = provider?.catalogEntryId ?? (shipped === undefined ? props.harness : undefined);
+  // Catalogue YOLO only via `catalogEntryId` — a hand-typed provider id must not invent it.
   const catalogYolo =
-    shipped === undefined ? cataloguedUnattendedModeId(catalogEntryId) : undefined;
+    shipped === undefined ? cataloguedUnattendedModeId(provider?.catalogEntryId) : undefined;
   const via =
     shipped !== undefined
       ? askingControl(shipped)
@@ -185,7 +185,7 @@ export function ApprovalRow(props: {
     shipped !== undefined
       ? modeLabelForAskingOff(shipped)
       : catalogYolo !== undefined
-        ? (provider?.modes?.find((m) => m.id === catalogYolo)?.label ?? catalogYolo)
+        ? (provider?.modes?.options.find((m) => m.id === catalogYolo)?.label ?? catalogYolo)
         : undefined;
   // A known provider (or a shipped agent without a wire) is *unsupported*, not *unknown*.
   const note =

@@ -42,6 +42,9 @@
 import { spawn, type ChildProcessWithoutNullStreams } from "node:child_process";
 import process from "node:process";
 
+import { parseSessionAvailableModes } from "@envoydev/agent-catalog";
+import type { AgentMode } from "@envoydev/protocol";
+
 import {
   AcpRequestError,
   type AcpAgentInfo,
@@ -248,6 +251,11 @@ export class AcpClient {
    * (`parseSessionConfigOptions`). This client's only job is to not lose what it was told.
    */
   private configOptionsValue: unknown[] = [];
+  /**
+   * ACP `modes.availableModes` from `session/new`, when the agent advertised any.
+   * Normalized at the boundary so observation storage stays typed (`AgentMode`).
+   */
+  private availableModesValue: AgentMode[] = [];
 
   private constructor(child: ChildProcessWithoutNullStreams, options: AcpClientOptions) {
     this.child = child;
@@ -410,6 +418,14 @@ export class AcpClient {
     return this.configOptionsValue;
   }
 
+  /**
+   * Collaboration modes from `session/new` → `modes.availableModes`, empty when the agent
+   * did not advertise any (Envoy Harness / DeepSeek permission postures are catalogue-owned).
+   */
+  sessionAvailableModes(): readonly AgentMode[] {
+    return this.availableModesValue;
+  }
+
   /** Everything the child wrote to stderr, for a failure report a user can act on. */
   recentStderr(): readonly string[] {
     return this.stderrLines;
@@ -518,12 +534,13 @@ export class AcpClient {
       // server was attached would fail later and in a less readable place.
       { cwd: this.options.launch.cwd, mcpServers: [] },
       this.options.handshakeTimeoutMs ?? 30_000,
-    )) as { sessionId?: string; configOptions?: unknown };
+    )) as { sessionId?: string; configOptions?: unknown; modes?: unknown };
     if (typeof result.sessionId !== "string" || result.sessionId === "") {
       throw new Error("The agent opened a session but did not name it, so nothing can be sent to it.");
     }
     this.sessionIdValue = result.sessionId;
     if (Array.isArray(result.configOptions)) this.configOptionsValue = result.configOptions;
+    this.availableModesValue = parseSessionAvailableModes(result.modes);
     return result.sessionId;
   }
 

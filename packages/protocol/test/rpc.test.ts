@@ -383,7 +383,7 @@ describe("the thinking level an agent offers, and what 'no list' means", () => {
       label: "Envoy Harness",
       tier: "built-in",
       summary: "…",
-      modes: [],
+      modes: { kind: "none", options: [], source: "…" },
       models: { kind: "none", options: [], source: "…" },
       thinking: { kind: "none", options: [], source: "…" },
       capabilities: {
@@ -626,7 +626,7 @@ describe("the agent's mode, and a task's folder", () => {
       label: "Envoy Harness",
       tier: "built-in",
       summary: "…",
-      modes: [{ id: "plan", label: "Plan" }],
+      modes: { kind: "listed", options: [{ id: "plan", label: "Plan" }], source: "…" },
       models: {
         kind: "listed",
         options: [{ id: "anthropic/x", label: "x", provider: "anthropic", model: "x" }],
@@ -749,7 +749,7 @@ describe("telling the window and its daemon apart", () => {
       label: "Codex",
       tier: "catalogued" as const,
       summary: "…",
-      modes: [],
+      modes: { kind: "none" as const, options: [], source: "…" },
       models: { kind: "none" as const, options: [], source: "…" },
       thinking: { kind: "none" as const, options: [], source: "…" },
       capabilities: {

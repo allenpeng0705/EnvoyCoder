@@ -59,7 +59,7 @@ function harness(over: Partial<HarnessSummary> & { id: HarnessSummary["id"] }): 
     label: over.id,
     tier: "catalogued",
     summary: "A sentence about this agent, which a row is not allowed to print.",
-    modes: [{ id: "default", label: "Default" }],
+    modes: { kind: "listed", options: [{ id: "default", label: "Default" }], source: "test" },
     models: { kind: "listed", options: [{ id: "a/b", label: "b", provider: "a", model: "b" }], source: "…" },
     thinking: { kind: "listed", options: [{ id: "low", label: "Low" }], source: "…" },
     capabilities: {

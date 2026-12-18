@@ -68,7 +68,7 @@ function harness(over: Partial<HarnessSummary> & { id: HarnessSummary["id"] }): 
     // has to be behind a disclosure to keep.
     summary:
       "A long sentence about this agent, of the length the real ones are — it says what the agent is, and a row is not allowed to print it.",
-    modes: [{ id: "default", label: "Default" }],
+    modes: { kind: "listed", options: [{ id: "default", label: "Default" }], source: "test" },
     models: { kind: "listed", options: [{ id: "a/b", label: "b", provider: "a", model: "b" }], source: "…" },
     thinking: { kind: "listed", options: [{ id: "low", label: "Low" }], source: "…" },
     capabilities: {
@@ -138,8 +138,26 @@ const state: CoderState = {
   harnesses: [
     harness({ id: "envoy-harness", label: "Envoy Harness", tier: "built-in", availability: { state: "ready", binary: "/usr/local/bin/envoy-harness" } }),
     harness({ id: "claudecode", label: "Claude Code" }),
-    harness({ id: "codex", label: "Codex", auth: { state: "unknown" }, capabilities: { resume: true, cancel: true, approvals: true, structuredTools: true, streaming: true, images: false, agentMode: true, model: true, thinking: true, approvalPolicy: true, sessionReview: false }, availability: { state: "not-installed", fix: [{ command: "npm install -g @openai/codex" }] } }),
-    sessionSteer: false,
+    harness({
+      id: "codex",
+      label: "Codex",
+      auth: { state: "unknown" },
+      capabilities: {
+        resume: true,
+        cancel: true,
+        approvals: true,
+        structuredTools: true,
+        streaming: true,
+        images: false,
+        agentMode: true,
+        model: true,
+        thinking: true,
+        approvalPolicy: true,
+        sessionReview: false,
+        sessionSteer: false,
+      },
+      availability: { state: "not-installed", fix: [{ command: "npm install -g @openai/codex" }] },
+    }),
   ],
   providers: [
     {

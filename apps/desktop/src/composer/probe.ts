@@ -49,7 +49,7 @@ import type { HarnessState, ProbeOutcome } from "@envoydev/protocol";
 
 import type { MessageKey } from "../i18n/messages/en.js";
 import { localNotice, type Notice } from "../i18n/notice.js";
-import type { ComposerModels, ComposerThinking } from "./controls.js";
+import type { ComposerModes, ComposerModels, ComposerThinking } from "./controls.js";
 
 /**
  * What this window knows about asking one agent what it offers.
@@ -143,15 +143,21 @@ export function probeAsk(input: {
 /**
  * Does this agent publish anything we can only learn from a session?
  *
- * True for the two states that mean "the agent has something and we have not been told":
- * `models.kind === "free-text"` (it accepts a model and publishes no list we can read) and
- * `thinking.kind === "session"` (its levels exist only inside a session). Everything else is already
- * answered — a catalogue list, a genuine "it offers none", or "nobody has told us yet", which the pills
- * word for themselves — and a probe there would spend a process to learn nothing.
+ * True for the three states that mean "the agent has something and we have not been told":
+ * `models.kind === "free-text"` (it accepts a model and publishes no list we can read),
+ * `thinking.kind === "session"` (its levels exist only inside a session), and
+ * `modes.kind === "session"` (discover ACP agents advertise modes only after `session/new`).
+ * Everything else is already answered — a catalogue list, a genuine "it offers none", or "nobody has
+ * told us yet" — and a probe there would spend a process to learn nothing.
  */
 export function publishesOnlyInSession(agent: {
   models?: ComposerModels | undefined;
   thinking?: ComposerThinking | undefined;
+  modes?: ComposerModes | undefined;
 }): boolean {
-  return agent.models?.kind === "free-text" || agent.thinking?.kind === "session";
+  return (
+    agent.models?.kind === "free-text" ||
+    agent.thinking?.kind === "session" ||
+    agent.modes?.kind === "session"
+  );
 }

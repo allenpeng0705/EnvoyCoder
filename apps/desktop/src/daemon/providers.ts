@@ -116,7 +116,13 @@ export function createProviderHandlers(
         providers: deps.store
           .providers()
           .map((provider) =>
-            summarizeProvider(provider, deps.probe, deps.env, deps.store.agentAuth(provider.id)),
+            summarizeProvider(
+              provider,
+              deps.probe,
+              deps.env,
+              deps.store.agentAuth(provider.id),
+              deps.store.sessionOptions(provider.id),
+            ),
           ),
       };
     },

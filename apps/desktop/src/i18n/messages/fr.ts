@@ -888,6 +888,7 @@ export const fr: Catalogue = {
   "settings.agent.modelsFreeText": "N'importe quel modèle que vous saisissez",
   "settings.agent.thinking.title": "Niveaux de réflexion",
   "settings.agent.thinkingSession": "Il ne les annonce qu'au sein d'une session, et aucune n'a encore eu lieu",
+  "settings.agent.modesSession": "Il ne les annonce qu'au sein d'une session, et aucune n'a encore eu lieu",
   "settings.agent.noneDeclared": "Rien de déclaré",
   "settings.agent.notDeclared": "Le service auquel cette fenêtre parle n'a pas envoyé ce que {agent} publie sur lui-même : il n'y a donc rien à montrer ici. Cela arrive quand les deux proviennent de versions différentes ; redémarrez EnvoyDev pour qu'ils viennent de la même version.",
   "settings.shortcuts.note": "Les touches écoutées par cette fenêtre. Une touche absente ne fait rien.",

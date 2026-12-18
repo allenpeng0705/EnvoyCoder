@@ -67,6 +67,8 @@ function scriptedAgent(
     refuseSession?: string;
     /** Refuse the `authenticate` step itself, for the sign-in flow's own tests. */
     refuseSignIn?: string;
+    /** ACP `modes.availableModes` from `session/new`, when the agent advertised any. */
+    modes?: readonly { id: string; label: string; description?: string }[];
   } = {},
 ): { agent: ProbedAgent; stops: () => number; opened: () => number } {
   let stops = 0;
@@ -91,6 +93,7 @@ function scriptedAgent(
       },
       sessionId: "session-from-the-scripted-agent",
       sessionConfigOptions: () => configOptions,
+      sessionAvailableModes: () => hooks.modes ?? [],
       stop: async () => {
         stops += 1;
         // Returns a promise so a test can hold a teardown open and start a second one against it —
@@ -283,6 +286,55 @@ describe("what asking an agent can come back as", () => {
     // from "we have not looked yet", and it is exactly the distinction the thinking pill rests on.
     expect(b.recorded("envoy-harness")?.options).toEqual([]);
     expect(b.recorded("envoy-harness")?.observedAt).toBe("2026-09-14T10:00:00.000Z");
+  }, 20_000);
+
+  it("records availableModes even when configOptions are empty", async () => {
+    const b = await bench();
+    b.script(async () =>
+      scriptedAgent([], {
+        modes: [
+          { id: "default", label: "Default" },
+          { id: "yolo", label: "YOLO" },
+        ],
+      }).agent,
+    );
+
+    const answer = await b.probe.probe("claudecode");
+
+    expect(answer.outcome).toBe("listed");
+    expect(answer.detail).toMatch(/2 mode/);
+    expect(b.recorded("claudecode")?.modes?.map((mode) => mode.id)).toEqual(["default", "yolo"]);
+  }, 20_000);
+
+  it("opens a stored provider the same way it opens a shipped harness", async () => {
+    const b = await bench();
+    // Discover ACP agents (goose/kiro/…) are providers, not HarnessIds. The follow-up this test
+    // guards is that a probe of their id records modes instead of answering unreachable.
+    await b.store.addProvider({
+      id: "goose",
+      label: "goose",
+      command: "goose",
+      args: ["acp"],
+      env: [],
+      transport: "acp",
+      catalogEntryId: "goose",
+    });
+    b.script(async () =>
+      scriptedAgent([], {
+        modes: [
+          { id: "chat", label: "Chat" },
+          { id: "autonomous", label: "Autonomous" },
+        ],
+      }).agent,
+    );
+
+    const answer = await b.probe.probe("goose");
+
+    expect(answer.outcome).toBe("listed");
+    expect(answer.detail).toMatch(/2 mode/);
+    expect(b.launches()[0]?.harness).toBe("goose");
+    expect(b.recorded("goose")?.modes?.map((mode) => mode.id)).toEqual(["chat", "autonomous"]);
+    expect(b.recordedAuth("goose")?.state).toBe("ready");
   }, 20_000);
 
   it("writes nothing at all when it could not ask", async () => {

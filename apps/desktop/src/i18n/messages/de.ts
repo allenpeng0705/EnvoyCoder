@@ -885,6 +885,7 @@ export const de: Catalogue = {
   "settings.agent.modelsFreeText": "Jedes Modell, das du dafür eintippst",
   "settings.agent.thinking.title": "Denkstufen",
   "settings.agent.thinkingSession": "Er nennt sie nur innerhalb einer Sitzung, und bisher lief keine",
+  "settings.agent.modesSession": "Er nennt sie nur innerhalb einer Sitzung, und bisher lief keine",
   "settings.agent.noneDeclared": "Nichts angegeben",
   "settings.agent.notDeclared": "Der Dienst, mit dem dieses Fenster spricht, hat nicht geschickt, was {agent} über sich selbst angibt — hier gibt es also nichts zu zeigen. Das passiert, wenn beide aus verschiedenen Versionen stammen; starte EnvoyDev neu, damit beide aus einer Version kommen.",
   "settings.shortcuts.note": "Tasten, auf die dieses Fenster hört. Eine fehlende tut nichts.",

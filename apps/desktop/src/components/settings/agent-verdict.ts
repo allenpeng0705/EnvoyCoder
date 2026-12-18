@@ -615,10 +615,17 @@ export function verdictFacts(input: FactInput, t: Translate): RowFact[] {
         label: t("settings.agent.tier.title"),
         value: t(harness.tier === "built-in" ? "settings.agent.tier.builtIn" : "settings.agent.tier.catalogued"),
       });
-      const modes = harness.modes.map((mode) => modeLabel(mode, t));
+      const modeBundle = harness.modes;
+      const modeNames =
+        modeBundle.kind === "listed" ? modeBundle.options.map((mode) => modeLabel(mode, t)) : [];
       facts.push({
         label: t("settings.agent.modes.title"),
-        value: modes.length === 0 ? t("settings.agent.noneDeclared") : modes.join(", "),
+        value:
+          modeBundle.kind === "session"
+            ? t("settings.agent.modesSession")
+            : modeNames.length === 0
+              ? t("settings.agent.noneDeclared")
+              : modeNames.join(", "),
       });
       facts.push({
         label: t("settings.agent.models.title"),
@@ -641,13 +648,14 @@ export function verdictFacts(input: FactInput, t: Translate): RowFact[] {
     }
   }
 
-  // **The deep facts' time**, from the observations the daemon actually made. `models` and `thinking` carry
-  // their own `observedAt` only when a *session* produced them (`AgentModels`), so the newest of the three is
-  // the honest answer to "when did EnvoyDev last look at what this agent publishes".
+  // **The deep facts' time**, from the observations the daemon actually made. `models`, `thinking`, and
+  // `modes` carry their own `observedAt` only when a *session* produced them, so the newest is the honest
+  // answer to "when did EnvoyDev last look at what this agent publishes".
   if (input.harness !== undefined) {
     const observed = [
       (input.harness.models as typeof input.harness.models | undefined)?.observedAt,
       (input.harness.thinking as typeof input.harness.thinking | undefined)?.observedAt,
+      (input.harness.modes as typeof input.harness.modes | undefined)?.observedAt,
       input.harness.auth?.observedAt,
     ]
       .filter((at): at is string => typeof at === "string" && at !== "")

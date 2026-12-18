@@ -143,6 +143,10 @@ export class JsonlRpcAgentClient {
     return []
   }
 
+  sessionAvailableModes(): readonly import("@envoydev/protocol").AgentMode[] {
+    return []
+  }
+
   recentStderr(): readonly string[] {
     const text = this.process.recentStderr()
     return text ? text.split("\n").filter(Boolean) : []

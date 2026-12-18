@@ -37,6 +37,7 @@ import {
   harnessDefinition,
   harnessModelDelivery,
   mapRetiredEnvoyMode,
+  resolveCatalogModeParam,
   resolveModelChoice,
   thinkingDelivery,
 } from "@envoydev/agent-catalog";
@@ -89,30 +90,48 @@ export function resolveAgentMode(harness: HarnessId, requested: string | undefin
 }
 
 /**
- * Catalogue / user providers: apply a documented `session/set_mode` id when the catalogue entry
- * cites fixed modes (`docs/catalog-mode-audit.md`). `modeParam` may live on the provider config or
- * only on the catalogue entry (so a provider added before the audit still gets the picker).
+ * Catalogue / user providers: apply a `session/set_mode` id from catalogue wire evidence and/or
+ * the last session's `availableModes`. `modeParam` may live on the provider config or the
+ * catalogue entry (so a provider added before the audit still gets the picker).
  */
 export function resolveCataloguedProviderMode(
   provider: { label: string; modeParam?: "mode" | "modeId"; catalogEntryId?: string; id: string } | undefined,
   requested: string | undefined,
+  /** Live ads from the last session, when present — prefer over catalogue wire for membership. */
+  observedModeIds?: readonly string[],
 ): string | undefined {
   if (requested === undefined || provider === undefined) return undefined;
   // Only `catalogEntryId` may supply catalogue evidence — a hand-typed provider id must not invent modes.
   const documented = cataloguedSessionModes(provider.catalogEntryId);
-  const modeParam = provider.modeParam ?? documented?.modeParam;
-  if (modeParam === undefined || documented === undefined) {
+  const modeParam = resolveCatalogModeParam(
+    provider.catalogEntryId,
+    provider.modeParam,
+    (observedModeIds?.length ?? 0) > 0,
+  );
+  if (modeParam === undefined) {
     throw coderError(
       ENVOYDEV_ERRORS.harnessUnsupported,
       `${provider.label} cannot be put into a mode over the protocol EnvoyDev speaks to it, so the run was not started. Leave the mode unset to run ${provider.label} in its own default.`,
       ref("error.agentModeUnsupported", { harness: provider.label }),
     );
   }
-  if (!documented.modes.some((entry) => entry.id === requested)) {
+  const allowed =
+    observedModeIds !== undefined && observedModeIds.length > 0
+      ? observedModeIds
+      : documented?.modes.map((entry) => entry.id);
+  if (allowed !== undefined && !allowed.includes(requested)) {
     throw coderError(
       ENVOYDEV_ERRORS.badRequest,
       `${provider.label} does not offer a mode called "${requested}", so the run was not started. Pick one of its modes and try again.`,
       ref("error.agentModeUnknown", { harness: provider.label, mode: requested }),
+    );
+  }
+  // Discover-at-session with no observation yet: refuse a concrete pick (no list to validate).
+  if (allowed === undefined) {
+    throw coderError(
+      ENVOYDEV_ERRORS.harnessUnsupported,
+      `${provider.label} has not told EnvoyDev which modes it offers yet. Open a session once, then pick a mode.`,
+      ref("error.agentModeUnsupported", { harness: provider.label }),
     );
   }
   return requested;

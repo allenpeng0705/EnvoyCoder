@@ -886,6 +886,7 @@ export const it: Catalogue = {
   "settings.agent.modelsFreeText": "Qualsiasi modello tu digiti",
   "settings.agent.thinking.title": "Livelli di riflessione",
   "settings.agent.thinkingSession": "Li elenca solo dentro una sessione, e nessuna è ancora stata aperta",
+  "settings.agent.modesSession": "Li elenca solo dentro una sessione, e nessuna è ancora stata aperta",
   "settings.agent.noneDeclared": "Nessuno dichiarato",
   "settings.agent.notDeclared": "Il servizio con cui parla questa finestra non ha inviato ciò che {agent} dichiara di sé, quindi qui non c'è nulla da mostrare. Succede quando i due provengono da versioni diverse; riavvia EnvoyDev perché entrambi provengano dalla stessa versione.",
   "settings.shortcuts.note": "I tasti ascoltati da questa finestra. Uno assente non fa nulla.",

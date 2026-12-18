@@ -35,8 +35,10 @@ import {
   canApplyThinking,
   harnessThinking,
   observeSessionOptions,
+  parseSessionAvailableModes,
   parseSessionConfigOptions,
   sessionFacts,
+  sessionModeFacts,
   thinkingDelivery,
 } from "../src/index.js";
 
@@ -340,5 +342,91 @@ describe("the thinking level", () => {
     expect(Object.keys(HARNESS_THINKING_DELIVERY).sort()).toEqual(["claudecode", "deepseek-harness"]);
     expect(HARNESS_THINKING_DELIVERY["deepseek-harness"]?.kind).toBe("session-config");
     expect(HARNESS_THINKING_DELIVERY.claudecode?.configId).toBe("effort");
+  });
+});
+
+describe("session modes from availableModes", () => {
+  it("parses ACP modes.availableModes and marks the current id preferred", () => {
+    const modes = parseSessionAvailableModes({
+      currentModeId: "yolo",
+      availableModes: [
+        { id: "default", name: "Default" },
+        { id: "yolo", name: "YOLO", description: "No asks." },
+      ],
+    });
+    expect(modes.map((mode) => mode.id)).toEqual(["default", "yolo"]);
+    expect(modes[1]?.preferred).toBe(true);
+    expect(modes[1]?.description).toBe("No asks.");
+  });
+
+  it("keeps Envoy permission postures catalogue-owned even after an empty session", () => {
+    const observed = observeSessionOptions({
+      harness: "envoy-harness",
+      observedAt: AT,
+      configOptions: [],
+      modes: [],
+    });
+    const modes = sessionModeFacts({
+      catalogueModes: [
+        { id: "read-only", label: "Read only" },
+        { id: "workspace-write", label: "Project change" },
+      ],
+      catalogueSource: "permission catalogue",
+      permissionOwned: true,
+      modesAtSession: false,
+      observed,
+    });
+    expect(modes.kind).toBe("listed");
+    expect(modes.options.map((mode) => mode.id)).toEqual(["read-only", "workspace-write"]);
+    expect(modes.observedAt).toBeUndefined();
+  });
+
+  it("lets live availableModes override a catalogue wire list", () => {
+    const observed = observeSessionOptions({
+      harness: "claudecode",
+      observedAt: AT,
+      configOptions: [],
+      modes: [{ id: "auto", label: "Auto" }],
+    });
+    const modes = sessionModeFacts({
+      catalogueModes: [{ id: "plan", label: "Plan" }],
+      catalogueSource: "catalogue",
+      permissionOwned: false,
+      modesAtSession: false,
+      observed,
+    });
+    expect(modes.kind).toBe("listed");
+    expect(modes.options.map((mode) => mode.id)).toEqual(["auto"]);
+    expect(modes.observedAt).toBe(AT);
+  });
+
+  it("reports session until discover agents have been observed", () => {
+    expect(
+      sessionModeFacts({
+        catalogueModes: [],
+        catalogueSource: "discover",
+        permissionOwned: false,
+        modesAtSession: true,
+        observed: undefined,
+      }).kind,
+    ).toBe("session");
+  });
+
+  it("turns an empty observation into none for discover agents, not perpetual session", () => {
+    const observed = observeSessionOptions({
+      harness: "goose",
+      observedAt: AT,
+      configOptions: [],
+      modes: [],
+    });
+    const modes = sessionModeFacts({
+      catalogueModes: [],
+      catalogueSource: "discover",
+      permissionOwned: false,
+      modesAtSession: true,
+      observed,
+    });
+    expect(modes.kind).toBe("none");
+    expect(modes.observedAt).toBe(AT);
   });
 });

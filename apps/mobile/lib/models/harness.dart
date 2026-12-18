@@ -5,6 +5,7 @@ class HarnessInfo {
   const HarnessInfo({
     required this.id,
     required this.label,
+    required this.modesKind,
     required this.modes,
     required this.modelsKind,
     required this.modelOptions,
@@ -22,6 +23,9 @@ class HarnessInfo {
 
   final String id;
   final String label;
+  /// `listed` | `session` | `none` | `unknown` — same honesty as thinking.
+  final String modesKind;
+  /// Non-empty only when [modesKind] is `listed`.
   final List<AgentModeOption> modes;
   /// `listed` | `free-text` | `none` | `unknown`
   final String modelsKind;
@@ -49,9 +53,20 @@ class HarnessInfo {
     final thinking = json['thinking'];
     final availability = json['availability'];
 
+    var modesKind = 'unknown';
     final modes = <AgentModeOption>[];
-    if (modesRaw is List) {
-      for (final raw in modesRaw) {
+    // Current wire: `AgentModes` `{ kind, options, source }`. Legacy daemon: a bare array.
+    List<dynamic> modeRows = const <dynamic>[];
+    if (modesRaw is Map) {
+      modesKind = (modesRaw['kind'] as String?) ?? 'unknown';
+      final options = modesRaw['options'];
+      if (options is List) modeRows = options;
+    } else if (modesRaw is List) {
+      modesKind = modesRaw.isEmpty ? 'none' : 'listed';
+      modeRows = modesRaw;
+    }
+    if (modesKind == 'listed') {
+      for (final raw in modeRows) {
         if (raw is! Map) continue;
         final id = raw['id'] as String?;
         if (id == null || id.isEmpty) continue;
@@ -109,6 +124,7 @@ class HarnessInfo {
     return HarnessInfo(
       id: (json['id'] as String?) ?? '',
       label: (json['label'] as String?) ?? (json['id'] as String?) ?? 'agent',
+      modesKind: modesKind,
       modes: modes,
       modelsKind: modelsKind,
       modelOptions: modelOptions,

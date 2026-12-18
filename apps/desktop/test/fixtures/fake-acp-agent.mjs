@@ -75,6 +75,9 @@
  * way to test that "we opened a session and it offered nothing" is recorded as such instead of being
  * confused with "we have not looked yet".
  *
+ * `FAKE_ACP_PUBLISH_MODES=1` makes `session/new` also answer with `modes.availableModes` (ACP
+ * collaboration modes). Used to prove the composer learns live ads the same way it learns models.
+ *
  * `FAKE_ACP_REFUSE_THINKING` is one thinking level this agent refuses, with the real `dsh`'s own
  * sentence (`unknown reasoning effort for <provider>/<model>: <value>`, `invalid params`) — verified
  * against the binary. It exists to prove the deliberate limit of our own validation: a level that is
@@ -159,6 +162,27 @@ const REFUSED_MODEL = process.env.FAKE_ACP_REFUSE_MODEL;
 const REFUSED_THINKING = process.env.FAKE_ACP_REFUSE_THINKING;
 /** Whether this session publishes its options, and therefore accepts changes to them. */
 const PUBLISH = process.env.FAKE_ACP_PUBLISH_OPTIONS === "1";
+const PUBLISH_MODES = process.env.FAKE_ACP_PUBLISH_MODES === "1";
+
+function publishedModes() {
+  // Ads must be a subset of `MODES` (what `session/set_mode` accepts) so a probe that fills the
+  // picker can still apply a chosen id without the fixture refusing its own advertisement.
+  const names = {
+    default: "Default",
+    plan: "Plan",
+    review: "Review",
+    yolo: "YOLO",
+    bypassPermissions: "Bypass permissions",
+  };
+  return {
+    currentModeId: MODES[0] ?? "default",
+    availableModes: MODES.map((id) => ({
+      id,
+      name: names[id] ?? id,
+      description: id === "yolo" || id === "bypassPermissions" ? "Accept tools without asking." : undefined,
+    })),
+  };
+}
 /** Override the normal `end_turn` so hosts can assert other ACP stop reasons. */
 const PROMPT_STOP_REASON = process.env.FAKE_ACP_STOP_REASON || "end_turn";
 /**
@@ -845,10 +869,14 @@ function handle(message) {
       }
       sessionCounter += 1;
       sessionId = `fake-session-${sessionCounter}`;
-      // The real answer is `{sessionId, configOptions}`; `FAKE_ACP_PUBLISH_OPTIONS` decides whether this
-      // one publishes anything, because "a session that offered nothing" is a case the daemon records
-      // and a case the window has to render differently from "we have not looked yet".
-      ok(id, PUBLISH ? { sessionId, configOptions: optionState() } : { sessionId, configOptions: [] });
+      // The real answer is `{sessionId, configOptions}` (+ optional `modes`); publish flags decide
+      // whether this one advertises anything, because "a session that offered nothing" is a case the
+      // daemon records and a case the window has to render differently from "we have not looked yet".
+      ok(id, {
+        sessionId,
+        configOptions: PUBLISH ? optionState() : [],
+        ...(PUBLISH_MODES ? { modes: publishedModes() } : {}),
+      });
       return;
     case "session/resume":
       sessionId = params?.sessionId ?? null;

@@ -102,7 +102,7 @@ function agent(
     label,
     tier,
     summary: "…",
-    modes: [],
+    modes: { kind: "none", options: [], source: "test" },
     models: { kind: "none" as const, options: [], source: "…" },
     thinking: { kind: "none" as const, options: [], source: "…" },
     capabilities: {
