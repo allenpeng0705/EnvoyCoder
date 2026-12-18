@@ -50,11 +50,19 @@ fi
 TAURI_TARGET="$ROOT/apps/desktop/src-tauri/target"
 UNSIGNED_CONF="src-tauri/tauri.conf.unsigned-build.json"
 BUNDLE_CONF="src-tauri/tauri.conf.bundle.json"
+
+# Keep Tauri / Cargo / daemon / package.json in lockstep with VERSION (EnvoyHome pattern).
+echo "Syncing desktop version from VERSION..."
+node "$ROOT/scripts/sync-desktop-version.mjs"
 if [ -f "$ROOT/VERSION" ]; then
   VERSION="$(tr -d '[:space:]' < "$ROOT/VERSION")"
 else
   VERSION="$(node -p "require('$ROOT/package.json').version" 2>/dev/null || echo 0.0.0)"
 fi
+echo "============================================"
+echo "  EnvoyDev Desktop Builder (Tauri / macOS)"
+echo "  Version: ${VERSION}"
+echo "============================================"
 
 desktop_arch() {
   case "$(uname -m)" in

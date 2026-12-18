@@ -181,6 +181,40 @@ export function strataPythonReady(dir) {
   );
 }
 
+/** Prefer System32 tar on Windows so Git's `C:\Program Files\...` path is never involved. */
+function tarExecutable() {
+  if (process.platform === "win32") {
+    const system = path.join(process.env.SystemRoot ?? "C:\\Windows", "System32", "tar.exe");
+    if (existsSync(system)) return system;
+  }
+  return "tar";
+}
+
+function unpackArchive(archive, dest) {
+  const tar = spawnSync(tarExecutable(), ["-xf", archive, "-C", dest], {
+    stdio: "inherit",
+    windowsHide: true,
+  });
+  if (tar.status === 0) return;
+
+  // Windows zip: same Expand-Archive fallback EnvoyHome uses when tar is missing/old.
+  if (process.platform === "win32" && archive.toLowerCase().endsWith(".zip")) {
+    say("  tar extract failed — trying Expand-Archive…");
+    const ps = spawnSync(
+      "powershell.exe",
+      [
+        "-NoProfile",
+        "-Command",
+        `Expand-Archive -LiteralPath '${archive.replace(/'/g, "''")}' -DestinationPath '${dest.replace(/'/g, "''")}' -Force`,
+      ],
+      { stdio: "inherit", windowsHide: true },
+    );
+    if (ps.status === 0) return;
+  }
+
+  fail("Could not unpack the Strata CLI archive.");
+}
+
 async function main() {
   if (process.env.ENVOYDEV_SKIP_STRATA === "1") {
     say("ENVOYDEV_SKIP_STRATA=1 — the installer will not contain the Strata CLI.");
@@ -216,8 +250,7 @@ async function main() {
   if (!got) fail("Could not download a Strata CLI that matches the pin.");
   const extracted = path.join(stamp, "out");
   mkdirSync(extracted, { recursive: true });
-  const unpacked = spawnSync("tar", ["-xf", archive, "-C", extracted], { stdio: "inherit" });
-  if (unpacked.status !== 0) fail("Could not unpack the Strata CLI archive.");
+  unpackArchive(archive, extracted);
   const toolRoot = findToolRoot(extracted);
   if (toolRoot === undefined) fail("The archive did not contain bin/strata.");
   copyStrataTree(toolRoot, destRoot);

@@ -81,10 +81,15 @@ function fail(line) {
 }
 
 /**
- * Spawn a toolchain command. On Windows, never pass an unquoted
- * `C:\Program Files\...` path to `shell: true` — cmd.exe splits on the space
- * (`'C:\Program' is not recognized`). Prefer `node npm-cli.js` for npm; otherwise
- * build one quoted command line for `cmd.exe /d /s /c`.
+ * Spawn a toolchain command.
+ *
+ * On Windows, `.exe` / `process.execPath` must be spawned directly (no cmd.exe).
+ * `cmd /S /C "C:\Program Files\..."` strips the outer quotes and leaves
+ * `C:\Program` — which is exactly the `'C:\Program' is not recognized` failure
+ * seen when staging Strata via `spawnTool(process.execPath, …)`.
+ *
+ * `.cmd` / `.bat` (e.g. pnpm.cmd) still go through cmd.exe with careful quoting.
+ * Prefer `node npm-cli.js` for npm so we never need the cmd shim.
  */
 function spawnTool(cmd, args, options = {}) {
   const cwd = options.cwd;
@@ -99,20 +104,35 @@ function spawnTool(cmd, args, options = {}) {
   if (bare === "npm") {
     const cli = path.join(path.dirname(process.execPath), "node_modules", "npm", "bin", "npm-cli.js");
     if (existsSync(cli)) {
-      return spawnSync(process.execPath, [cli, ...args], { cwd, stdio, env });
+      return spawnSync(process.execPath, [cli, ...args], { cwd, stdio, env, windowsHide: true });
     }
   }
 
   let resolved = cmd;
   if (!/[\\/]/.test(cmd) && !/\.(cmd|exe|bat)$/i.test(cmd)) {
-    resolved = besideNode(cmd) ?? whichOnPath(cmd) ?? cmd;
+    resolved =
+      besideNode(cmd) ??
+      whichOnPath(cmd) ??
+      whichOnPath(`${cmd}.cmd`) ??
+      whichOnPath(`${cmd}.exe`) ??
+      cmd;
+  }
+
+  const isExe =
+    resolved === process.execPath ||
+    /\.exe$/i.test(resolved) ||
+    /\.exe$/i.test(cmd);
+
+  if (isExe) {
+    return spawnSync(resolved, args, { cwd, stdio, env, windowsHide: true });
   }
 
   const quote = (value) => {
     if (!/[ \t"]/.test(value)) return value;
     return `"${String(value).replace(/"/g, '""')}"`;
   };
-  const line = [resolved, ...args].map(quote).join(" ");
+  // Leading extra quote: cmd /S strips one pair; keeps paths with spaces intact.
+  const line = `"${[resolved, ...args].map(quote).join(" ")}"`;
   return spawnSync(process.env.ComSpec ?? "cmd.exe", ["/d", "/s", "/c", line], {
     cwd,
     stdio,

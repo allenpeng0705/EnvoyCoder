@@ -44,6 +44,11 @@ if ($env:OUT_DIR -and $env:OUT_DIR.Trim().Length -gt 0) {
 }
 $OutDirName = Split-Path -Leaf $Out
 
+# Keep Tauri / Cargo / daemon / package.json in lockstep with VERSION (EnvoyHome pattern).
+Write-Host "Syncing desktop version from VERSION..."
+node (Join-Path $Root "scripts\sync-desktop-version.mjs")
+if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
 $Version = "0.0.0"
 $versionFile = Join-Path $Root "VERSION"
 if (Test-Path $versionFile) {
@@ -61,6 +66,12 @@ if (Test-Path $versionFile) {
     $Version = "0.0.0"
   }
 }
+
+Write-Host "============================================"
+Write-Host "  EnvoyDev Desktop Builder (Tauri / Windows)"
+Write-Host "  Version: $Version"
+Write-Host "============================================"
+Write-Host ""
 
 function Get-DesktopArch {
   switch ($env:PROCESSOR_ARCHITECTURE) {
