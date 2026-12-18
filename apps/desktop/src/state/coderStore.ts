@@ -62,6 +62,7 @@ import type {
   DaemonLogRead,
   EnvoyLlmPublic,
   EnvoyLlmSetInput,
+  LocalEngineStatus,
   ServiceAnswer,
   ShutdownAnswer,
 } from "./agent-actions.js";
@@ -1931,6 +1932,46 @@ export class CoderStore {
         return { ok: true as const, ...answer };
       },
     );
+  }
+
+  private localEngine(result: unknown): { ok: true; engine: LocalEngineStatus } {
+    return { ok: true as const, engine: result as LocalEngineStatus };
+  }
+
+  async getLocalEngine(): Promise<{ ok: true; engine: LocalEngineStatus } | Refusal> {
+    return this.mutate("coder.getLocalEngine", {}, (result) => this.localEngine(result));
+  }
+
+  async installStrata(): Promise<{ ok: true; engine: LocalEngineStatus } | Refusal> {
+    return this.mutate("coder.installStrata", {}, (result) => this.localEngine(result));
+  }
+
+  async downloadStrata(familyId: string): Promise<{ ok: true; engine: LocalEngineStatus } | Refusal> {
+    return this.mutate("coder.downloadStrata", { familyId }, (result) => this.localEngine(result));
+  }
+
+  async cancelStrata(): Promise<{ ok: true; engine: LocalEngineStatus } | Refusal> {
+    return this.mutate("coder.cancelStrata", {}, (result) => this.localEngine(result));
+  }
+
+  async startStrata(familyId?: string): Promise<{ ok: true; engine: LocalEngineStatus } | Refusal> {
+    return this.mutate("coder.startStrata", familyId !== undefined ? { familyId } : {}, (result) =>
+      this.localEngine(result),
+    );
+  }
+
+  async stopStrata(): Promise<{ ok: true; engine: LocalEngineStatus } | Refusal> {
+    return this.mutate("coder.stopStrata", {}, (result) => this.localEngine(result));
+  }
+
+  async uninstallStrata(deletePacks: boolean): Promise<{ ok: true; engine: LocalEngineStatus } | Refusal> {
+    return this.mutate("coder.uninstallStrata", { deletePacks }, (result) => this.localEngine(result));
+  }
+
+  async setStrataDownloadRegion(
+    region: "auto" | "cn" | "global",
+  ): Promise<{ ok: true; engine: LocalEngineStatus } | Refusal> {
+    return this.mutate("coder.setStrataDownloadRegion", { region }, (result) => this.localEngine(result));
   }
 
   async getEnvoyDecision(): Promise<

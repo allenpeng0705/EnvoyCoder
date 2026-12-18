@@ -5,7 +5,8 @@
       "resources/daemon/**/*",
       "resources/node-runtime/**/*",
       "resources/envoy-harness/**/*",
-      "resources/bin/**/*"
+      "resources/bin/**/*",
+      "resources/strata/**/*"
     ]
   }
 }

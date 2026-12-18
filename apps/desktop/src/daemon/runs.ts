@@ -34,9 +34,8 @@
  *
  *   * **Queue** — the message waits. The turn in flight finishes, and the message is sent as the
  *     next prompt in the same session.
- *   * **Steer** — the message interrupts. The turn in flight is cancelled *now*, and the message is
- *     sent immediately as the next prompt. The agent changes course mid-task instead of finishing
- *     the thing the user is trying to redirect.
+ *   * **Steer** — for `envoy-harness`, ACP `session/steer` joins the turn in flight. Every other
+ *     agent that may steer still interrupts with `session/cancel`, then the message is the next prompt.
  *
  * Both are recorded in the transcript as `run.message` with a `delivered` field, so "did it join or
  * wait?" is answerable afterwards — the reason the distinction is a control rather than a hidden
@@ -2137,6 +2136,20 @@ export class RunManager {
         "The agent is waiting for an answer before it can go on. Answer that first — interrupting now would race the prompt it is blocked on.",
         ref("error.approvalPending"),
       );
+    }
+
+    // Envoy Harness folds a mid-turn redirect into the prompt it is already running.
+    // Cancelling here would drop that prompt and send the words a second time.
+    if (
+      effective === "steer" &&
+      live.turn !== undefined &&
+      isHarnessId(live.run.harness) &&
+      harnessDefinition(live.run.harness).capabilities.sessionSteer &&
+      live.client instanceof AcpClient
+    ) {
+      await live.client.sessionSteer(text);
+      await this.record(live, { kind: "run.message", text, mode: "steer", delivered: "steered" });
+      return "steered";
     }
 
     live.queued.push({

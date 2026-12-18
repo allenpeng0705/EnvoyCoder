@@ -56,6 +56,50 @@ export interface EnvoyLlmSetInput {
   clearApiKey?: boolean;
 }
 
+export type StrataFit = "fits" | "tight" | "does-not-fit";
+
+export type StrataErrorKind =
+  | "no-engine"
+  | "install-failed"
+  | "download-failed"
+  | "disk-full"
+  | "borrowed"
+  | "pack-missing"
+  | "busy"
+  | "does-not-fit"
+  | "unknown";
+
+/** What `coder.getLocalEngine` and the Strata actions return. No secrets. */
+export interface LocalEngineStatus {
+  ollama: { up: boolean; modelIds: readonly string[] };
+  strata: {
+    phase: string;
+    cliInstalled: boolean;
+    bundled: boolean;
+    serving: boolean;
+    borrowed: boolean;
+    borrowedPort?: number;
+    familyId?: string;
+    modelId?: string;
+    endpoint?: string;
+    hasApiKey: boolean;
+    selected: boolean;
+    memoryNote: boolean;
+    diskOk: boolean;
+    downloadRegion: "auto" | "cn" | "global";
+    effectiveRegion: "cn" | "global";
+    lastErrorKind?: StrataErrorKind;
+    catalog: readonly {
+      id: string;
+      family: string;
+      model: string;
+      fit: StrataFit;
+      recommended: boolean;
+      diskOk: boolean;
+    }[];
+  };
+}
+
 /** What `coder.getEnvoyDecision` / `coder.setEnvoyDecision` return. */
 export interface EnvoyDecisionPublic {
   mode: "off" | "shadow" | "enforce";
@@ -206,6 +250,22 @@ export interface AgentActions {
 
   /** Save Envoy Harness LLM settings; optional key replace / clear. Syncs `defaults.model`. */
   setEnvoyLlm(input: EnvoyLlmSetInput): Promise<{ ok: true } & EnvoyLlmPublic | Refusal>;
+
+  /** Ollama health and the local coding-model card. Does not start anything. */
+  getLocalEngine(): Promise<{ ok: true; engine: LocalEngineStatus } | Refusal>;
+
+  installStrata(): Promise<{ ok: true; engine: LocalEngineStatus } | Refusal>;
+
+  downloadStrata(familyId: string): Promise<{ ok: true; engine: LocalEngineStatus } | Refusal>;
+
+  cancelStrata(): Promise<{ ok: true; engine: LocalEngineStatus } | Refusal>;
+
+  startStrata(familyId?: string): Promise<{ ok: true; engine: LocalEngineStatus } | Refusal>;
+
+  stopStrata(): Promise<{ ok: true; engine: LocalEngineStatus } | Refusal>;
+
+  uninstallStrata(deletePacks: boolean): Promise<{ ok: true; engine: LocalEngineStatus } | Refusal>;
+  setStrataDownloadRegion(region: "auto" | "cn" | "global"): Promise<{ ok: true; engine: LocalEngineStatus } | Refusal>;
 
   /** Envoy Harness decision gate — off by default; no secrets on the wire. */
   getEnvoyDecision(): Promise<{ ok: true } & EnvoyDecisionPublic | Refusal>;

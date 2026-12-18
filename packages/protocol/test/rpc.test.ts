@@ -400,6 +400,7 @@ describe("the thinking level an agent offers, and what 'no list' means", () => {
         // same terms as the other three — see the two assertions below.
         approvalPolicy: true,
         sessionReview: false,
+        sessionSteer: false,
       },
       availability: { state: "ready", binary: "/usr/local/bin/agent" },
       // What a probe established about whether the agent will open a session, and required for the reason the
@@ -433,6 +434,10 @@ describe("the thinking level an agent offers, and what 'no list' means", () => {
     const { sessionReview: _sr, ...capabilitiesWithoutReview } = built.capabilities;
     expect(
       spec.result.safeParse({ harnesses: [{ ...built, capabilities: capabilitiesWithoutReview }] }).success,
+    ).toBe(false);
+    const { sessionSteer: _ss, ...capabilitiesWithoutSteer } = built.capabilities;
+    expect(
+      spec.result.safeParse({ harnesses: [{ ...built, capabilities: capabilitiesWithoutSteer }] }).success,
     ).toBe(false);
   });
 
@@ -647,6 +652,7 @@ describe("the agent's mode, and a task's folder", () => {
       // policy, `deepseek-harness` has no such method at all.
       approvalPolicy: true,
       sessionReview: false,
+      sessionSteer: false,
     };
 
     expect(spec.result.safeParse({ harnesses: [harness(full)] }).success).toBe(true);
@@ -674,6 +680,8 @@ describe("the agent's mode, and a task's folder", () => {
     expect(spec.result.safeParse({ harnesses: [harness(withoutPolicy)] }).success).toBe(false);
     const { sessionReview: _reviewOmitted, ...withoutReview } = full;
     expect(spec.result.safeParse({ harnesses: [harness(withoutReview)] }).success).toBe(false);
+    const { sessionSteer: _steerOmitted, ...withoutSteer } = full;
+    expect(spec.result.safeParse({ harnesses: [harness(withoutSteer)] }).success).toBe(false);
     // The thinking *fact* is required too, so "absent" can never be read as "this agent has none".
     const { thinking: _factOmitted, ...harnessWithoutFact } = harness(full) as Record<string, unknown>;
     expect(spec.result.safeParse({ harnesses: [harnessWithoutFact] }).success).toBe(false);
@@ -756,6 +764,7 @@ describe("telling the window and its daemon apart", () => {
         thinking: false,
         approvalPolicy: false,
         sessionReview: false,
+        sessionSteer: false,
       },
       availability: { state: "ready" as const, binary: "/usr/local/bin/npx" },
       auth: { state: "unknown" as const },

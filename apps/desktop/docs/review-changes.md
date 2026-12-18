@@ -7,11 +7,11 @@ catalogue advertises `capabilities.sessionReview`.
 
 ## Peer source
 
-Cited against envoy-harness **0.3.0** (`ad5cf9f`):
+Cited against envoy-harness **0.3.0** (`480d28d`):
 
-- ACP method: `../envoy-harness/packages/envoy-harness/src/protocol/acp-server.ts:572`
+- ACP method: `../envoy-harness/packages/envoy-harness/src/protocol/acp-server.ts:596`
   (`session/review`)
-- Backend: `.../src/protocol/agent-backend.ts:798` `sessionReview`
+- Backend: `.../src/protocol/agent-backend.ts:840` `sessionReview`
 - Diff + model: `.../src/protocol/session-ops.ts:204` `runSessionReview`
   (`git diff` / `git diff --cached`; empty → `"no changes to review"` at `:215`)
 

@@ -132,9 +132,11 @@ describe("which agents this product can actually run", () => {
 describe("sessionReview capability", () => {
   it("is true only for envoy-harness — peer session/review, not other CLIs", () => {
     expect(HARNESS_CATALOG["envoy-harness"].capabilities.sessionReview).toBe(true);
+    expect(HARNESS_CATALOG["envoy-harness"].capabilities.sessionSteer).toBe(true);
     for (const id of ALL_HARNESSES) {
       if (id === "envoy-harness") continue;
       expect(HARNESS_CATALOG[id].capabilities.sessionReview, id).toBe(false);
+      expect(HARNESS_CATALOG[id].capabilities.sessionSteer, id).toBe(false);
     }
   });
 });

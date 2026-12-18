@@ -213,6 +213,10 @@ export async function startCoderDaemon(options: StartCoderDaemonOptions = {}): P
    */
   const deliveries = new AgentDeliveries(paths, store.fileHelper);
   await deliveries.load();
+  // A local model the user left running comes back. This never downloads, and it does not block hello.
+  void import("./local-strata/holder.js")
+    .then(({ strataController }) => strataController(paths, store).restoreOnBoot())
+    .catch(() => undefined);
   const bus = createCoderEventBus();
 
   // The mesh used to be an **attach**: we looked for somebody else's EnvoyMesh node and reported what

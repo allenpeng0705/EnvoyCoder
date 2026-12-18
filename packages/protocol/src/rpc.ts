@@ -1555,6 +1555,12 @@ export interface HarnessSummary {
      * "Review changes" control that would call a method that does not exist.
      */
     sessionReview: boolean;
+    /**
+     * Can a mid-turn message call ACP `session/steer` (join the turn) instead of cancel-and-resend?
+     *
+     * True only for `envoy-harness`. Other agents that can steer still do it by cancelling the turn.
+     */
+    sessionSteer: boolean;
   };
   /**
    * What this machine can actually do with this agent, and what is missing when it cannot.
@@ -1725,6 +1731,12 @@ export const HarnessSummarySchema = z
          * field is not read as "yes, offer Review changes".
          */
         sessionReview: z.boolean(),
+        /**
+         * Whether a mid-turn redirect can call ACP `session/steer` instead of cancel-and-resend.
+         *
+         * True only for `envoy-harness`. Required so a missing field is not read as "yes, steer the turn".
+         */
+        sessionSteer: z.boolean(),
       })
       .strict(),
     /**
@@ -2196,6 +2208,74 @@ export interface RpcMethodSpec {
 }
 
 const EmptyParams = z.object({}).strict().optional();
+
+const StrataFitSchema = z.enum(["fits", "tight", "does-not-fit"]);
+
+const LocalEngineStatusSchema = z
+  .object({
+    ollama: z
+      .object({
+        up: z.boolean(),
+        modelIds: z.array(z.string()).readonly(),
+      })
+      .strict(),
+    strata: z
+      .object({
+        phase: z.enum([
+          "not-installed",
+          "installing",
+          "installed",
+          "downloading",
+          "starting",
+          "serving",
+          "stopping",
+          "error",
+        ]),
+        cliInstalled: z.boolean(),
+        bundled: z.boolean(),
+        serving: z.boolean(),
+        borrowed: z.boolean(),
+        borrowedPort: z.number().int().positive().optional(),
+        familyId: z.string().min(1).optional(),
+        modelId: z.string().min(1).optional(),
+        endpoint: z.string().min(1).optional(),
+        hasApiKey: z.boolean(),
+        selected: z.boolean(),
+        memoryNote: z.boolean(),
+        diskOk: z.boolean(),
+        downloadRegion: z.enum(["auto", "cn", "global"]),
+        effectiveRegion: z.enum(["cn", "global"]),
+        lastErrorKind: z
+          .enum([
+            "no-engine",
+            "install-failed",
+            "download-failed",
+            "disk-full",
+            "borrowed",
+            "pack-missing",
+            "busy",
+            "does-not-fit",
+            "unknown",
+          ])
+          .optional(),
+        catalog: z
+          .array(
+            z
+              .object({
+                id: z.string().min(1),
+                family: z.string().min(1),
+                model: z.string().min(1),
+                fit: StrataFitSchema,
+                recommended: z.boolean(),
+                diskOk: z.boolean(),
+              })
+              .strict(),
+          )
+          .readonly(),
+      })
+      .strict(),
+  })
+  .strict();
 
 /**
  * A picture attached to a turn. Base64, no `data:` prefix.
@@ -4599,6 +4679,43 @@ export const RPC_SPECS: Readonly<Record<RpcMethod, RpcMethodSpec>> = Object.free
           .readonly(),
       })
       .strict(),
+  },
+
+  /**
+   * Local models for Envoy Harness only: whether Ollama answers, and the Strata card.
+   * The daemon sends kinds. The window writes the sentences.
+   */
+  "coder.getLocalEngine": {
+    params: EmptyParams,
+    result: LocalEngineStatusSchema,
+  },
+  "coder.installStrata": {
+    params: EmptyParams,
+    result: LocalEngineStatusSchema,
+  },
+  "coder.downloadStrata": {
+    params: z.object({ familyId: z.string().min(1) }).strict(),
+    result: LocalEngineStatusSchema,
+  },
+  "coder.cancelStrata": {
+    params: EmptyParams,
+    result: LocalEngineStatusSchema,
+  },
+  "coder.startStrata": {
+    params: z.object({ familyId: z.string().min(1).optional() }).strict(),
+    result: LocalEngineStatusSchema,
+  },
+  "coder.stopStrata": {
+    params: EmptyParams,
+    result: LocalEngineStatusSchema,
+  },
+  "coder.uninstallStrata": {
+    params: z.object({ deletePacks: z.boolean() }).strict(),
+    result: LocalEngineStatusSchema,
+  },
+  "coder.setStrataDownloadRegion": {
+    params: z.object({ region: z.enum(["auto", "cn", "global"]) }).strict(),
+    result: LocalEngineStatusSchema,
   },
 
   /**

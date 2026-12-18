@@ -65,6 +65,7 @@ const PROVIDER_LABELS: Readonly<Record<string, string>> = {
   glm: "GLM (Zhipu)",
   qwen: "Qwen (Alibaba)",
   ollama: "Ollama",
+  strata: "Strata",
 };
 
 /**
@@ -215,6 +216,8 @@ export function envoyProviderApiKeyEnv(provider: string): string | undefined {
       return "DASHSCOPE_API_KEY";
     case "ollama":
       return undefined;
+    case "strata":
+      return "STRATA_API_KEY";
     default:
       return undefined;
   }
@@ -232,6 +235,7 @@ export function isEnvoyHarnessProvider(provider: string): boolean {
     case "qwen":
     case "dashscope":
     case "ollama":
+    case "strata":
       return true;
     default:
       return false;

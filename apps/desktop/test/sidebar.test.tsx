@@ -470,6 +470,7 @@ describe("a task's row menu", () => {
         model: true,
         thinking: true,
         approvalPolicy: true, sessionReview: false,
+        sessionSteer: false,
       },
       availability: { state: "ready", binary: `/usr/bin/${id}` },
       auth: { state: "unknown" },

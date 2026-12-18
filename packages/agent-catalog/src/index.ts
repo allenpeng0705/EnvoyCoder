@@ -284,12 +284,18 @@ export interface AgentCapabilities {
    * Can the daemon run ACP `session/review` (model review of `git diff` / staged)?
    *
    * True only for `envoy-harness`: peer `session/review` → `sessionReview` → `runSessionReview`
-   * (`../envoy-harness/packages/envoy-harness/src/protocol/acp-server.ts:572`,
-   * `.../src/protocol/agent-backend.ts:798` `sessionReview`, `.../src/protocol/session-ops.ts:204`
-   * `runSessionReview` — pin 0.3.0). Every other entry is `false` — their own CLIs own review;
+   * (`../envoy-harness/packages/envoy-harness/src/protocol/acp-server.ts:596`,
+   * `.../src/protocol/agent-backend.ts:840` `sessionReview`, `.../src/protocol/session-ops.ts:204`
+   * `runSessionReview` — pin `480d28d`, lines unchanged from `aa649bd`). Every other entry is `false` — their own CLIs own review;
    * EnvoyDev must not advertise a control that would call a missing method.
    */
   sessionReview: boolean;
+  /**
+   * Mid-turn redirect via ACP `session/steer` (pin that added the method: `aa649bd`,
+   * `acp-server.ts` `session/steer`). True only for `envoy-harness`. DeepSeek still
+   * steers by cancelling the turn; it has no `session/steer`.
+   */
+  sessionSteer: boolean;
   /** Does it know about git worktrees itself, or do we manage them? */
   worktrees: "native" | "external";
 }
@@ -456,6 +462,7 @@ export const HARNESS_CATALOG: Record<HarnessId, HarnessDefinition> = {
       approvalPolicy: true,
       // And the one that delivers ACP `session/review` (REPL `/review` parity).
       sessionReview: true,
+      sessionSteer: true,
       worktrees: "external",
     },
     install: {
@@ -527,6 +534,7 @@ export const HARNESS_CATALOG: Record<HarnessId, HarnessDefinition> = {
       // posture. It asks before it acts, on its own terms; that is what we report.
       approvalPolicy: false,
       sessionReview: false,
+      sessionSteer: false,
       worktrees: "external",
     },
     install: {
@@ -609,6 +617,7 @@ export const HARNESS_CATALOG: Record<HarnessId, HarnessDefinition> = {
       // the app's "ask before anything destructive" setting has nothing to travel through.
       approvalPolicy: false,
       sessionReview: false,
+      sessionSteer: false,
       worktrees: "external",
     },
     install: {
@@ -701,6 +710,7 @@ export const HARNESS_CATALOG: Record<HarnessId, HarnessDefinition> = {
       agentMode: true,
       approvalPolicy: false,
       sessionReview: false,
+      sessionSteer: false,
       worktrees: "external",
     },
     install: {
@@ -787,6 +797,7 @@ export const HARNESS_CATALOG: Record<HarnessId, HarnessDefinition> = {
       agentMode: false,
       approvalPolicy: false,
       sessionReview: false,
+      sessionSteer: false,
       worktrees: "external",
     },
     install: {
@@ -850,6 +861,7 @@ export const HARNESS_CATALOG: Record<HarnessId, HarnessDefinition> = {
       agentMode: true,
       approvalPolicy: false,
       sessionReview: false,
+      sessionSteer: false,
       worktrees: "external",
     },
     install: {
@@ -921,6 +933,7 @@ export const HARNESS_CATALOG: Record<HarnessId, HarnessDefinition> = {
       agentMode: true,
       approvalPolicy: false,
       sessionReview: false,
+      sessionSteer: false,
       worktrees: "external",
     },
     install: {
@@ -1011,6 +1024,7 @@ export const HARNESS_CATALOG: Record<HarnessId, HarnessDefinition> = {
       agentMode: false,
       approvalPolicy: false,
       sessionReview: false,
+      sessionSteer: false,
       worktrees: "external",
     },
     install: {
@@ -1054,6 +1068,7 @@ export const HARNESS_CATALOG: Record<HarnessId, HarnessDefinition> = {
       agentMode: false,
       approvalPolicy: false,
       sessionReview: false,
+      sessionSteer: false,
       worktrees: "external",
     },
     install: { hint: "see pi.dev", url: "https://pi.dev" },

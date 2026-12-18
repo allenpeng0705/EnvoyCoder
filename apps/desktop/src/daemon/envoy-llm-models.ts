@@ -15,6 +15,7 @@ const DEFAULT_BASE_URLS: Readonly<Record<string, string>> = {
   glm: "https://open.bigmodel.cn/api/paas/v4",
   qwen: "https://dashscope.aliyuncs.com/compatible-mode/v1",
   ollama: "http://localhost:11434/v1",
+  strata: "http://127.0.0.1:18795/v1",
 };
 
 const cache = new Map<string, { at: number; ids: readonly string[] }>();

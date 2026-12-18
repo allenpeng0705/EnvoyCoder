@@ -84,6 +84,7 @@ const harnesses: CoderState["harnesses"] = (["envoy-harness", "deepseek-harness"
     model: true,
     thinking: true,
     approvalPolicy: true, sessionReview: false,
+    sessionSteer: false,
   },
   availability: { state: "ready" as const, binary: "/usr/local/bin/agent" },
   evidence: "…",

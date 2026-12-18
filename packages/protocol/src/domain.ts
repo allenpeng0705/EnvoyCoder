@@ -1993,6 +1993,25 @@ export const RPC_METHODS = [
   /** Write Envoy Harness LLM settings (and optionally replace or clear the stored API key). */
   "coder.setEnvoyLlm",
   /**
+   * Ollama health and the Coder-owned Strata card. Envoy Harness only.
+   * Does not start a server and does not download.
+   */
+  "coder.getLocalEngine",
+  /** Download the pinned strata-control CLI when the app did not ship one. No model pack. */
+  "coder.installStrata",
+  /** Download one Strata pack and serve it on loopback :18795. */
+  "coder.downloadStrata",
+  /** Abort the install or download this daemon started. */
+  "coder.cancelStrata",
+  /** Serve a pack already on disk and select it for Envoy Harness. Never downloads. */
+  "coder.startStrata",
+  /** Stop the server this daemon started. A borrowed port is refused. */
+  "coder.stopStrata",
+  /** Remove the CLI. Packs stay unless `deletePacks` is true. */
+  "coder.uninstallStrata",
+  /** Where the Strata tool and packs are fetched: automatic, China, or international. */
+  "coder.setStrataDownloadRegion",
+  /**
    * Read Envoy Harness decision-gate settings (System One / Laya / Jev). Off by default.
    * API keys are never on this wire — configure via host env.
    */

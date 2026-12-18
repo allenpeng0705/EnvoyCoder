@@ -1034,6 +1034,36 @@ function handle(message) {
       else answer();
       return;
     }
+    case "session/steer": {
+      // Peer `session/steer`: the turn in flight keeps going and the text joins it.
+      // The slow prompt finishes here so a test can see the redirect without a second prompt.
+      const content =
+        typeof params?.content === "string"
+          ? params.content
+          : typeof params?.text === "string"
+            ? params.text
+            : "";
+      if (content.length === 0) {
+        fail(id, -32602, "session/steer requires non-empty content or text");
+        return;
+      }
+      if (params?.sessionId !== sessionId) {
+        fail(id, -32602, `unknown session: ${String(params?.sessionId)}`);
+        return;
+      }
+      for (const [promptId, kind] of pendingPrompts) {
+        if (kind !== "slow") continue;
+        update({
+          sessionUpdate: "agent_message_chunk",
+          messageId: "m-steer",
+          content: { type: "text", text: content },
+        });
+        ok(promptId, { stopReason: "end_turn" });
+        pendingPrompts.delete(promptId);
+      }
+      ok(id, { queued: true });
+      return;
+    }
     case "session/cancel": {
       // A real agent answers the in-flight prompt with `cancelled`, and that is what the run loop
       // distinguishes a steer from a cancel by.

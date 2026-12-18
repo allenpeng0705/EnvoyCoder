@@ -62,6 +62,8 @@ next to `node.exe`. The stager resolves `pnpm` / `npm` / `corepack` beside
 
 Other env knobs (see `stage-desktop-bundle.mjs`): `ENVOY_HARNESS_COMMIT`,
 `ENVOY_HARNESS_REPO_URL`, `ENVOYDEV_NODE_VERSION`, `FETCH_NODE_SIDECAR=1`.
+The Strata CLI is staged with the app (`scripts/fetch-strata-cli.mjs`, same URLs
+as EnvoyHome). Model files are not. `ENVOYDEV_STRATA_FORCE=1` downloads it again.
 
 ### Prerequisites (desktop)
 

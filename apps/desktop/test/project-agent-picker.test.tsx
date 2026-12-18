@@ -43,6 +43,7 @@ function harness(id: HarnessSummary["id"], label: string): HarnessSummary {
       model: true,
       thinking: true,
       approvalPolicy: true, sessionReview: false,
+      sessionSteer: false,
     },
     availability: { state: "ready", binary: `/usr/bin/${id}` },
     auth: { state: "unknown" },

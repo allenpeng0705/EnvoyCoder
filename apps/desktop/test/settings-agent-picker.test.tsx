@@ -116,6 +116,7 @@ function agent(
       model: false,
       thinking: false,
       approvalPolicy: false, sessionReview: false,
+      sessionSteer: false,
     },
     availability: availability(state),
     auth: { state: "unknown" as const },

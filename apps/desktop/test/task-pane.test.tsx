@@ -87,6 +87,7 @@ function harnessFor(
     // (`session/set_policy`), and a copy written here would let the wire and that row disagree.
     approvalPolicy: HARNESS_CATALOG[id].capabilities.approvalPolicy,
     sessionReview: HARNESS_CATALOG[id].capabilities.sessionReview,
+    sessionSteer: false,
   };
   return {
     id,
@@ -605,6 +606,7 @@ describe("an approval, composer takeover", () => {
             model: false,
             thinking: false,
             approvalPolicy: false, sessionReview: false,
+            sessionSteer: false,
           },
         }),
       ],
@@ -1916,6 +1918,7 @@ describe("Review changes (envoy-harness only)", () => {
       capabilities: {
         ...harnessFor("deepseek-harness").capabilities,
         sessionReview: false,
+        sessionSteer: false,
       },
     };
     renderPane([], {

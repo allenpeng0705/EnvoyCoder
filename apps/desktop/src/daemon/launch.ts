@@ -82,6 +82,7 @@ import type { AcpLaunch } from "./acp/client.js";
 import { ambientAgentLaunchEnv, withAmbientProviderEnv } from "./ambient-agent-env.js";
 import { envoyDecisionLaunchEnv } from "./envoy-decision.js";
 import { envoyLlmBaseUrlArgs, envoyLlmLaunchEnv } from "./envoy-llm.js";
+import { readStrataServingSync } from "./local-strata/layout.js";
 import { ref } from "./messages.js";
 import type { MessageKey } from "../i18n/messages/en.js";
 
@@ -193,6 +194,13 @@ export function launchForHarness(input: LaunchInput): AcpLaunch {
           return resolved.ok ? resolved.provider : undefined;
         })()
       : undefined;
+  if (harness === "envoy-harness" && runProvider === "strata" && !readStrataServingSync(input.paths)) {
+    throw coderError(
+      ENVOYDEV_ERRORS.badRequest,
+      "The local coding model is not running. Start it in Settings, then send the task again.",
+      ref("error.localModelNotRunning"),
+    );
+  }
   const llmEnv = harness === "envoy-harness" ? envoyLlmLaunchEnv(input.paths, runProvider) : {};
   const decisionEnv =
     harness === "envoy-harness" ? envoyDecisionLaunchEnv(input.paths) : {};

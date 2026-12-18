@@ -572,6 +572,7 @@ export * from "./worktree-diff.js";
  * must never do. See its header for the measurement this exists for.
  */
 export * from "./path-discovery.js";
+export * from "./process-launch.js";
 
 /**
  * The programs the user's own login shell resolves, asked one name at a time.

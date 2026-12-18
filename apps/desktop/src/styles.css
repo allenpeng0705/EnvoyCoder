@@ -4591,6 +4591,26 @@ button.row__tool-path--link:focus-visible {
   border-top: 1px solid var(--border-strong, #2f3534);
 }
 
+.settings__local {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  margin-bottom: var(--space-3);
+}
+
+.settings__local-choice {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.settings__local-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  align-items: center;
+}
+
 .settings__agent-below {
   padding: 0 var(--space-1) var(--space-2);
 }

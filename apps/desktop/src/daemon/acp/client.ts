@@ -691,6 +691,20 @@ export class AcpClient {
   }
 
   /**
+   * Join the turn in flight — ACP `session/steer` (envoy-harness only).
+   *
+   * The peer keeps the prompt running and folds this text in. Callers must not also cancel.
+   */
+  async sessionSteer(content: string): Promise<void> {
+    const sessionId = this.requireSession();
+    const text = content.trim();
+    if (text.length === 0) {
+      throw new Error("session/steer requires non-empty content or text");
+    }
+    await this.request("session/steer", { sessionId, content: text }, this.options.requestTimeoutMs ?? 60_000);
+  }
+
+  /**
    * Send one turn and wait for it to finish.
    *
    * The updates arrive through `onUpdate` while this is in flight; the promise settles when the

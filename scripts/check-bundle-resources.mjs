@@ -104,6 +104,30 @@ if (existsSync(harness)) {
   }
 }
 
+/**
+ * The Strata CLI ships with the app. A model pack must not: this directory is the
+ * tool archive only (`scripts/fetch-strata-cli.mjs`).
+ */
+const strata = path.join(resources, "strata");
+if (existsSync(strata)) {
+  const tool = ["bin/strata", "bin/strata.cmd", "bin/strata.exe"].find((rel) =>
+    existsSync(path.join(strata, rel)),
+  );
+  if (tool === undefined) {
+    failures.push("strata: no bin/strata — the app would still ask the user to install the local tool");
+  } else if (
+    !["python/bin/python3", "python/bin/python", "python/python.exe"].some((rel) =>
+      existsSync(path.join(strata, rel)),
+    )
+  ) {
+    failures.push(
+      "strata: the CLI is staged but its Python does not resolve — a copied symlink must stay inside the folder",
+    );
+  } else {
+    console.log(`  ok   strata/${tool}`);
+  }
+}
+
 if (failures.length > 0) {
   console.error("bundle resources: the app would ship without something it embeds:");
   for (const failure of failures) console.error(`  - ${failure}`);

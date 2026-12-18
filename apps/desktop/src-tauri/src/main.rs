@@ -347,6 +347,43 @@ fn first_file(rels: &[&str]) -> Option<PathBuf> {
     None
 }
 
+/// The Strata CLI staged by `scripts/fetch-strata-cli.mjs`. Not a model pack.
+fn resolve_strata_cli() -> Option<PathBuf> {
+    if let Ok(raw) = std::env::var("ENVOYDEV_STRATA_CLI") {
+        let trimmed = raw.trim();
+        if !trimmed.is_empty() {
+            let path = PathBuf::from(trimmed);
+            if path.is_file() {
+                return Some(path);
+            }
+        }
+    }
+    let rels = [
+        "strata/bin/strata",
+        "strata/bin/strata.cmd",
+        "strata/bin/strata.exe",
+        "resources/strata/bin/strata",
+        "resources/strata/bin/strata.cmd",
+        "resources/strata/bin/strata.exe",
+        "resources/resources/strata/bin/strata",
+        "resources/resources/strata/bin/strata.cmd",
+        "resources/resources/strata/bin/strata.exe",
+    ];
+    if let Some(found) = first_file(&rels) {
+        return Some(found);
+    }
+    if let Some(repo) = repo_root_from_manifest() {
+        let root = repo.join("apps").join("desktop").join("src-tauri").join("resources").join("strata");
+        for rel in ["bin/strata", "bin/strata.cmd", "bin/strata.exe"] {
+            let path = root.join(rel);
+            if path.is_file() {
+                return Some(path);
+            }
+        }
+    }
+    None
+}
+
 /// The `bin` directory the installer staged, when this copy of the app shipped one.
 fn bundled_bin_dir() -> Option<PathBuf> {
     for root in content_roots() {
@@ -517,6 +554,12 @@ fn spawn_daemon(port: u16) -> Result<(DaemonClaim, Child), String> {
     if let Some(bin) = bundled_bin_dir() {
         command.env("ENVOYDEV_BUNDLED_BIN", &bin);
         command.env("PATH", prepend_path(&bin));
+    }
+
+    // The Strata CLI ships with the app. Model files do not. The daemon uses this
+    // path and does not ask the user to install the tool.
+    if let Some(cli) = resolve_strata_cli() {
+        command.env("ENVOYDEV_STRATA_CLI", &cli);
     }
 
     // Its own process group, so that stopping it stops what it started. Without this an agent the

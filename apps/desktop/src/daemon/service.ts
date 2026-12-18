@@ -74,6 +74,7 @@ import type { CoderPaths } from "@envoydev/host-bridge";
 import { resolveTaskDefaults } from "@envoydev/task-model";
 
 import { keyed, ref } from "./messages.js";
+import { strataController } from "./local-strata/holder.js";
 import { createHealthHandlers } from "./health.js";
 import {
   OfferBook,
@@ -1362,6 +1363,41 @@ export function createCoderHandlers(deps: CoderServiceDeps): Partial<Record<RpcM
         clearApiKey?: boolean;
       };
       return setEnvoyLlm(deps.paths, deps.store, input);
+    },
+
+    "coder.getLocalEngine": async (params) => {
+      parseRpcParams("coder.getLocalEngine", params);
+      return strataController(deps.paths, deps.store).status();
+    },
+    "coder.installStrata": async (params) => {
+      parseRpcParams("coder.installStrata", params);
+      return strataController(deps.paths, deps.store).install();
+    },
+    "coder.downloadStrata": async (params) => {
+      const input = parseRpcParams("coder.downloadStrata", params) as { familyId: string };
+      return strataController(deps.paths, deps.store).download(input.familyId);
+    },
+    "coder.cancelStrata": async (params) => {
+      parseRpcParams("coder.cancelStrata", params);
+      return strataController(deps.paths, deps.store).cancel();
+    },
+    "coder.startStrata": async (params) => {
+      const input = parseRpcParams("coder.startStrata", params) as { familyId?: string };
+      return strataController(deps.paths, deps.store).start(input.familyId);
+    },
+    "coder.stopStrata": async (params) => {
+      parseRpcParams("coder.stopStrata", params);
+      return strataController(deps.paths, deps.store).stop();
+    },
+    "coder.uninstallStrata": async (params) => {
+      const input = parseRpcParams("coder.uninstallStrata", params) as { deletePacks: boolean };
+      return strataController(deps.paths, deps.store).uninstall(input.deletePacks);
+    },
+    "coder.setStrataDownloadRegion": async (params) => {
+      const input = parseRpcParams("coder.setStrataDownloadRegion", params) as {
+        region: "auto" | "cn" | "global";
+      };
+      return strataController(deps.paths, deps.store).setDownloadRegion(input.region);
     },
 
     "coder.getEnvoyDecision": async (params) => {

@@ -16,6 +16,8 @@ import {
   buildSshArgs,
   capabilitiesFor,
   defaultDataDir,
+  commandInvocation,
+  detectArch,
   detectPlatform,
   findBinary,
   isAbsoluteFor,
@@ -37,6 +39,17 @@ describe("platform identity", () => {
     expect(detectPlatform("freebsd")).toBe("other");
     expect(isPosix("macos")).toBe(true);
     expect(isPosix("windows")).toBe(false);
+    expect(detectArch("arm64")).toBe("arm64");
+    expect(detectArch("x64")).toBe("x64");
+    expect(detectArch("ia32")).toBe("other");
+    expect(commandInvocation("windows", "C:\\strata\\bin\\strata.cmd", ["launch", "--stop"])).toEqual({
+      command: "cmd.exe",
+      args: ["/d", "/s", "/c", "C:\\strata\\bin\\strata.cmd", "launch", "--stop"],
+    });
+    expect(commandInvocation("macos", "/opt/strata", ["--version"])).toEqual({
+      command: "/opt/strata",
+      args: ["--version"],
+    });
   });
 
   it("claims support for exactly the platforms this product ships for", () => {

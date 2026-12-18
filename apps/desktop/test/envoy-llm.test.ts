@@ -201,6 +201,47 @@ describe("Envoy Harness LLM settings", () => {
     expect(saved.provider).toBe("ollama");
   });
 
+  it("does not launch a strata task until the local model is running", () => {
+    const home = tempDir("envoydev-llm-strata-down-");
+    const paths = coderPaths(home);
+    expect(() =>
+      launchForHarness({
+        harness: "envoy-harness",
+        cwd: home,
+        paths,
+        model: "strata/served-coder",
+        searchDirs: [],
+      }),
+    ).toThrow(/not running/);
+  });
+
+  it("passes the strata key and base URL only after the server is marked running", async () => {
+    const home = tempDir("envoydev-llm-strata-up-");
+    const paths = coderPaths(home);
+    const store = await CoderStore.open({ paths });
+    await setEnvoyLlm(paths, store, {
+      provider: "strata",
+      model: "served-coder",
+      apiKey: "strata-secret",
+      baseUrl: "http://127.0.0.1:18795/v1",
+    });
+    const { mkdirSync, writeFileSync } = await import("node:fs");
+    mkdirSync(join(paths.stateDir, "local-engine"), { recursive: true });
+    writeFileSync(join(paths.stateDir, "local-engine", "strata-serving.json"), JSON.stringify({ serving: true }));
+    const binDir = tempDir("envoydev-llm-strata-bin-");
+    fakeEnvoyBinary(binDir);
+    const launch = launchForHarness({
+      harness: "envoy-harness",
+      cwd: home,
+      paths,
+      model: "strata/served-coder",
+      searchDirs: [binDir],
+    });
+    expect(launch.env?.STRATA_API_KEY).toBe("strata-secret");
+    expect(launch.args).toContain("http://127.0.0.1:18795/v1");
+    expect(launch.args.join(" ")).not.toContain("--stop");
+  });
+
   it("clears a saved API key when asked, including for a provider that needs one", async () => {
     const home = tempDir("envoydev-llm-clear-");
     const paths = coderPaths(home);

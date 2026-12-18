@@ -1011,7 +1011,7 @@ describe("cancel and steer", () => {
   });
 
   it("after a cancel that rejects the prompt, still delivers the steered follow-up", async () => {
-    const b = await bench({ agentEnv: { FAKE_ACP_CANCEL_REJECTS: "1" } });
+    const b = await bench({ harness: "deepseek-harness", agentEnv: { FAKE_ACP_CANCEL_REJECTS: "1" } });
     const run = await b.manager.start({ taskId: b.taskId, prompt: "a slow task" });
     await b.until((events) => kinds(events, "run.output").length === 1, "the first chunk");
     expect(await b.manager.send(run.id, "change of plan", "steer")).toBe("steered");

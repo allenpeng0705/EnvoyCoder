@@ -21,6 +21,8 @@
  *                            a release DMG/EXE must match scripts/envoy-harness.pin)
  *   ENVOYDEV_NODE_VERSION    Node runtime to download (default 22.19.0)
  *   FETCH_NODE_SIDECAR=1     download Node again even if one is already staged
+ *   ENVOYDEV_STRATA_FORCE=1  download the Strata CLI again
+ *   ENVOYDEV_SKIP_STRATA=1   leave the Strata CLI out (debug only)
  *
  * When the pin clone fails and `ENVOY_HARNESS_DIR` is unset, the stager tries the sibling
  * checkout `../envoy-harness` (same layout as a local family clone) before giving up.
@@ -893,10 +895,36 @@ function stageDaemon() {
   say(`Daemon staged at ${path.relative(root, path.join(destDir, "main.mjs"))}.`);
 }
 
+/**
+ * The Strata command-line tool, not a model. Same pin and URLs as EnvoyHome.
+ * A packaged app then finds it via ENVOYDEV_STRATA_CLI and skips Install.
+ */
+function stageStrataCli() {
+  if (process.env.ENVOYDEV_SKIP_STRATA === "1") {
+    say("ENVOYDEV_SKIP_STRATA=1 — leaving the Strata CLI out of this debug stage.");
+    return;
+  }
+  const script = path.join(root, "scripts", "fetch-strata-cli.mjs");
+  if (!existsSync(script)) fail("scripts/fetch-strata-cli.mjs is missing.");
+  say("Staging the Strata CLI for the installer…");
+  const result = spawnTool(process.execPath, [script], { cwd: root, stdio: "inherit" });
+  if (result.error) fail(`Strata CLI fetch failed to start: ${result.error.message}`);
+  if (result.status !== 0) {
+    fail(
+      `Strata CLI fetch failed (exit ${result.status}). Model files are not part of this step. ` +
+        "Retry, or set ENVOYDEV_SKIP_STRATA=1 only for a debug build.",
+    );
+  }
+  const names = ["bin/strata", "bin/strata.cmd", "bin/strata.exe"];
+  const staged = names.some((name) => existsSync(path.join(resources, "strata", name)));
+  if (!staged) fail("Strata CLI staging did not produce bin/strata.");
+}
+
 say("Staging the desktop bundle…");
 mkdirSync(resources, { recursive: true });
 await stageNode();
 stageHarness();
 stageLaunchers();
 stageDaemon();
+stageStrataCli();
 say("Staged. The installer scripts can package the app now.");
