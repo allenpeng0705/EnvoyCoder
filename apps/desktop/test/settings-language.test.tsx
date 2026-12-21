@@ -184,6 +184,7 @@ describe("the sections bar, in the same language", () => {
     "Geräte koppeln",
     "Homes koppeln",
     "Teams",
+    "Arbeitselemente",
     // …and the background service is the other half of that answer, so it sits directly under it.
     "Hintergrunddienst",
     "Projekte",

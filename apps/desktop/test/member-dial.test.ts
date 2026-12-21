@@ -14,6 +14,7 @@ import {
   preferMemberTransport,
 } from "../src/daemon/member-dial.js";
 import { createMemberPeerCall } from "../src/daemon/member-peer-call.js";
+import type { PeerWsConnect } from "../src/daemon/peer-rpc.js";
 import {
   closeAllSshMemberTunnels,
   parseSshMemberHint,
@@ -180,7 +181,7 @@ describe("createMemberPeerCall", () => {
       return socket;
     });
 
-    const call = createMemberPeerCall({ openSsh, connect });
+    const call = createMemberPeerCall({ openSsh, connect: connect as unknown as PeerWsConnect });
     const outcome = await call({
       url: "ssh:alice@box",
       method: "coder.teamHeartbeat",

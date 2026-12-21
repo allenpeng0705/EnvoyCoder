@@ -26,7 +26,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 
-import type { AgentAuthObservation, HarnessId, ObservedSessionOptions } from "@envoydev/protocol";
+import type { AgentAuthObservation, AgentId, ObservedSessionOptions } from "@envoydev/protocol";
 import { parseMessageRef } from "@envoydev/protocol";
 import { coderPaths } from "@envoydev/host-bridge";
 
@@ -145,15 +145,15 @@ interface Bench {
   /** How many sessions have been started — the cost this whole module is bounded on. */
   spawns: () => number;
   /** Every launch the probe asked for, so that it reusing the run path is observable rather than claimed. */
-  launches: () => readonly { harness: HarnessId; cwd: string }[];
+  launches: () => readonly { harness: AgentId; cwd: string }[];
   /** Change what the next `start` does: refuse, hang, or publish a different list. */
   script: (start: SessionProbeDeps["startClient"]) => void;
   /** Move the probe's clock, so staleness is a fact rather than a wait. */
   advance: (ms: number) => void;
   /** What a rebuild of the agent would look like to the cache. */
-  setBuild: (harness: HarnessId, fingerprint: string) => void;
+  setBuild: (harness: AgentId, fingerprint: string) => void;
   /** What the daemon wrote, read back the way a window reads it. */
-  recorded: (harness: HarnessId) => ObservedSessionOptions | undefined;
+  recorded: (harness: AgentId) => ObservedSessionOptions | undefined;
   /** The raw file, so "nothing was written" can be asserted on bytes rather than through a reader. */
   file: () => Promise<string>;
   /**
@@ -163,7 +163,7 @@ interface Bench {
    * the session-options record is that this one is written when nothing could be established and that one
    * deliberately is not. Both readers exist here so a test can tell which file moved.
    */
-  recordedAuth: (harness: HarnessId) => AgentAuthObservation | undefined;
+  recordedAuth: (harness: AgentId) => AgentAuthObservation | undefined;
   /** The auth file's raw bytes, for "a failed probe still recorded what it learned". */
   authFile: () => Promise<string>;
 }
@@ -177,9 +177,9 @@ async function bench(
 
   let now = Date.parse("2026-09-14T10:00:00.000Z");
   let spawns = 0;
-  const launches: { harness: HarnessId; cwd: string }[] = [];
+  const launches: { harness: AgentId; cwd: string }[] = [];
   let script: SessionProbeDeps["startClient"] = async () => scriptedAgent(DSH_OPTIONS).agent;
-  const builds = new Map<HarnessId, string>();
+  const builds = new Map<AgentId, string>();
 
   const probe = new SessionProbe({
     paths,

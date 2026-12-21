@@ -181,6 +181,10 @@ HostClient clientFor(
       budget: budget,
       minDelay: const Duration(seconds: 5),
       maxDelay: const Duration(seconds: 5),
+      // These fixtures dial a private LAN address. Production keeps that rung only on the home
+      // Wi‑Fi; the walk tests are the home-LAN case.
+      isOnWifi: () => true,
+      sameLan: () => true,
     );
 
 void main() {

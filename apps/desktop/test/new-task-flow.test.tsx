@@ -21,6 +21,7 @@ import type { CoderSettings, Project } from "@envoydev/protocol";
 import { CoderApp } from "../src/components/CoderApp.js";
 import { I18nProvider } from "../src/i18n/context.js";
 import type { CoderState, CoderStore } from "../src/state/coderStore.js";
+import { stubShellReads } from "./fixtures/shell-store.js";
 
 afterEach(cleanup);
 
@@ -86,6 +87,7 @@ function show(over: Partial<CoderState> = {}): {
     addProject: vi.fn(),
     removeProject: vi.fn(),
     openTask: vi.fn(),
+    ...stubShellReads(),
     sendToRun: vi.fn(),
     cancelRun: vi.fn(),
     answerApproval: vi.fn(),

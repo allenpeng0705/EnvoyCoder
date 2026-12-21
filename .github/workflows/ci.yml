@@ -23,7 +23,13 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          # Envoy Harness's engines field is `>=22.19`; `22` alone can resolve to an older 22.x.
+          node-version: "22.19.0"
+
+      # Harness builds with pnpm (`packageManager: pnpm@10.0.0`). Corepack ships with Node 22.
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.0.0
 
       # The mesh core and the harness are **not** vendored here (docs/envoymesh-integration.md):
       # EnvoyDev links them from sibling checkouts, by design. CI has to place them the same way a
@@ -37,6 +43,29 @@ jobs:
           npm install
           npx tsc -b packages/protocol packages/identity packages/vault packages/api \
                      packages/node-core packages/harness packages/host-connect packages/reuse-host
+
+      # Vitest aliases `@envoymesh/agent-catalog` into this checkout, and `@envoydev/agent-catalog`
+      # links it with `file:../../../envoy-harness/packages/agent-catalog`. Without the pin on disk,
+      # `npm install` and `peers:check` fail before any test runs. The harness's own workspace
+      # overrides point at `../EnvoyMesh`, so this step comes after the mesh sibling is built.
+      - name: Clone and build the harness sibling (envoy-harness at the pin)
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'EOF'
+          import path from "node:path"
+          import { checkoutHarnessCommit, readHarnessCommit } from "./scripts/lib/harness-pin.mjs"
+          const pin = readHarnessCommit()
+          const dest = path.resolve("..", "envoy-harness")
+          checkoutHarnessCommit({
+            dest,
+            url: process.env.ENVOY_HARNESS_REPO_URL ?? "https://github.com/allenpeng0705/envoy-harness.git",
+            commit: pin.commit,
+          })
+          console.log(`Envoy Harness ${pin.commit} from ${pin.from}`)
+          EOF
+          pnpm --dir ../envoy-harness install
+          pnpm --dir ../envoy-harness run build
 
       - name: Install
         run: npm install
@@ -54,6 +83,11 @@ jobs:
       # (--strict is the pre-release form).
       - name: Family documents (the copies match what they were copied from)
         run: npm run docs:check
+
+      # Phone catalogues must stay claimed exactly once (reused / adapted / mobile-only). `npm test`
+      # covers desktop translation debt; this is the provenance half `npm run gates` already runs.
+      - name: Mobile translation provenance
+        run: npm run l10n:check
 
       - name: No build output in src trees
         run: node scripts/check-src-clean.mjs
@@ -100,6 +134,11 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+      # The phone's path dependencies are the sibling Dart packages, the same layout a developer
+      # uses (`apps/mobile/pubspec.yaml`). A job that only checks out this repo cannot `pub get`.
+      - name: Clone the mesh sibling (EnvoyMesh)
+        shell: bash
+        run: git clone --depth 1 https://github.com/allenpeng0705/EnvoyMesh.git ../EnvoyMesh
       - name: Mobile pairing tests
         working-directory: apps/mobile
         run: |

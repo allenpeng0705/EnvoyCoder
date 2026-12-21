@@ -349,7 +349,7 @@ export const zh: Catalogue = {
   "task.composer.agentMode.unset": "未设置",
   "task.composer.agentMode.none": "{agent} 不提供可选的模式。",
   "task.composer.agentMode.notWired": "为 {agent} 选择模式的功能尚未接通，因此选择器处于关闭状态，而不是被默默忽略。",
-  "task.composer.agentMode.unknown": "EnvoyDev 还不知道 {agent} 提供哪些模式，因此选择器暂时关闭。",
+  "task.composer.agentMode.unknown": "问一问 {agent} 提供什么——EnvoyDev 还不知道它有哪些模式。",
   /* ── the model this task runs on ── */
   "task.composer.model.label": "模型",
   "task.composer.model.title": "智能体在此任务中使用哪个模型",
@@ -361,7 +361,7 @@ export const zh: Catalogue = {
   "task.composer.model.none": "{agent} 不接受模型。",
   "task.composer.model.configure": "请在设置里填写模型。Envoy Harness 本身不带模型。",
   "task.composer.model.notWired": "为 {agent} 选择模型的功能尚未接通，因此这里是禁用状态，而不是被默默忽略。",
-  "task.composer.model.unknown": "EnvoyDev 还不知道 {agent} 提供哪些模型，因此这里暂时禁用。",
+  "task.composer.model.unknown": "问一问 {agent} 提供什么——EnvoyDev 还不知道它列出哪些模型。",
   "task.composer.model.freeText": "{agent} 只在运行中的会话里公布它的模型，所以这里没有可选的列表。请按 提供商/模型 的形式填写，并使用 {agent} 自己所用的提供商名称——如果它没有这个模型，运行会带着它自己的说法停下，而不是悄悄换成别的模型。",
   "task.composer.model.freeTextBare": "{agent} 只在运行中的会话里公布它的模型。留空则使用 {agent} 自己的默认模型，也可以输入它接受的模型 id——自定义提供商在该代理自己的设置里配置，不在这里。",
   "task.composer.model.observed": "这些是 EnvoyDev 上次与 {agent} 打开会话时它列出的模型（{at}）。下次它可能列出不同的模型。",
@@ -369,9 +369,9 @@ export const zh: Catalogue = {
   "task.composer.thinking.title": "智能体在回答前思考多少",
   "task.composer.thinking.agentDefault": "智能体自己的默认值",
   "task.composer.thinking.none": "{agent} 不提供思考档位。",
-  "task.composer.thinking.notSeen": "EnvoyDev 还没有和 {agent} 打开过会话，而 {agent} 只在会话里列出它的思考档位——所以在它运行过一次之前，这里没有可选项。",
+  "task.composer.thinking.notSeen": "问一问 {agent} 提供什么——它只在会话里列出思考档位，而 EnvoyDev 还没有问过。",
   "task.composer.thinking.notWired": "为 {agent} 选择思考程度的功能尚未接通，因此这里是禁用状态，而不是被默默忽略。",
-  "task.composer.thinking.unknown": "EnvoyDev 还不知道 {agent} 提供什么，因此这里暂时禁用。",
+  "task.composer.thinking.unknown": "问一问 {agent} 提供什么——EnvoyDev 还不知道它的思考档位。",
   "task.composer.thinking.observed": "这些是 EnvoyDev 上次与 {agent} 打开会话时它提供的思考档位（{at}）。它们是针对当时所用的模型列出的，因此可能会变化。",
   // 在首次运行之前，先问一下智能体自己提供什么。
   "task.composer.probe.ask": "问一问 {agent} 提供什么",
@@ -1064,6 +1064,7 @@ export const zh: Catalogue = {
   "error.modelUnknown": "{harness} 没有发布名为“{model}”的模型，EnvoyDev 无法判断它属于哪个提供商，因此这次运行没有启动。请从 {harness} 发布的模型中选择一个。",
   "error.modelNotProviderQualified": "{harness} 需要写成 提供商/模型 的形式（提供商名称、斜杠、模型），而“{model}”没有同时给出两者，因此这次运行没有启动。",
   "error.modelRequired": "{harness} 尚未配置模型。请从列表中选择模型后再试。",
+  "error.modelNeedsObservation": "{harness} 还没有告诉 EnvoyDev 它提供哪些模型。先问一问它提供什么，再选择模型。",
   "error.envoyLlmUnknownModel":
     "Envoy Harness 未将 {provider}/{model} 列为默认模型，因此未保存 LLM 设置。",
   "error.envoyLlmApiKeyRequired":
@@ -1071,6 +1072,7 @@ export const zh: Catalogue = {
   "error.localModelNotRunning":
     "本地编程模型没有在运行。请在设置中启动它，然后重新发送任务。",
   "error.thinkingUnsupported": "{harness} 无法通过 EnvoyDev 与它交流的协议获得思考档位，因此这次运行没有启动。不设置思考档位，即可让 {harness} 按自己的方式运行。",
+  "error.thinkingNeedsObservation": "{harness} 还没有告诉 EnvoyDev 它提供哪些思考档位。先不设置思考档位，或先问一问它提供什么。",
   ...git,
   "sidebar.project.branch": "分支：{branch}",
   "error.projectNotFound": "这台机器上没有名为“{id}”的项目。它可能已在另一个窗口中被移除。",
@@ -1166,6 +1168,8 @@ export const zh: Catalogue = {
   "approval.question.generic": "允许智能体继续吗？",
   "approval.detail": "它已在此步骤前停下，在你答复之前不会继续。允许之后，同样的操作在这个项目里不会再询问。",
   "approval.detail.remember": "允许这一步后，同样的操作在这个项目里不会再询问。",
+  "approval.detail.rememberNamed": "在这个项目里再次允许“{step}”时将不再询问。",
+  "task.composer.catalogueModesHint": "从目录添加 {agent} 才能保留它文档中写明的模式。用同一 id 手写的命令不会继承这些模式。",
   "approval.allow": "允许",
   "approval.deny": "不允许",
   "approval.question.ask": "智能体提了一个问题。",

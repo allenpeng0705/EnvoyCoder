@@ -41,7 +41,7 @@ export default defineConfig({
        * Compressed `pairing=` decode without importing `@envoydev/host-bridge` / `@envoymesh/reuse-host`,
        * which pull native `.node` addons into Vite and blank the window.
        */
-      "@envoydev/window-pairing-token": meshPairingToken,
+      "window-pairing-token": meshPairingToken,
     },
   },
   server: {

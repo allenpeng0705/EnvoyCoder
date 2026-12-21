@@ -18,7 +18,7 @@
  * Usage: `node scripts/check-src-clean.mjs`
  */
 
-import { readdirSync, statSync } from "node:fs";
+import { existsSync, readdirSync, statSync } from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -55,6 +55,12 @@ function walk(dir, inSrc) {
     }
     if (!inSrc) continue;
     if (ALLOWED.has(entry.name)) continue;
+    // A handwritten ambient `.d.ts` is source. An emitted one sits beside a `.js` of the same
+    // name, which is the shadowing this gate exists to catch.
+    if (entry.name.endsWith(".d.ts")) {
+      const emittedJs = full.replace(/\.d\.ts$/, ".js");
+      if (!existsSync(emittedJs)) continue;
+    }
     if (EMITTED.test(entry.name)) offenders.push(path.relative(root, full));
   }
 }

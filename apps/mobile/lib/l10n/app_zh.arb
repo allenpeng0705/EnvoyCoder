@@ -586,5 +586,12 @@
   "runToolRunnerFailedQueuedMany": "工具遇到临时中断。有 {count} 条排队的后续消息未发送。请再发送一次以重试 — 或切换智能体。",
   "runRetriableLeakFailed": "智能体连接在回复中断开。请再发送一次以重试。",
   "runRetriableLeakFailedQueued": "智能体连接在回复中断开。有 1 条排队的后续消息未发送。请再发送一次以重试。",
-  "runRetriableLeakFailedQueuedMany": "智能体连接在回复中断开。有 {count} 条排队的后续消息未发送。请再发送一次以重试。"
+  "runRetriableLeakFailedQueuedMany": "智能体连接在回复中断开。有 {count} 条排队的后续消息未发送。请再发送一次以重试。",
+  "composerModelAskFirst": "问一问 {agent} 提供什么——EnvoyDev 还不知道它列出哪些模型。",
+  "composerModeAskFirst": "问一问 {agent} 提供什么——EnvoyDev 还不知道它有哪些模式。",
+  "composerThinkingAskFirst": "问一问 {agent} 提供什么——EnvoyDev 还不知道它的思考档位。",
+  "composerProbeAsk": "问一问 {agent} 提供什么",
+  "composerProbeAskAgain": "再问一次 {agent}",
+  "composerProbeAsking": "正在问 {agent}…",
+  "runComposerQueueStatusSteer": "智能体完成本次回复后发送 · 设置中的「引导」仅在该智能体允许时中断"
 }

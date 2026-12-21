@@ -140,7 +140,8 @@ class HarnessInfo {
           (caps is Map && caps['thinking'] == true) || json['canSetThinking'] == true,
       approvalPolicy: caps is Map && caps['approvalPolicy'] == true,
       // Unknown → treat as true so a pending event can still take over (desktop twin).
-      approvals: !approvalsKnown || (caps is Map && caps['approvals'] == true),
+      // `approvalsKnown` is only true when `caps` is a map, so the second operand is already a map.
+      approvals: !approvalsKnown || caps['approvals'] == true,
       approvalsKnown: approvalsKnown,
       ready: ready,
       catalogEntryId: catalogEntryId != null && catalogEntryId.isNotEmpty

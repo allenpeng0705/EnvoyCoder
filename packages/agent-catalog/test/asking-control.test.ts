@@ -56,7 +56,10 @@ describe("askingControl", () => {
     expect(askingControl("cursor")).toBe("launch-force")
     expect(askingOffLaunchArgs("cursor")).toEqual(["--force"])
     expect(askingOffLaunchArgs("envoy-harness")).toEqual([])
-    const args = harnessDefinition("cursor").launch.buildArgs({
+    const launch = harnessDefinition("cursor").launch
+    expect(launch.kind).toBe("child-process")
+    if (launch.kind !== "child-process") throw new Error("cursor launch is a child process")
+    const args = launch.buildArgs({
       prompt: "",
       cwd: "/tmp",
       extraArgs: "--force --trust",

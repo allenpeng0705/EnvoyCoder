@@ -534,7 +534,7 @@ class _ApprovalsTile extends StatelessWidget {
     } else if (via == AskingControl.launchApproval) {
       note = l10n.settingsApprovalsReachesApproval(
         agent,
-        modeLabel ?? 'Full access',
+        modeLabel ?? l10n.composerAutonomyFullAccess,
       );
     } else if (id == null ||
         id.isEmpty ||
@@ -546,7 +546,13 @@ class _ApprovalsTile extends StatelessWidget {
 
     return SwitchListTile(
       title: Text(l10n.settingsApprovals),
-      subtitle: Text('${l10n.settingsApprovalsDetail}\n$note'),
+      subtitle: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(l10n.settingsApprovalsDetail),
+          Text(note),
+        ],
+      ),
       value: value,
       onChanged: supported ? onChanged : null,
     );

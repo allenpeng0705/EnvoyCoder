@@ -3,12 +3,13 @@
  *
  * The host-bridge barrel (and `@envoymesh/reuse-host`) pull Node + harness native addons into Vite's
  * dependency scan, which blanks the UI. Decoding uses only `@envoymesh/api`'s `pairing-token` module
- * (browser `DecompressionStream`) — the same codec `checkPairingCode` uses — via a Vite alias.
+ * (browser `DecompressionStream`) — the same codec `checkPairingCode` uses — via the
+ * `window-pairing-token` Vite alias.
  */
 
 import { ENVOYDEV_ERRORS, ENVOYDEV_PRODUCT_NAME } from "@envoydev/protocol";
 
-import { decodePairingTokenAsync } from "@envoydev/window-pairing-token";
+import { decodePairingTokenAsync } from "window-pairing-token";
 
 export type PairingUriFields = {
   wsUrl: string;

@@ -34,7 +34,7 @@ describe("WorkSection UX", () => {
     const agents = stubAgentActions({
       getWorkPolicy: vi.fn(async () => ({
         ok: true as const,
-        policy: { ...defaultWorkPolicy(), enabled: true, acceptMode: "observe" },
+        policy: { ...defaultWorkPolicy(), enabled: true, acceptMode: "observe" as const },
       })),
       listWorkCandidates: vi.fn(async () => ({ ok: true as const, candidates: [] })),
       githubPoll: vi.fn(async () => ({
@@ -90,7 +90,7 @@ describe("WorkSection UX", () => {
     const agents = stubAgentActions({
       getWorkPolicy: vi.fn(async () => ({
         ok: true as const,
-        policy: { ...defaultWorkPolicy(), enabled: true, acceptMode: "observe" },
+        policy: { ...defaultWorkPolicy(), enabled: true, acceptMode: "observe" as const },
       })),
       setWorkPolicy,
       listWorkCandidates: vi.fn(async () => ({ ok: true as const, candidates: [] })),

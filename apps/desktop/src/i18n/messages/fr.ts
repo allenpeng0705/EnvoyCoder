@@ -351,7 +351,7 @@ export const fr: Catalogue = {
   "task.composer.agentMode.unset": "Non défini",
   "task.composer.agentMode.none": "{agent} ne propose aucun mode sélectionnable.",
   "task.composer.agentMode.notWired": "Choisir un mode pour {agent} n'est pas encore raccordé, donc le sélecteur est désactivé plutôt qu'ignoré en silence.",
-  "task.composer.agentMode.unknown": "EnvoyDev ne sait pas encore quels modes propose {agent}, donc le sélecteur est désactivé pour l'instant.",
+  "task.composer.agentMode.unknown": "Demandez à {agent} ce qu'il propose — EnvoyDev ne connaît pas encore ses modes.",
   /* ── the model this task runs on ── */
   "task.composer.model.label": "Modèle",
   "task.composer.model.title": "Le modèle que l'agent utilise pour cette tâche",
@@ -363,7 +363,7 @@ export const fr: Catalogue = {
   "task.composer.model.none": "{agent} n'accepte pas de modèle.",
   "task.composer.model.configure": "Indiquez un modèle dans les réglages. Envoy Harness n’en a pas.",
   "task.composer.model.notWired": "Le choix du modèle pour {agent} n'est pas encore raccordé, donc le champ est désactivé plutôt qu'ignoré en silence.",
-  "task.composer.model.unknown": "EnvoyDev ne sait pas encore quels modèles {agent} propose, donc le champ est désactivé pour l'instant.",
+  "task.composer.model.unknown": "Demandez à {agent} ce qu'il propose — EnvoyDev ne connaît pas encore les modèles qu'il liste.",
   "task.composer.model.freeText": "{agent} ne publie ses modèles qu'au sein d'une session en cours : il n'y a donc aucune liste où choisir ici. Saisissez-en un sous la forme fournisseur/modèle, en utilisant le nom de fournisseur que {agent} emploie lui-même — s'il n'a pas ce modèle, l'exécution s'arrête avec ses propres mots au lieu d'en utiliser un autre en silence.",
   "task.composer.model.freeTextBare": "{agent} ne publie ses modèles qu'au sein d'une session en cours. Laissez vide pour utiliser le défaut de {agent}, ou saisissez un id de modèle qu'il accepte — les fournisseurs personnalisés se configurent dans les réglages de cet agent, pas ici.",
   "task.composer.model.observed": "Voici les modèles que {agent} a listés la dernière fois qu'EnvoyDev a ouvert une session avec lui, le {at}. Il peut en publier d'autres la prochaine fois.",
@@ -371,9 +371,9 @@ export const fr: Catalogue = {
   "task.composer.thinking.title": "Combien l'agent réfléchit avant de répondre",
   "task.composer.thinking.agentDefault": "La valeur par défaut de l'agent",
   "task.composer.thinking.none": "{agent} ne propose pas de niveau de réflexion.",
-  "task.composer.thinking.notSeen": "EnvoyDev n'a pas encore ouvert de session avec {agent}, et {agent} ne liste ses niveaux de réflexion qu'au sein d'une session — il n'y a donc rien à choisir avant qu'il ait tourné une fois.",
+  "task.composer.thinking.notSeen": "Demandez à {agent} ce qu'il propose — il ne liste ses niveaux de réflexion que dans une session, et EnvoyDev n'a pas encore demandé.",
   "task.composer.thinking.notWired": "Choisir combien {agent} réfléchit n'est pas encore câblé, le contrôle est donc désactivé plutôt qu'ignoré en silence.",
-  "task.composer.thinking.unknown": "EnvoyDev ne sait pas encore ce que {agent} propose, le contrôle est donc désactivé pour l'instant.",
+  "task.composer.thinking.unknown": "Demandez à {agent} ce qu'il propose — EnvoyDev ne connaît pas encore ses niveaux de réflexion.",
   "task.composer.thinking.observed": "Voici les niveaux de réflexion que {agent} a proposés la dernière fois qu'EnvoyDev a ouvert une session avec lui, le {at}. Ils étaient listés pour le modèle qu'il utilisait alors, ils peuvent donc changer.",
   // Demander à l'agent lui-même ce qu'il propose, avant la première exécution.
   "task.composer.probe.ask": "Demander à {agent} ce qu'il propose",
@@ -1112,6 +1112,7 @@ export const fr: Catalogue = {
   "error.modelUnknown": "{harness} ne publie pas de modèle nommé « {model} », donc EnvoyDev ne peut pas dire à quel fournisseur il appartient et l'exécution n'a pas été lancée. Choisissez l'un des modèles que {harness} publie.",
   "error.modelNotProviderQualified": "{harness} attend un modèle écrit sous la forme fournisseur/modèle — le nom du fournisseur, une barre oblique, puis le modèle — et « {model} » ne nomme pas les deux, donc l'exécution n'a pas été lancée.",
   "error.modelRequired": "{harness} n'a pas de modèle configuré. Choisissez un modèle dans la liste et réessayez.",
+  "error.modelNeedsObservation": "{harness} n'a pas encore dit à EnvoyDev quels modèles il propose. Demandez ce qu'il propose, puis choisissez un modèle.",
   "error.envoyLlmUnknownModel":
     "Envoy Harness ne publie pas {provider}/{model} comme modèle par défaut, donc les réglages LLM n’ont pas été enregistrés.",
   "error.envoyLlmApiKeyRequired":
@@ -1119,6 +1120,7 @@ export const fr: Catalogue = {
   "error.localModelNotRunning":
     "Le modèle de code local ne fonctionne pas. Démarre-le dans les réglages, puis renvoie la tâche.",
   "error.thinkingUnsupported": "{harness} ne peut pas recevoir de niveau de réflexion via le protocole qu'EnvoyDev parle avec lui, cette exécution n'a donc pas été lancée. Laissez le niveau de réflexion vide pour que {harness} décide lui-même.",
+  "error.thinkingNeedsObservation": "{harness} n'a pas encore dit à EnvoyDev quels niveaux de réflexion il propose. Laissez la réflexion vide, ou demandez d'abord ce qu'il propose.",
   ...git,
   "sidebar.project.branch": "Branche : {branch}",
   "error.projectNotFound": "Il n'y a pas de projet nommé « {id} » sur cet ordinateur. Il a peut-être été supprimé depuis une autre fenêtre.",
@@ -1217,6 +1219,8 @@ export const fr: Catalogue = {
   "approval.question.generic": "Autoriser l'agent à continuer ?",
   "approval.detail": "Il s'est arrêté avant cette étape et ne continuera pas avant votre réponse. L'autoriser permet de refaire cette même étape dans ce projet sans redemander.",
   "approval.detail.remember": "L'autoriser permet de refaire cette même étape dans ce projet sans redemander.",
+  "approval.detail.rememberNamed": "Autoriser à nouveau « {step} » dans ce projet ne redemandera pas.",
+  "task.composer.catalogueModesHint": "Ajoutez {agent} depuis le catalogue pour conserver ses modes documentés. Une commande saisie à la main avec le même id ne les hérite pas.",
   "approval.allow": "Autoriser",
   "approval.deny": "Ne pas autoriser",
   "approval.question.ask": "L'agent a posé une question.",

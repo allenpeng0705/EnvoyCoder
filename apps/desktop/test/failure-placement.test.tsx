@@ -27,6 +27,7 @@ import { en } from "../src/i18n/messages/en.js";
 import type { CoderStore } from "../src/state/coderStore.js";
 import type { CoderState } from "../src/state/coderStore.js";
 import { dismissShellToast } from "../src/state/shell-toast.js";
+import { stubShellReads } from "./fixtures/shell-store.js";
 
 afterEach(() => {
   cleanup();
@@ -124,9 +125,7 @@ function refusingStore(over: Record<string, unknown> = {}): CoderStore {
     sendToRun: refuse(),
     cancelRun: refuse(),
     answerApproval: refuse(),
-    // The shell asks about the run a pane is showing; a double that did not answer would throw in an effect.
-    openRun: vi.fn(async () => undefined),
-    openTaskHistory: vi.fn(async () => undefined),
+    ...stubShellReads(),
     clearError: vi.fn(),
     ...over,
   } as unknown as CoderStore;

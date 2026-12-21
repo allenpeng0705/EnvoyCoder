@@ -541,4 +541,25 @@ describe("providerSessionFacts", () => {
     });
     expect(resolveObservedSessionConfig(observed, "thinking", "high")).toBeUndefined();
   });
+
+  it("sends nothing when there is no observation or the chosen model was not listed", () => {
+    expect(resolveObservedSessionConfig(undefined, "model", "gemini-2.5-flash")).toBeUndefined();
+    expect(resolveObservedSessionConfig(undefined, "thinking", "high")).toBeUndefined();
+    const observed = observeSessionOptions({
+      harness: "gemini",
+      observedAt: AT,
+      configOptions: [
+        {
+          id: "model",
+          name: "Model",
+          category: "model",
+          type: "select",
+          options: [{ value: "gemini-2.5-flash", name: "Flash" }],
+        },
+      ],
+    });
+    expect(resolveObservedSessionConfig(observed, "model", "not-listed")).toBeUndefined();
+    expect(resolveObservedSessionConfig(observed, "model", "")).toBeUndefined();
+  });
 });
+

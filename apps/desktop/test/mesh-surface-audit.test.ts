@@ -34,10 +34,52 @@ import { createCoderHandlers, type CoderHandler } from "../src/daemon/service.js
 import { createPairingHandlers } from "../src/daemon/pairing.js";
 import { PairedDeviceStore, pairedDevicesFile } from "../src/daemon/paired-devices.js";
 import { CoderStore } from "../src/daemon/store.js";
+import type { LocalEngineStatus } from "../src/daemon/local-strata/service.js";
 
 let home: string;
 let paths: CoderPaths;
 let dispatch: ReturnType<typeof createCoderDispatcher>;
+
+const AUDIT_ENGINE: LocalEngineStatus = {
+  ollama: { up: false, modelIds: [] },
+  strata: {
+    phase: "not-installed",
+    cliInstalled: false,
+    bundled: false,
+    serving: false,
+    borrowed: false,
+    hasApiKey: false,
+    selected: false,
+    memoryNote: false,
+    diskOk: true,
+    downloadRegion: "auto",
+    effectiveRegion: "global",
+    catalog: [],
+  },
+};
+
+function auditStrata(): {
+  status: () => Promise<LocalEngineStatus>;
+  install: () => Promise<LocalEngineStatus>;
+  download: (familyId: string) => Promise<LocalEngineStatus>;
+  cancel: () => Promise<LocalEngineStatus>;
+  start: (familyId?: string) => Promise<LocalEngineStatus>;
+  stop: () => Promise<LocalEngineStatus>;
+  uninstall: (deletePacks: boolean) => Promise<LocalEngineStatus>;
+  setDownloadRegion: (region: "auto" | "cn" | "global") => Promise<LocalEngineStatus>;
+} {
+  const answer = async (): Promise<LocalEngineStatus> => AUDIT_ENGINE;
+  return {
+    status: answer,
+    install: answer,
+    download: answer,
+    cancel: answer,
+    start: answer,
+    stop: answer,
+    uninstall: answer,
+    setDownloadRegion: answer,
+  };
+}
 
 /** The session a paired phone carries — `PairedSession`, with `isOwnerScope: true` by design. */
 const PHONE_SESSION = {
@@ -97,6 +139,14 @@ beforeAll(async () => {
       shutdown: () => undefined,
       // Nothing on this machine is a directory: a handler that gets this far is doing real work.
       isDirectory: async () => false,
+      /**
+       * **No real Strata install is reachable from this test.**
+       *
+       * `coder.installStrata` accepts `{}`, and this table calls every method with empty params. The
+       * process-wide controller would then fetch the engine archive — the same class of accident the
+       * supervisor stubs above already prevent for `launchctl`.
+       */
+      strata: auditStrata(),
     }),
     ...createPairingHandlers({ store: devices, paths, getHost: () => host }),
   } as Partial<Record<RpcMethod, CoderHandler>>;
@@ -190,7 +240,8 @@ describe("the coder.* handler table, measured with and without a session", () =>
     //    service or stopping the daemon is the owner's act at the machine. The contract is stated in
     //    `docs/daemon-lifecycle.md` §11 — the three mutating calls owner-window-only, the status readable
     //    by a phone but stripped of the supervisor's path-bearing `detail`
-    //    (`apps/desktop/src/daemon/supervisor-rpc.ts`).
+    //    (`apps/desktop/src/daemon/supervisor-rpc.ts`). Team admin joins the same list: creating a team
+    //    or rotating its token is done at the machine (`pairing.ts` `requireOwnerWindow`).
     const refusedWithSession = rows.filter((row) => isSessionRefusal(row.withSession)).map((row) => row.method);
     expect(refusedWithSession).toEqual(
       expect.arrayContaining([
@@ -206,6 +257,10 @@ describe("the coder.* handler table, measured with and without a session", () =>
     // `coder.getServiceStatus` (which matches "Service", and which a paired phone *should* be able to read) and
     // dropping it from a method the pattern happened to cover. Every owner-only method is now listed deliberately,
     // and the one a phone may read is asserted to stay readable.
+    //
+    // Team *admin* and the origin's job-step controls stay on the machine (`requireOwnerWindow` in
+    // `collab-handlers.ts` / `collab-inbound.ts`). Job orchestration a paired phone may do uses
+    // `requireOriginClient` instead, and this phone session is owner-scoped, so those methods are absent here.
     const OWNER_ONLY = [
       "coder.mintPairing",
       "coder.listPairedDevices",
@@ -216,6 +271,26 @@ describe("the coder.* handler table, measured with and without a session", () =>
       "coder.restartService",
       "coder.shutdown",
       "coder.getDaemonLog",
+      "coder.createTeam",
+      "coder.rotateTeamToken",
+      "coder.getTeamToken",
+      "coder.dissolveTeam",
+      "coder.setMemberAcceptPolicy",
+      "coder.setTeamRoleCatalog",
+      "coder.setMemberRolesAssigned",
+      "coder.setMemberRolesOffered",
+      "coder.suggestMemberRoles",
+      "coder.kickMember",
+      "coder.updateTeamSettings",
+      "coder.offerJobStep",
+      "coder.acceptLocalJobStepOffer",
+      "coder.refuseLocalJobStepOffer",
+      "coder.stopJobStep",
+      "coder.reassignJobStep",
+      "coder.failJobStep",
+      "coder.setJobStallAutomation",
+      "coder.acceptInboundJobStepOffer",
+      "coder.refuseInboundJobStepOffer",
     ];
     expect(refusedWithSession.filter((method) => !OWNER_ONLY.includes(method))).toEqual([]);
     expect(refusedWithSession).toEqual(expect.arrayContaining(OWNER_ONLY));

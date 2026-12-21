@@ -1040,8 +1040,10 @@ export class RunManager {
       id: runId,
       taskId: task.id,
       harness: runHarness,
-      // Only when a config (or argv) will actually carry it — never name a model we did not apply.
-      ...(modelConfig && model ? { model } : {}),
+      // Argv delivery (`envoy-harness`) validates the model and then returns no session config, so
+      // `modelConfig` is the wrong signal: the flags still carried the choice. A model that could
+      // not be applied was refused above, before this record exists.
+      ...(model ? { model } : {}),
       // Only when the agent accepted it, which `resolveThinkingDelivery` / observed resolve has just
       // established: a run that named a level we could not send never gets here.
       ...(thinkingConfig && thinkingLevel ? { thinkingLevel } : {}),

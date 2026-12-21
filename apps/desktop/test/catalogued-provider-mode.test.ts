@@ -47,7 +47,7 @@ describe("resolveCataloguedProviderMode", () => {
     }
     try {
       resolveCataloguedProviderMode(
-        { id: "goose", label: "goose", transport: "acp", catalogEntryId: "goose" },
+        { id: "goose", label: "goose", catalogEntryId: "goose" },
         "default",
       );
       expect.unreachable();
@@ -210,11 +210,92 @@ describe("summarizeProvider modes", () => {
       {
         id: "goose",
         label: "goose",
-        transport: "acp",
         catalogEntryId: "goose",
       },
       "yolo",
       ["default", "yolo"],
     )).toBe("yolo");
+  });
+});
+
+describe("summarizeProvider session facts", () => {
+  const ready = (provider: AgentProviderConfig) => ({
+    id: provider.id,
+    state: "ready" as const,
+    binaryPath: `/usr/bin/${provider.command ?? provider.id}`,
+  });
+
+  it("marks unobserved ACP thinking as session so Ask can appear, without inventing models", () => {
+    const summary = summarizeProvider(geminiProvider(), ready, process.env);
+    expect(summary.models).toBeUndefined();
+    expect(summary.canSetModel).toBeUndefined();
+    expect(summary.thinking?.kind).toBe("session");
+    expect(summary.canSetThinking).toBe(false);
+  });
+
+  it("enables model and thinking only after a session lists them", () => {
+    const summary = summarizeProvider(geminiProvider(), ready, process.env, undefined, {
+      harness: "gemini",
+      observedAt: "2026-12-18T00:00:00.000Z",
+      options: [
+        {
+          configId: "model",
+          label: "Model",
+          category: "model",
+          values: [
+            { value: "gemini-2.5-flash", label: "Flash" },
+            { value: "gemini-2.5-pro", label: "Pro" },
+          ],
+        },
+        {
+          configId: "effort",
+          label: "Effort",
+          category: "thought_level",
+          values: [
+            { value: "low", label: "Low" },
+            { value: "high", label: "High" },
+          ],
+        },
+      ],
+    });
+    expect(summary.models?.kind).toBe("listed");
+    expect(summary.models?.options.map((model) => model.id)).toEqual([
+      "gemini-2.5-flash",
+      "gemini-2.5-pro",
+    ]);
+    expect(summary.canSetModel).toBe(true);
+    expect(summary.thinking?.kind).toBe("listed");
+    expect(summary.thinking?.options.map((level) => level.value)).toEqual(["low", "high"]);
+    expect(summary.canSetThinking).toBe(true);
+  });
+
+  it("records an empty observation as none, not as still-unknown", () => {
+    const summary = summarizeProvider(geminiProvider(), ready, process.env, undefined, {
+      harness: "gemini",
+      observedAt: "2026-12-18T00:00:00.000Z",
+      options: [],
+    });
+    expect(summary.models?.kind).toBe("none");
+    expect(summary.canSetModel).toBe(false);
+    expect(summary.thinking?.kind).toBe("none");
+    expect(summary.canSetThinking).toBe(false);
+  });
+
+  it("does not invent session facts for a non-ACP provider", () => {
+    const summary = summarizeProvider(
+      {
+        id: "cli-agent",
+        label: "CLI Agent",
+        command: "cli-agent",
+        args: [],
+        env: [],
+        transport: "cli",
+      },
+      ready,
+      process.env,
+    );
+    expect(summary.models).toBeUndefined();
+    expect(summary.thinking).toBeUndefined();
+    expect(summary.canSetThinking).toBeUndefined();
   });
 });

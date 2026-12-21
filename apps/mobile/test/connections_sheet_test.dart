@@ -10,6 +10,7 @@ import 'package:envoydev_mobile/screens/connections_sheet.dart';
 import 'package:envoydev_mobile/services/connections_controller.dart';
 import 'package:envoydev_mobile/services/host_client.dart';
 import 'package:envoydev_mobile/services/host_store.dart';
+import 'package:envoydev_mobile/services/pairing_store.dart';
 import 'package:envoydev_mobile/widgets/name_dialog.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
@@ -59,8 +60,10 @@ Future<ConnectionsController> _controllerWith(List<CoderHost> hosts, {String? ac
     await store.upsert(host);
   }
   if (active != null) await store.saveActiveHostId(active);
-  final controller = ConnectionsController(store)
-    ..clientFactory = (host) => _SilentClient(host);
+  final controller = ConnectionsController(
+    store,
+    pairings: PairingStore(secure: MemorySecureStorage()),
+  )..clientFactory = (host) => _SilentClient(host);
   await controller.load();
   return controller;
 }

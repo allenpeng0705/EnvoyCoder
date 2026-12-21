@@ -202,7 +202,9 @@ describe("the explorer sidebar", () => {
     fireEvent.click(await screen.findByRole("button", { name: /src\/main\.ts/ }));
     expect(await screen.findByText("new")).toBeTruthy();
     expect(screen.getByText("old")).toBeTruthy();
-    expect(screen.getByText("+1")).toBeTruthy();
+    // The opened diff and the composer pill both print the same addition count.
+    expect(document.querySelector(".diff-view__stat--add")?.textContent).toBe("+1");
+    expect(document.querySelector(".composer__diff-pill-add")?.textContent).toBe("+1");
   });
 
   it("stages one path, and only the control that would do something is drawn", async () => {

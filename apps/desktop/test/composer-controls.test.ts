@@ -690,26 +690,27 @@ describe("the controls follow the agent's capabilities", () => {
       },
     });
     expect(provider.modesApplicable).toBe(true);
-    expect(provider.modes.options.map((mode) => mode.id)).toEqual(["default", "yolo"]);
+    expect(provider.modes?.options.map((mode) => mode.id)).toEqual(["default", "yolo"]);
   });
 
   it("offers catalogue modes before the provider is stored (first pick)", async () => {
     const { agentForProvider } = await import("../src/composer/agent-for.js");
     const beforeAdd = agentForProvider("gemini", undefined);
     expect(beforeAdd.modesApplicable).toBe(true);
-    expect(beforeAdd.modes.options.map((mode) => mode.id)).toEqual(["default", "auto_edit", "yolo"]);
+    expect(beforeAdd.modes?.options.map((mode) => mode.id)).toEqual(["default", "auto_edit", "yolo"]);
     // A stored hand-typed provider must not invent modes from a colliding id.
     const handTyped = agentForProvider("gemini", {
       label: "My gemini",
       availability: { state: "ready" },
     });
     expect(handTyped.modesApplicable).toBe(false);
+    expect(handTyped.catalogueModesHint).toBe(true);
   });
 
   it("keeps discover catalogue modes as session until a summary carries live ads", async () => {
     const { agentForProvider } = await import("../src/composer/agent-for.js");
     const beforeAdd = agentForProvider("kiro", undefined);
-    expect(beforeAdd.modes.kind).toBe("session");
+    expect(beforeAdd.modes?.kind).toBe("session");
     expect(beforeAdd.modesApplicable).toBe(false);
     const controls = composerControls(beforeAdd, idle);
     expect(controls.mode.enabled).toBe(false);

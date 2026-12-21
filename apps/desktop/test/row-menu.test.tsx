@@ -32,6 +32,7 @@ import type { CoderSettings, HarnessSummary, Project, Task } from "@envoydev/pro
 import { CoderApp } from "../src/components/CoderApp.js";
 import { I18nProvider } from "../src/i18n/context.js";
 import type { CoderState, CoderStore } from "../src/state/coderStore.js";
+import { stubShellReads } from "./fixtures/shell-store.js";
 
 afterEach(cleanup);
 
@@ -104,8 +105,7 @@ function show(over: Partial<CoderState> = {}): {
     archiveTask,
     updateProject: vi.fn(),
     openTask: vi.fn(),
-    openRun: vi.fn(async () => undefined),
-    openTaskHistory: vi.fn(async () => undefined),
+    ...stubShellReads(),
     sendToRun: vi.fn(),
     cancelRun: vi.fn(),
     answerApproval: vi.fn(),

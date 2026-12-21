@@ -68,6 +68,22 @@ describe("a command the person already allowed", () => {
     expect(await isCommandAllowed(stateDir, "/repo", "command\tnpm run build")).toBe(false)
   })
 
+  it("remembers a glob fingerprint without allowing a different pattern", async () => {
+    const stateDir = await mkdtemp(join(tmpdir(), "envoydev-allowed-"))
+    dirs.push(stateDir)
+    const key = permissionMemoryKey({ toolName: "glob", args: { pattern: "**/*.ts", path: "src" } })
+    expect(key).toBe("glob\t**/*.ts\tsrc")
+    await rememberCommand(stateDir, "/repo", key!)
+    expect(await isCommandAllowed(stateDir, "/repo", key!)).toBe(true)
+    expect(
+      await isCommandAllowed(
+        stateDir,
+        "/repo",
+        permissionMemoryKey({ toolName: "glob", args: { pattern: "**/*.js", path: "src" } })!,
+      ),
+    ).toBe(false)
+  })
+
   it("surfaces the command or path for an approval card", () => {
     expect(approvalSubject({ command: "  npm   test  " })).toBe("npm test")
     expect(approvalSubject({ path: "src/a.ts", content: "x".repeat(500) })).toBe("src/a.ts")

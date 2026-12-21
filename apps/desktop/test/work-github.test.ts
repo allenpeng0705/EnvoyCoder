@@ -8,7 +8,7 @@ import {
 
 describe("work-github", () => {
   it("polls a repo comments feed and files mention candidates once", async () => {
-    const runGh = vi.fn(async () => ({
+    const runGh = vi.fn(async (_args: string[]) => ({
       ok: true,
       // --slurp wraps each page; one page is an outer array of the page array.
       stdout: JSON.stringify([
@@ -59,7 +59,7 @@ describe("work-github", () => {
     expect(second.triggers).toBe(0);
     expect(second.candidates).toBe(0);
     expect(mentions).toHaveLength(1);
-    expect(runGh.mock.calls[0]![0]).toEqual(
+    expect(runGh.mock.calls[0]?.[0]).toEqual(
       expect.arrayContaining(["--paginate", "--slurp"]),
     );
   });

@@ -7,7 +7,12 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import type { Project } from "@envoydev/protocol";
+import {
+  DEFAULT_FAILURE_POLICY,
+  DEFAULT_STALL_POLICY,
+  PRESET_ROLE_CATALOG,
+  type Project,
+} from "@envoydev/protocol";
 
 import { TeamJobCreateSheet } from "../src/components/TeamJobCreateSheet.js";
 import { I18nProvider } from "../src/i18n/context.js";
@@ -33,16 +38,40 @@ const project: Project = {
   addedAt: "2026-09-01T09:00:00.000Z",
 };
 
+const teamFacts = {
+  tokenExpiresAt: "2026-12-31T00:00:00.000Z",
+  tokenGeneration: 1,
+  roleCatalog: PRESET_ROLE_CATALOG,
+  createdAt: "2026-09-01T09:00:00.000Z",
+  updatedAt: "2026-09-01T09:00:00.000Z",
+};
+
 const soloTeam = {
   id: "team-1",
   label: "api team",
+  ...teamFacts,
   members: [
     {
       id: "local",
       label: "desk",
+      rolesOffered: ["developer"] as const,
       connection: { status: "online", transport: "lan" },
     },
   ],
+};
+
+const createdJob = {
+  id: "job-9",
+  title: "Wire",
+  goal: "Ship",
+  teamId: soloTeam.id,
+  status: "drafting" as const,
+  steps: [],
+  policy: DEFAULT_FAILURE_POLICY,
+  stallPolicy: DEFAULT_STALL_POLICY,
+  ledger: [],
+  createdAt: "2026-09-01T09:00:00.000Z",
+  updatedAt: "2026-09-01T09:00:00.000Z",
 };
 
 describe("TeamJobCreateSheet", () => {
@@ -120,7 +149,7 @@ describe("TeamJobCreateSheet", () => {
       assessGitContentBus: vi.fn(async () => ({ ok: true as const, path: project.path })),
       createJob: vi.fn(async () => ({
         ok: true as const,
-        job: { id: "job-9", title: "Wire", goal: "Ship", teamId: soloTeam.id },
+        job: createdJob,
       })),
     });
     render(
@@ -166,7 +195,7 @@ describe("TeamJobCreateSheet", () => {
     });
     const createTeam = vi.fn(() => createPending as Promise<{
       ok: true;
-      team: { id: string; label: string; members: typeof soloTeam.members };
+      team: typeof soloTeam;
       token: string;
       invite: string;
     }>);
@@ -202,7 +231,7 @@ describe("TeamJobCreateSheet", () => {
 
     resolveCreate({
       ok: true,
-      team: { id: "team-new", label: "api", members: soloTeam.members },
+      team: { id: "team-new", label: "api", ...teamFacts, members: soloTeam.members },
       token: "tok",
       invite: "invite-uri",
     });
@@ -238,6 +267,7 @@ describe("TeamJobCreateSheet", () => {
     const createdTeam = {
       id: "team-new",
       label: "api",
+      ...teamFacts,
       members: soloTeam.members,
     };
     const listTeams = vi
@@ -281,6 +311,7 @@ describe("TeamJobCreateSheet", () => {
     const createdTeam = {
       id: "team-orphan",
       label: "api",
+      ...teamFacts,
       members: soloTeam.members,
     };
     const listTeams = vi

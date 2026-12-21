@@ -606,6 +606,7 @@ export class WorkEngine {
     candidates: number;
     wouldAccept?: number;
     accepted?: number;
+    ackFailed?: number;
     error?: string;
   }> {
     let wouldAccept = 0;

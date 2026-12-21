@@ -173,6 +173,8 @@ void main() {
       },
       minDelay: const Duration(seconds: 5),
       maxDelay: const Duration(seconds: 5),
+      isOnWifi: () => true,
+      sameLan: () => true,
     );
     addTearDown(client.dispose);
 
@@ -208,6 +210,8 @@ void main() {
       },
       minDelay: const Duration(seconds: 5),
       maxDelay: const Duration(seconds: 5),
+      isOnWifi: () => true,
+      sameLan: () => true,
     );
     addTearDown(client.dispose);
 
@@ -235,6 +239,8 @@ void main() {
       },
       minDelay: const Duration(seconds: 5),
       maxDelay: const Duration(seconds: 5),
+      isOnWifi: () => true,
+      sameLan: () => true,
     );
     addTearDown(client.dispose);
 
@@ -273,6 +279,8 @@ void main() {
       },
       minDelay: const Duration(seconds: 5),
       maxDelay: const Duration(seconds: 5),
+      isOnWifi: () => true,
+      sameLan: () => true,
     );
     addTearDown(client.dispose);
 

@@ -11,13 +11,17 @@ import 'package:envoydev_mobile/l10n/l10n.dart';
 import 'package:envoydev_mobile/l10n/locale_controller.dart';
 import 'package:envoydev_mobile/main.dart';
 import 'package:envoydev_mobile/screens/no_hosts_screen.dart';
+import 'package:envoydev_mobile/services/host_store.dart';
 import 'package:envoydev_mobile/services/onboarding_preferences.dart';
+import 'package:envoydev_mobile/services/pairing_store.dart';
 import 'package:envoydev_mobile/widgets/composer_attach.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'support/l10n.dart';
+import 'support/memory_secure_storage.dart';
+import 'support/silent_connectivity.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -111,7 +115,13 @@ void main() {
       final preferences = await SharedPreferences.getInstance();
       final controller = LocaleController(preferences: preferences);
 
-      await tester.pumpWidget(EnvoyDevApp(localeController: controller));
+      final secure = MemorySecureStorage();
+      await tester.pumpWidget(EnvoyDevApp(
+        store: HostStore(prefs: preferences, secure: secure),
+        pairings: PairingStore(secure: secure),
+        connectivity: SilentConnectivity(),
+        localeController: controller,
+      ));
       await tester.pumpAndSettle();
 
       // English to begin with: the default preference is "system", and the test platform is en.

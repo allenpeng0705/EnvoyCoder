@@ -1588,37 +1588,37 @@ class AppLocalizationsFr extends AppLocalizations {
 
   @override
   String composerModelAskFirst(String agent) {
-    return 'Ask $agent what it offers — EnvoyDev has not learned which models it lists yet.';
+    return 'Demandez à $agent ce qu\'il propose — EnvoyDev ne connaît pas encore les modèles qu\'il liste.';
   }
 
   @override
   String composerModeAskFirst(String agent) {
-    return 'Ask $agent what it offers — EnvoyDev has not learned its modes yet.';
+    return 'Demandez à $agent ce qu\'il propose — EnvoyDev ne connaît pas encore ses modes.';
   }
 
   @override
   String composerThinkingAskFirst(String agent) {
-    return 'Ask $agent what it offers — EnvoyDev has not learned its thinking levels yet.';
+    return 'Demandez à $agent ce qu\'il propose — EnvoyDev ne connaît pas encore ses niveaux de réflexion.';
   }
 
   @override
   String composerProbeAsk(String agent) {
-    return 'Ask $agent what it offers';
+    return 'Demander à $agent ce qu\'il propose';
   }
 
   @override
   String composerProbeAskAgain(String agent) {
-    return 'Ask $agent again';
+    return 'Redemander à $agent';
   }
 
   @override
   String composerProbeAsking(String agent) {
-    return 'Asking $agent…';
+    return 'Demande à $agent…';
   }
 
   @override
   String get runComposerQueueStatusSteer =>
-      'Will send when the agent finishes this reply · Settings Steer interrupts when this agent allows it';
+      'Sera envoyé quand l\'agent aura fini cette réponse · Réglages Orienter interrompt si cet agent le permet';
 
   @override
   String get composerPlanOn => 'Plan';

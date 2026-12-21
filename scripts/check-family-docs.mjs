@@ -15,7 +15,7 @@
  *   node scripts/check-family-docs.mjs --strict   # drift is a failure (pre-release)
  */
 
-import { readdirSync } from "node:fs";
+import { existsSync, readdirSync } from "node:fs";
 
 import {
   FAMILY_DOCS,
@@ -103,7 +103,15 @@ for (const doc of FAMILY_DOCS) {
 // A file in the folder that no rule knows about is either a copy somebody added by hand — which will
 // never be refreshed and never checked — or one that should have been declared in FAMILY_DOCS.
 const known = new Set([...FAMILY_DOCS.map((doc) => doc.name), "README.md"]);
-const stray = readdirSync(familyDocsDir).filter((name) => name.endsWith(".md") && !known.has(name));
+if (!existsSync(familyDocsDir)) {
+  problems.push(
+    "docs/family/ is missing, so none of the family copies can be checked.\n" +
+      "    fix: node scripts/sync-family-docs.mjs",
+  );
+}
+const stray = existsSync(familyDocsDir)
+  ? readdirSync(familyDocsDir).filter((name) => name.endsWith(".md") && !known.has(name))
+  : [];
 for (const name of stray) {
   problems.push(
     `docs/family/${name} is not in the list in scripts/lib/family-docs.mjs, so no one refreshes or\n` +

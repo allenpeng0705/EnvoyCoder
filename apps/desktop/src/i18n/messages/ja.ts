@@ -351,7 +351,7 @@ export const ja: Catalogue = {
   "task.composer.agentMode.unset": "未設定",
   "task.composer.agentMode.none": "{agent} には選択できるモードがありません。",
   "task.composer.agentMode.notWired": "{agent} のモードを選ぶ仕組みはまだつながっていないため、黙って無視するのではなく選択欄を閉じています。",
-  "task.composer.agentMode.unknown": "EnvoyDev は {agent} がどのモードを提供するかまだ知らないため、選択欄は今のところ閉じています。",
+  "task.composer.agentMode.unknown": "{agent} に提供内容を尋ねてください — EnvoyDev はまだそのモードを知りません。",
   /* ── the model this task runs on ── */
   "task.composer.model.label": "モデル",
   "task.composer.model.title": "このタスクでエージェントが使うモデル",
@@ -363,7 +363,7 @@ export const ja: Catalogue = {
   "task.composer.model.none": "{agent} はモデルを受け取りません。",
   "task.composer.model.configure": "設定でモデルを指定してください。Envoy Harness にはモデルがありません。",
   "task.composer.model.notWired": "{agent} のモデル選択はまだ接続されていないため、黙って無視されるのではなく、この欄は無効になっています。",
-  "task.composer.model.unknown": "EnvoyDev は {agent} がどのモデルを提供するかまだ知らされていないため、この欄は今のところ無効です。",
+  "task.composer.model.unknown": "{agent} に提供内容を尋ねてください — EnvoyDev はまだ挙げられているモデルを知りません。",
   "task.composer.model.freeText": "{agent} がモデルを公開するのは実行中のセッションの中だけなので、ここには選べる一覧がありません。プロバイダー/モデルの形で、{agent} 自身が使うプロバイダー名を添えて入力してください。そのモデルを持っていなければ、別のモデルを黙って使うことはせず、エージェント自身の言葉とともに実行が止まります。",
   "task.composer.model.freeTextBare": "{agent} がモデルを公開するのは実行中のセッションの中だけです。空のままにすれば {agent} 自身の既定を使い、受け付けるモデル id を入力してもよいです — カスタムプロバイダーはそのエージェント自身の設定で行い、ここではありません。",
   "task.composer.model.observed": "これは EnvoyDev が最後に {agent} とセッションを開いたとき（{at}）に挙げられたモデルの一覧です。次回は別のモデルを公開するかもしれません。",
@@ -371,9 +371,9 @@ export const ja: Catalogue = {
   "task.composer.thinking.title": "エージェントが答える前にどれだけ考えるか",
   "task.composer.thinking.agentDefault": "エージェント自身の既定値",
   "task.composer.thinking.none": "{agent} は思考レベルを提供していません。",
-  "task.composer.thinking.notSeen": "EnvoyDev はまだ {agent} とセッションを開いたことがなく、{agent} はセッションの中でしか思考レベルを挙げません。そのため、一度実行するまではここで選べるものがありません。",
+  "task.composer.thinking.notSeen": "{agent} に提供内容を尋ねてください — 思考レベルはセッションの中でしか挙がらず、EnvoyDev はまだ尋ねていません。",
   "task.composer.thinking.notWired": "{agent} の思考の度合いを選ぶ機能はまだ接続されていないため、黙って無視されるのではなく、この項目は無効になっています。",
-  "task.composer.thinking.unknown": "EnvoyDev はまだ {agent} が何を提供するか知らされていないため、この項目は今は無効です。",
+  "task.composer.thinking.unknown": "{agent} に提供内容を尋ねてください — EnvoyDev はまだその思考レベルを知りません。",
   "task.composer.thinking.observed": "これは EnvoyDev が最後に {agent} とセッションを開いたとき（{at}）に提示された思考レベルです。そのとき動いていたモデルに対して挙げられたものなので、変わることがあります。",
   // 初回実行の前に、エージェント自身に何を提供できるか尋ねる。
   "task.composer.probe.ask": "{agent} に提供内容を尋ねる",
@@ -1090,6 +1090,7 @@ export const ja: Catalogue = {
   "error.modelUnknown": "{harness} は「{model}」というモデルを公開していないため、EnvoyDev はどのプロバイダーのものか判断できず、この実行は開始されませんでした。{harness} が公開しているモデルから選んでください。",
   "error.modelNotProviderQualified": "{harness} はプロバイダー/モデルの形（プロバイダー名、スラッシュ、モデル）を必要としますが、「{model}」はどちらも示していないため、この実行は開始されませんでした。",
   "error.modelRequired": "{harness} にモデルが設定されていません。一覧からモデルを選んでもう一度試してください。",
+  "error.modelNeedsObservation": "{harness} はまだ EnvoyDev に提供するモデルを伝えていません。提供内容を尋ねてからモデルを選んでください。",
   "error.envoyLlmUnknownModel":
     "Envoy Harness は {provider}/{model} を既定モデルとして公開していないため、LLM 設定は保存されませんでした。",
   "error.envoyLlmApiKeyRequired":
@@ -1097,6 +1098,7 @@ export const ja: Catalogue = {
   "error.localModelNotRunning":
     "ローカルのコーディングモデルは停止しています。設定で開始してから、タスクを送り直してください。",
   "error.thinkingUnsupported": "{harness} は EnvoyDev が話しかけているプロトコルでは思考レベルを受け取れないため、この実行は開始されませんでした。思考レベルを未設定にすると、{harness} 自身の判断で実行されます。",
+  "error.thinkingNeedsObservation": "{harness} はまだ EnvoyDev に提供する思考レベルを伝えていません。思考レベルは未設定のままにするか、先に提供内容を尋ねてください。",
   ...git,
   "sidebar.project.branch": "ブランチ: {branch}",
   "error.projectNotFound": "このコンピューターに「{id}」というプロジェクトはありません。別のウィンドウで削除された可能性があります。",
@@ -1192,6 +1194,8 @@ export const ja: Catalogue = {
   "approval.question.generic": "エージェントの続行を許可しますか？",
   "approval.detail": "この手順の前で止まっており、あなたが答えるまで続けません。許可すると、同じ操作はこのプロジェクトではもう尋ねません。",
   "approval.detail.remember": "許可すると、同じ操作はこのプロジェクトではもう尋ねません。",
+  "approval.detail.rememberNamed": "このプロジェクトで「{step}」を再度許可しても、もう尋ねません。",
+  "task.composer.catalogueModesHint": "文書化されたモードを残すには、カタログから {agent} を追加してください。同じ id の手入力コマンドはそれらを引き継ぎません。",
   "approval.allow": "許可",
   "approval.deny": "許可しない",
   "approval.question.ask": "エージェントが質問しました。",

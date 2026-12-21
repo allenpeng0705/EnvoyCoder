@@ -351,7 +351,7 @@ export const it: Catalogue = {
   "task.composer.agentMode.unset": "Non impostata",
   "task.composer.agentMode.none": "{agent} non offre modalità selezionabili.",
   "task.composer.agentMode.notWired": "Scegliere una modalità per {agent} non è ancora collegato, quindi il selettore è spento invece di essere ignorato in silenzio.",
-  "task.composer.agentMode.unknown": "EnvoyDev non sa ancora quali modalità offre {agent}, quindi per ora il selettore è spento.",
+  "task.composer.agentMode.unknown": "Chiedi a {agent} cosa offre — EnvoyDev non conosce ancora le sue modalità.",
   /* ── the model this task runs on ── */
   "task.composer.model.label": "Modello",
   "task.composer.model.title": "Quale modello usa l'agente per questa attività",
@@ -363,7 +363,7 @@ export const it: Catalogue = {
   "task.composer.model.none": "{agent} non accetta un modello.",
   "task.composer.model.configure": "Imposta un modello nelle impostazioni. Envoy Harness non ne ha uno.",
   "task.composer.model.notWired": "La scelta del modello per {agent} non è ancora collegata, quindi il campo è disattivato invece di essere ignorato in silenzio.",
-  "task.composer.model.unknown": "EnvoyDev non sa ancora quali modelli offra {agent}, quindi il campo è disattivato per ora.",
+  "task.composer.model.unknown": "Chiedi a {agent} cosa offre — EnvoyDev non sa ancora quali modelli elenca.",
   "task.composer.model.freeText": "{agent} pubblica i suoi modelli solo dentro una sessione in corso, quindi qui non c'è nessun elenco da cui scegliere. Scrivine uno come fornitore/modello, usando il nome di fornitore che {agent} stesso adopera — se non ha quel modello, l'esecuzione si ferma con le sue stesse parole invece di usarne un altro in silenzio.",
   "task.composer.model.freeTextBare": "{agent} pubblica i suoi modelli solo dentro una sessione in corso. Lascia vuoto per usare il predefinito di {agent}, oppure digita un id di modello che accetta — i provider personalizzati si configurano nelle impostazioni di quell'agente, non qui.",
   "task.composer.model.observed": "Questi sono i modelli che {agent} ha elencato l'ultima volta che EnvoyDev ha aperto una sessione con lui, il {at}. La prossima volta potrebbe pubblicarne altri.",
@@ -371,9 +371,9 @@ export const it: Catalogue = {
   "task.composer.thinking.title": "Quanto l'agente ragiona prima di rispondere",
   "task.composer.thinking.agentDefault": "Il valore predefinito dell'agente",
   "task.composer.thinking.none": "{agent} non offre un livello di ragionamento.",
-  "task.composer.thinking.notSeen": "EnvoyDev non ha ancora aperto una sessione con {agent}, e {agent} elenca i suoi livelli di ragionamento solo dentro una sessione — quindi non c'è nulla da scegliere finché non ha girato almeno una volta.",
+  "task.composer.thinking.notSeen": "Chiedi a {agent} cosa offre — elenca i livelli di ragionamento solo in una sessione, e EnvoyDev non ha ancora chiesto.",
   "task.composer.thinking.notWired": "Scegliere quanto {agent} ragiona non è ancora collegato, quindi il controllo è disattivato invece di essere ignorato in silenzio.",
-  "task.composer.thinking.unknown": "EnvoyDev non sa ancora cosa offre {agent}, quindi il controllo è disattivato per ora.",
+  "task.composer.thinking.unknown": "Chiedi a {agent} cosa offre — EnvoyDev non conosce ancora i suoi livelli di ragionamento.",
   "task.composer.thinking.observed": "Questi sono i livelli di ragionamento che {agent} ha offerto l'ultima volta che EnvoyDev ha aperto una sessione con lui, il {at}. Sono stati elencati per il modello che stava usando allora, quindi possono cambiare.",
   // Chiedere all'agente stesso cosa offre, prima della prima esecuzione.
   "task.composer.probe.ask": "Chiedi a {agent} cosa offre",
@@ -1110,6 +1110,7 @@ export const it: Catalogue = {
   "error.modelUnknown": "{harness} non pubblica un modello chiamato «{model}», quindi EnvoyDev non può dire a quale fornitore appartiene e l'esecuzione non è partita. Scegli uno dei modelli che {harness} pubblica.",
   "error.modelNotProviderQualified": "{harness} vuole un modello scritto come fornitore/modello — il nome del fornitore, una barra, poi il modello — e «{model}» non indica entrambi, quindi l'esecuzione non è partita.",
   "error.modelRequired": "{harness} non ha un modello configurato. Scegli un modello dall'elenco e riprova.",
+  "error.modelNeedsObservation": "{harness} non ha ancora detto a EnvoyDev quali modelli offre. Chiedi cosa offre, poi scegli un modello.",
   "error.envoyLlmUnknownModel":
     "Envoy Harness non pubblica {provider}/{model} come modello predefinito, quindi le impostazioni LLM non sono state salvate.",
   "error.envoyLlmApiKeyRequired":
@@ -1117,6 +1118,7 @@ export const it: Catalogue = {
   "error.localModelNotRunning":
     "Il modello di codice locale non è in esecuzione. Avvialo nelle impostazioni, poi invia di nuovo l’attività.",
   "error.thinkingUnsupported": "{harness} non può ricevere un livello di ragionamento tramite il protocollo che EnvoyDev parla con lui, quindi l'esecuzione non è partita. Lascia il livello di ragionamento non impostato per far decidere {harness} da sé.",
+  "error.thinkingNeedsObservation": "{harness} non ha ancora detto a EnvoyDev quali livelli di ragionamento offre. Lascia il ragionamento non impostato, o chiedi prima cosa offre.",
   ...git,
   "sidebar.project.branch": "Branch: {branch}",
   "error.projectNotFound": "Non esiste un progetto chiamato «{id}» su questo computer. Potrebbe essere stato rimosso da un'altra finestra.",
@@ -1214,6 +1216,8 @@ export const it: Catalogue = {
   "approval.question.generic": "Consentire all'agente di proseguire?",
   "approval.detail": "Si è fermato prima di questo passo e non proseguirà finché non rispondi. Autorizzarlo fa ripetere lo stesso passo in questo progetto senza chiedere di nuovo.",
   "approval.detail.remember": "Autorizzarlo fa ripetere lo stesso passo in questo progetto senza chiedere di nuovo.",
+  "approval.detail.rememberNamed": "Autorizzare di nuovo “{step}” in questo progetto non chiederà più.",
+  "task.composer.catalogueModesHint": "Aggiungi {agent} dal catalogo per conservare le modalità documentate. Un comando digitato a mano con lo stesso id non le eredita.",
   "approval.allow": "Consenti",
   "approval.deny": "Non consentire",
   "approval.question.ask": "L'agente ha fatto una domanda.",

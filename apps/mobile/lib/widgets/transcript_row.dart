@@ -494,7 +494,7 @@ class _ToolCard extends StatefulWidget {
 }
 
 class _ToolCardState extends State<_ToolCard> with AutomaticKeepAliveClientMixin {
-  late final ExpansionTileController _details = ExpansionTileController();
+  late final ExpansibleController _details = ExpansibleController();
   String? _lastStatus;
 
   @override

@@ -255,10 +255,8 @@ describe("RunManager + fake OMP (multi-turn)", () => {
     const b = await ompBench({ FAKE_OMP_NO_SESSION_FILE: "1" })
     await b.manager.start({ taskId: b.taskId, prompt: "first" })
     await b.until((events) => kinds(events, "run.ended").length === 1, "first run end")
-    const firstId =
-      kinds(b.events, "run.session")[0]?.kind === "run.session"
-        ? kinds(b.events, "run.session")[0].sessionId
-        : ""
+    const firstSession = kinds(b.events, "run.session")[0]
+    const firstId = firstSession?.kind === "run.session" ? firstSession.sessionId : ""
     expect(firstId).toMatch(/^rpc-/)
 
     b.events.length = 0

@@ -61,6 +61,8 @@ HostClient refusedClient(
       ),
       minDelay: const Duration(seconds: 60),
       maxDelay: const Duration(seconds: 60),
+      isOnWifi: () => true,
+      sameLan: () => true,
     );
 
 
@@ -136,6 +138,8 @@ HostClient answeringClient(CoderHost h, {bool refuseHello = false}) => HostClien
       ),
       minDelay: const Duration(seconds: 60),
       maxDelay: const Duration(seconds: 60),
+      isOnWifi: () => true,
+      sameLan: () => true,
     );
 
 void main() {

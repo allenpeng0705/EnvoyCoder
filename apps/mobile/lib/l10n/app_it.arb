@@ -586,5 +586,12 @@
   "runToolRunnerFailedQueuedMany": "Uno strumento ha avuto un’interruzione temporanea. {count} seguiti in coda non sono stati inviati. Invia di nuovo — o cambia agente.",
   "runRetriableLeakFailed": "La connessione dell’agente si è interrotta a metà risposta. Invia di nuovo per riprovare.",
   "runRetriableLeakFailedQueued": "La connessione dell’agente si è interrotta a metà risposta. 1 seguito in coda non è stato inviato. Invia di nuovo per riprovare.",
-  "runRetriableLeakFailedQueuedMany": "La connessione dell’agente si è interrotta a metà risposta. {count} seguiti in coda non sono stati inviati. Invia di nuovo per riprovare."
+  "runRetriableLeakFailedQueuedMany": "La connessione dell’agente si è interrotta a metà risposta. {count} seguiti in coda non sono stati inviati. Invia di nuovo per riprovare.",
+  "composerModelAskFirst": "Chiedi a {agent} cosa offre — EnvoyDev non sa ancora quali modelli elenca.",
+  "composerModeAskFirst": "Chiedi a {agent} cosa offre — EnvoyDev non conosce ancora le sue modalità.",
+  "composerThinkingAskFirst": "Chiedi a {agent} cosa offre — EnvoyDev non conosce ancora i suoi livelli di ragionamento.",
+  "composerProbeAsk": "Chiedi a {agent} cosa offre",
+  "composerProbeAskAgain": "Chiedi di nuovo a {agent}",
+  "composerProbeAsking": "Sto chiedendo a {agent}…",
+  "runComposerQueueStatusSteer": "Verrà inviato quando l'agente avrà finito questa risposta · Impostazioni Guida interrompe se questo agente lo consente"
 }

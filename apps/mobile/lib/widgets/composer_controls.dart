@@ -532,6 +532,7 @@ class ComposerControls extends StatelessWidget {
     );
     if (chosen == null) return;
     if (chosen == '__custom__') {
+      if (!context.mounted) return;
       final controller = TextEditingController(text: selection.model ?? '');
       final value = await showDialog<String>(
         context: context,

@@ -43,7 +43,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import type { CoderSettings, Project } from "@envoydev/protocol";
 
+import { APP_VERSION } from "../src/app-version.js";
 import { CoderApp } from "../src/components/CoderApp.js";
+import { stubShellReads } from "./fixtures/shell-store.js";
 import { stubAgentActions } from "./fixtures/agent-actions.js";
 import { SettingsPane } from "../src/components/SettingsPane.js";
 import { WIDE_LAYOUT_QUERY } from "../src/components/SettingsNav.js";
@@ -479,6 +481,7 @@ describe("what the bar does when there is no room for it", () => {
       archiveTask: vi.fn(),
       updateProject: vi.fn(),
       openTask: vi.fn(),
+      ...stubShellReads(),
       sendToRun: vi.fn(),
       cancelRun: vi.fn(),
       answerApproval: vi.fn(),
@@ -579,6 +582,7 @@ describe("the pages the bar opens", () => {
       archiveTask: vi.fn(),
       updateProject: vi.fn(),
       openTask: vi.fn(),
+      ...stubShellReads(),
       sendToRun: vi.fn(),
       cancelRun: vi.fn(),
       answerApproval: vi.fn(),
@@ -612,8 +616,11 @@ describe("the pages the bar opens", () => {
 
   it("compares the two builds, and says nothing it cannot know", () => {
     // About's whole content is the comparison; with a daemon that answered, the row is a sentence.
-    showPane(appScope("about"));
-    expect(screen.getAllByText("0.1.0")).toHaveLength(2);
+    const version = APP_VERSION ?? "0.1.0";
+    showPane(appScope("about"), "wide", {
+      hello: { ...stateWith().hello!, version },
+    });
+    expect(screen.getAllByText(version)).toHaveLength(2);
     expect(screen.getByText(en["settings.about.match"])).toBeTruthy();
     // A window with no daemon at all has no second version, and says so rather than comparing to a guess.
     cleanup();

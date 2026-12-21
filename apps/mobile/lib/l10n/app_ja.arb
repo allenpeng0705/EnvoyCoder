@@ -586,5 +586,12 @@
   "runToolRunnerFailedQueuedMany": "ツールが一時的に利用できませんでした。キューに入った後続 {count} 件は送られていません。もう一度送信するか、エージェントを切り替えてください。",
   "runRetriableLeakFailed": "エージェントの接続が返信の途中で切れました。もう一度送信して再試行してください。",
   "runRetriableLeakFailedQueued": "エージェントの接続が返信の途中で切れました。キューに入った後続 1 件は送られていません。もう一度送信して再試行してください。",
-  "runRetriableLeakFailedQueuedMany": "エージェントの接続が返信の途中で切れました。キューに入った後続 {count} 件は送られていません。もう一度送信して再試行してください。"
+  "runRetriableLeakFailedQueuedMany": "エージェントの接続が返信の途中で切れました。キューに入った後続 {count} 件は送られていません。もう一度送信して再試行してください。",
+  "composerModelAskFirst": "{agent} に提供内容を尋ねてください — EnvoyDev はまだ挙げられているモデルを知りません。",
+  "composerModeAskFirst": "{agent} に提供内容を尋ねてください — EnvoyDev はまだそのモードを知りません。",
+  "composerThinkingAskFirst": "{agent} に提供内容を尋ねてください — EnvoyDev はまだその思考レベルを知りません。",
+  "composerProbeAsk": "{agent} に提供内容を尋ねる",
+  "composerProbeAskAgain": "{agent} にもう一度尋ねる",
+  "composerProbeAsking": "{agent} に尋ねています…",
+  "runComposerQueueStatusSteer": "エージェントがこの返答を終えたら送信します · 設定の誘導はこのエージェントが許すとき中断します"
 }

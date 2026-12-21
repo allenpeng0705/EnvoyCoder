@@ -47,7 +47,7 @@ export default defineConfig({
         replacement: `${here}../envoy-harness/packages/agent-catalog/src/index.ts`,
       },
       {
-        find: "@envoydev/window-pairing-token",
+        find: "window-pairing-token",
         replacement: `${here}../EnvoyMesh/packages/api/dist/pairing-token.js`,
       },
       {

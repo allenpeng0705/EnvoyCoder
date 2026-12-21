@@ -30,6 +30,7 @@ import { CoderApp } from "../src/components/CoderApp.js";
 import { en } from "../src/i18n/messages/en.js";
 import { I18nProvider } from "../src/i18n/context.js";
 import type { CoderState, CoderStore } from "../src/state/coderStore.js";
+import { stubShellReads } from "./fixtures/shell-store.js";
 
 afterEach(cleanup);
 
@@ -106,6 +107,7 @@ describe("the palette's Pair a phone row", () => {
     const actions = {
       mintPairing,
       listPairedDevices,
+      ...stubShellReads(),
       updateSettings: vi.fn(async () => ({ ok: true as const })),
       clearError: vi.fn(),
     } as unknown as CoderStore;
@@ -170,6 +172,7 @@ describe("the palette's Pair a phone row", () => {
     const actions = {
       mintPairing,
       listPairedDevices: vi.fn(async () => ({ ok: true as const, devices: [] })),
+      ...stubShellReads(),
       updateSettings: vi.fn(async () => ({ ok: true as const })),
       clearError: vi.fn(),
     } as unknown as CoderStore;
@@ -209,6 +212,7 @@ describe("the palette's Pair a phone row", () => {
     const actions = {
       mintPairing,
       listPairedDevices: vi.fn(async () => ({ ok: true as const, devices: [] })),
+      ...stubShellReads(),
       updateSettings: vi.fn(async () => ({ ok: true as const })),
       clearError: vi.fn(),
     } as unknown as CoderStore;

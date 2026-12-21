@@ -165,7 +165,7 @@ void main() {
     final secure = MemorySecureStorage();
     final hostStore = HostStore(secure: secure);
     final pairings = PairingStore(secure: secure);
-    final host = CoderHost(
+    const host = CoderHost(
       id: 'owner::alpha:4770',
       label: 'alpha',
       endpoint: 'alpha:4770',
@@ -193,7 +193,7 @@ void main() {
     final secure = MemorySecureStorage();
     final hostStore = HostStore(secure: secure);
     final pairings = PairingStore(secure: secure);
-    final host = CoderHost(
+    const host = CoderHost(
       id: 'owner::alpha:4770',
       label: 'alpha',
       endpoint: 'alpha:4770',

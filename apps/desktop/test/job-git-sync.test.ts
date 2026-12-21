@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import type { GitRunDeps } from "../src/daemon/git-runner.js";
+import type { spawn as nodeSpawn } from "node:child_process";
 import {
   prepareStepWorkingTree,
   shouldPullOnAccept,
@@ -34,10 +35,9 @@ describe("prepareStepWorkingTree", () => {
     await mkdir(cwd, { recursive: true });
 
     const deps: GitRunDeps = {
-      runGit: async () => {
-        throw new Error("runGit should not be called for invalid branch names");
-      },
-      statusOf: async () => ({ dirty: 0, conflicted: false, behind: 0, ahead: 0 }),
+      spawn: (() => {
+        throw new Error("git should not be spawned for invalid branch names");
+      }) as typeof nodeSpawn,
     };
 
     const result = await prepareStepWorkingTree({

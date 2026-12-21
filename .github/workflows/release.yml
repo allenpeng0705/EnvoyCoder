@@ -28,7 +28,11 @@ jobs:
 
       - uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: "22.19.0"
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.0.0
 
       # The daemon imports the family's packages by name, so the sibling checkout has to be here whether we are
       # testing or packaging (docs/envoymesh-integration.md) — staging builds the daemon in its packaged mode.
@@ -41,6 +45,27 @@ jobs:
           npm install
           npx tsc -b packages/protocol packages/identity packages/vault packages/api \
                      packages/node-core packages/harness packages/host-connect packages/reuse-host
+
+      # `npm install` resolves `@envoymesh/agent-catalog` from the sibling `file:` path. Staging clones
+      # the pin later for the packaged runtime; install itself still needs the sibling first.
+      - name: Clone and build the harness sibling (envoy-harness at the pin)
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'EOF'
+          import path from "node:path"
+          import { checkoutHarnessCommit, readHarnessCommit } from "./scripts/lib/harness-pin.mjs"
+          const pin = readHarnessCommit()
+          const dest = path.resolve("..", "envoy-harness")
+          checkoutHarnessCommit({
+            dest,
+            url: process.env.ENVOY_HARNESS_REPO_URL ?? "https://github.com/allenpeng0705/envoy-harness.git",
+            commit: pin.commit,
+          })
+          console.log(`Envoy Harness ${pin.commit} from ${pin.from}`)
+          EOF
+          pnpm --dir ../envoy-harness install
+          pnpm --dir ../envoy-harness run build
 
       - name: Install
         run: npm install

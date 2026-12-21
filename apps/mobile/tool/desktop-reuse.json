@@ -260,5 +260,10 @@
   "runToolRunnerFailedQueuedMany": "run.toolRunner.failed.queued.many",
   "runRetriableLeakFailed": "run.retriableLeak.failed",
   "runRetriableLeakFailedQueued": "run.retriableLeak.failed.queued",
-  "runRetriableLeakFailedQueuedMany": "run.retriableLeak.failed.queued.many"
+  "runRetriableLeakFailedQueuedMany": "run.retriableLeak.failed.queued.many",
+  "composerModelAskFirst": "task.composer.model.unknown",
+  "composerModeAskFirst": "task.composer.agentMode.unknown",
+  "composerThinkingAskFirst": "task.composer.thinking.unknown",
+  "composerProbeAsk": "task.composer.probe.ask",
+  "composerProbeAskAgain": "task.composer.probe.askAgain"
 }

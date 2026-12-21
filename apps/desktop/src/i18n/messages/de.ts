@@ -351,7 +351,7 @@ export const de: Catalogue = {
   "task.composer.agentMode.unset": "Nicht gesetzt",
   "task.composer.agentMode.none": "{agent} bietet keine auswählbaren Modi.",
   "task.composer.agentMode.notWired": "Einen Modus für {agent} zu wählen ist noch nicht angeschlossen, deshalb ist die Auswahl aus statt still ignoriert zu werden.",
-  "task.composer.agentMode.unknown": "EnvoyDev weiß noch nicht, welche Modi {agent} bietet, deshalb ist die Auswahl vorerst aus.",
+  "task.composer.agentMode.unknown": "Frage {agent}, was er anbietet — EnvoyDev kennt seine Modi noch nicht.",
   /* ── the model this task runs on ── */
   "task.composer.model.label": "Modell",
   "task.composer.model.title": "Welches Modell der Agent für diese Aufgabe verwendet",
@@ -363,7 +363,7 @@ export const de: Catalogue = {
   "task.composer.model.none": "{agent} nimmt kein Modell an.",
   "task.composer.model.configure": "Lege ein Modell in den Einstellungen fest. Envoy Harness hat keins.",
   "task.composer.model.notWired": "Die Modellwahl für {agent} ist noch nicht angeschlossen, deshalb ist das Feld aus, statt still ignoriert zu werden.",
-  "task.composer.model.unknown": "EnvoyDev weiß noch nicht, welche Modelle {agent} anbietet, deshalb ist das Feld vorerst aus.",
+  "task.composer.model.unknown": "Frage {agent}, was er anbietet — EnvoyDev kennt die Modelle, die er listet, noch nicht.",
   "task.composer.model.freeText": "{agent} veröffentlicht seine Modelle erst innerhalb einer laufenden Sitzung, hier gibt es also keine Liste zur Auswahl. Schreibe eines in der Form anbieter/modell und verwende den Anbieternamen, den {agent} selbst benutzt — hat der Agent dieses Modell nicht, stoppt der Lauf mit seinen eigenen Worten, statt still ein anderes zu verwenden.",
   "task.composer.model.freeTextBare": "{agent} veröffentlicht seine Modelle erst innerhalb einer laufenden Sitzung. Leer lassen, um die Vorgabe von {agent} zu nutzen, oder eine Modell-ID eingeben, die er akzeptiert — eigene Anbieter werden in den Einstellungen dieses Agenten konfiguriert, nicht hier.",
   "task.composer.model.observed": "Das sind die Modelle, die {agent} genannt hat, als EnvoyDev zuletzt eine Sitzung damit geöffnet hat — am {at}. Beim nächsten Mal kann es andere nennen.",
@@ -371,9 +371,9 @@ export const de: Catalogue = {
   "task.composer.thinking.title": "Wie viel der Agent vor der Antwort nachdenkt",
   "task.composer.thinking.agentDefault": "Die eigene Vorgabe des Agenten",
   "task.composer.thinking.none": "{agent} bietet keine Denkstufe an.",
-  "task.composer.thinking.notSeen": "EnvoyDev hat noch keine Sitzung mit {agent} geöffnet, und {agent} nennt seine Denkstufen nur innerhalb einer Sitzung — hier gibt es also nichts zu wählen, bis er einmal gelaufen ist.",
+  "task.composer.thinking.notSeen": "Frage {agent}, was er anbietet — er nennt Denkstufen nur in einer Sitzung, und EnvoyDev hat noch nicht gefragt.",
   "task.composer.thinking.notWired": "Wie viel {agent} nachdenkt, lässt sich noch nicht einstellen, deshalb ist das Feld aus, statt still ignoriert zu werden.",
-  "task.composer.thinking.unknown": "EnvoyDev wurde noch nicht gesagt, was {agent} anbietet, deshalb ist das Feld vorerst aus.",
+  "task.composer.thinking.unknown": "Frage {agent}, was er anbietet — EnvoyDev kennt seine Denkstufen noch nicht.",
   "task.composer.thinking.observed": "Das sind die Denkstufen, die {agent} angeboten hat, als EnvoyDev zuletzt eine Sitzung damit geöffnet hat — am {at}. Sie wurden für das damals laufende Modell genannt und können sich deshalb ändern.",
   // Vor dem ersten Lauf den Agenten selbst fragen, was er anbietet.
   "task.composer.probe.ask": "{agent} fragen, was er anbietet",
@@ -1109,6 +1109,7 @@ export const de: Catalogue = {
   "error.modelUnknown": "{harness} veröffentlicht kein Modell namens „{model}“, deshalb kann EnvoyDev nicht sagen, zu welchem Anbieter es gehört, und der Lauf wurde nicht gestartet. Wähle eines der Modelle, die {harness} veröffentlicht.",
   "error.modelNotProviderQualified": "{harness} braucht ein Modell in der Form anbieter/modell — der Anbietername, ein Schrägstrich, dann das Modell — und „{model}“ nennt nicht beides, deshalb wurde der Lauf nicht gestartet.",
   "error.modelRequired": "{harness} hat kein Modell konfiguriert. Wähle ein Modell aus der Liste und versuche es erneut.",
+  "error.modelNeedsObservation": "{harness} hat EnvoyDev noch nicht gesagt, welche Modelle er anbietet. Frage, was er anbietet, und wähle dann ein Modell.",
   "error.envoyLlmUnknownModel":
     "Envoy Harness veröffentlicht {provider}/{model} nicht als Standardmodell, deshalb wurden die LLM-Einstellungen nicht gespeichert.",
   "error.envoyLlmApiKeyRequired":
@@ -1116,6 +1117,7 @@ export const de: Catalogue = {
   "error.localModelNotRunning":
     "Das lokale Coding-Modell läuft nicht. Starte es in den Einstellungen und sende die Aufgabe erneut.",
   "error.thinkingUnsupported": "{harness} kann über das Protokoll, das EnvoyDev mit ihm spricht, keine Denkstufe erhalten, deshalb wurde der Lauf nicht gestartet. Lass die Denkstufe ungesetzt, damit {harness} selbst entscheidet.",
+  "error.thinkingNeedsObservation": "{harness} hat EnvoyDev noch nicht gesagt, welche Denkstufen er anbietet. Lass Denken ungesetzt, oder frage zuerst, was er anbietet.",
   ...git,
   "sidebar.project.branch": "Branch: {branch}",
   "error.projectNotFound": "Es gibt auf diesem Computer kein Projekt namens „{id}“. Vielleicht wurde es in einem anderen Fenster entfernt.",
@@ -1214,6 +1216,8 @@ export const de: Catalogue = {
   "approval.question.generic": "Dem Agenten erlauben, fortzufahren?",
   "approval.detail": "Er hat vor diesem Schritt angehalten und macht erst weiter, wenn du antwortest. Erlaubst du ihn, läuft derselbe Schritt in diesem Projekt danach ohne Nachfrage.",
   "approval.detail.remember": "Erlaubst du diesen Schritt, läuft er in diesem Projekt danach ohne Nachfrage.",
+  "approval.detail.rememberNamed": "Erlaubst du „{step}“ in diesem Projekt erneut, fragt EnvoyDev nicht nach.",
+  "task.composer.catalogueModesHint": "Füge {agent} aus dem Katalog hinzu, damit seine dokumentierten Modi erhalten bleiben. Ein handgetippter Befehl mit derselben Id erbt sie nicht.",
   "approval.allow": "Erlauben",
   "approval.deny": "Nicht erlauben",
   "approval.question.ask": "Der Agent hat eine Frage gestellt.",

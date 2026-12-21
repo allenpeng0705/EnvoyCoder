@@ -1505,37 +1505,37 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String composerModelAskFirst(String agent) {
-    return 'Ask $agent what it offers — EnvoyDev has not learned which models it lists yet.';
+    return '问一问 $agent 提供什么——EnvoyDev 还不知道它列出哪些模型。';
   }
 
   @override
   String composerModeAskFirst(String agent) {
-    return 'Ask $agent what it offers — EnvoyDev has not learned its modes yet.';
+    return '问一问 $agent 提供什么——EnvoyDev 还不知道它有哪些模式。';
   }
 
   @override
   String composerThinkingAskFirst(String agent) {
-    return 'Ask $agent what it offers — EnvoyDev has not learned its thinking levels yet.';
+    return '问一问 $agent 提供什么——EnvoyDev 还不知道它的思考档位。';
   }
 
   @override
   String composerProbeAsk(String agent) {
-    return 'Ask $agent what it offers';
+    return '问一问 $agent 提供什么';
   }
 
   @override
   String composerProbeAskAgain(String agent) {
-    return 'Ask $agent again';
+    return '再问一次 $agent';
   }
 
   @override
   String composerProbeAsking(String agent) {
-    return 'Asking $agent…';
+    return '正在问 $agent…';
   }
 
   @override
   String get runComposerQueueStatusSteer =>
-      'Will send when the agent finishes this reply · Settings Steer interrupts when this agent allows it';
+      '智能体完成本次回复后发送 · 设置中的「引导」仅在该智能体允许时中断';
 
   @override
   String get composerPlanOn => '计划';

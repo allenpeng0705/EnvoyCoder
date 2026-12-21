@@ -59,10 +59,24 @@ void main() {
 }
 
 class EnvoyDevApp extends StatefulWidget {
-  const EnvoyDevApp({super.key, this.store, this.localeController});
+  const EnvoyDevApp({
+    super.key,
+    this.store,
+    this.pairings,
+    this.connectivity,
+    this.localeController,
+  });
 
   /// Injected by tests; production builds the store themselves.
   final HostStore? store;
+
+  /// Injected by tests so a pairing clear does not wait on the platform keychain.
+  final PairingStore? pairings;
+
+  /// Injected by tests; production starts [RealConnectivityObserver] so the dial ladder can tell
+  /// Wi‑Fi from cellular. A widget test that leaves this null never finishes loading, because the
+  /// platform plugin's first reading does not complete under `flutter_test`.
+  final ConnectivityObserver? connectivity;
 
   /// The phone's language preference. Injected by tests so a locale can be pinned without touching
   /// `SharedPreferences`; production builds one and loads what was stored.
@@ -110,7 +124,12 @@ class _EnvoyDevAppState extends State<EnvoyDevApp> {
         theme: const CoderTheme(CoderColors.light).toThemeData(),
         darkTheme: const CoderTheme(CoderColors.dark).toThemeData(),
         themeMode: ThemeMode.system,
-        home: AppEntry(store: widget.store, localeController: _locales),
+        home: AppEntry(
+          store: widget.store,
+          pairings: widget.pairings,
+          connectivity: widget.connectivity,
+          localeController: _locales,
+        ),
       ),
     );
   }
@@ -125,11 +144,13 @@ class AppEntry extends StatefulWidget {
     super.key,
     this.store,
     this.pairings,
+    this.connectivity,
     required this.localeController,
   });
 
   final HostStore? store;
   final PairingStore? pairings;
+  final ConnectivityObserver? connectivity;
   final LocaleController localeController;
 
   @override
@@ -201,6 +222,7 @@ class _AppEntryState extends State<AppEntry> {
     return AppShell(
       store: _store,
       pairings: widget.pairings,
+      connectivity: widget.connectivity,
       localeController: widget.localeController,
     );
   }
@@ -213,7 +235,13 @@ class _AppEntryState extends State<AppEntry> {
 /// Connections view would be a set of spinners. What changed is who reads them — now it is the shell
 /// handing one of them to the project list.
 class AppShell extends StatefulWidget {
-  const AppShell({super.key, this.store, this.pairings, required this.localeController});
+  const AppShell({
+    super.key,
+    this.store,
+    this.pairings,
+    this.connectivity,
+    required this.localeController,
+  });
 
   final HostStore? store;
 
@@ -221,6 +249,9 @@ class AppShell extends StatefulWidget {
   /// one. The shell owns it because [ConnectionsController] needs it for every client it starts, and
   /// Settings needs to read the same records those clients write.
   final PairingStore? pairings;
+
+  /// Null in production, which then starts [RealConnectivityObserver].
+  final ConnectivityObserver? connectivity;
 
   /// Handed to [SettingsScreen], which is the only surface that changes the language.
   final LocaleController localeController;
@@ -233,7 +264,7 @@ class _AppShellState extends State<AppShell> {
   late final ConnectionsController _connections = ConnectionsController(
     widget.store ?? HostStore(),
     pairings: widget.pairings,
-    connectivity: RealConnectivityObserver(),
+    connectivity: widget.connectivity ?? RealConnectivityObserver(),
   );
 
   /// What the last build put on screen — the loading flag, the active host, and its name — so

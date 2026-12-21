@@ -351,7 +351,7 @@ export const ko: Catalogue = {
   "task.composer.agentMode.unset": "설정 안 됨",
   "task.composer.agentMode.none": "{agent}은(는) 선택할 수 있는 모드를 제공하지 않습니다.",
   "task.composer.agentMode.notWired": "{agent}의 모드를 고르는 기능은 아직 연결되지 않았으므로, 조용히 무시하는 대신 선택기를 꺼 두었습니다.",
-  "task.composer.agentMode.unknown": "EnvoyDev는 {agent}이(가) 어떤 모드를 제공하는지 아직 알지 못하므로 선택기를 잠시 꺼 두었습니다.",
+  "task.composer.agentMode.unknown": "{agent}에게 무엇을 제공하는지 물어보세요 — EnvoyDev는 아직 그 모드를 모릅니다.",
   /* ── the model this task runs on ── */
   "task.composer.model.label": "모델",
   "task.composer.model.title": "이 작업에서 에이전트가 사용하는 모델",
@@ -363,7 +363,7 @@ export const ko: Catalogue = {
   "task.composer.model.none": "{agent}는 모델을 받지 않습니다.",
   "task.composer.model.configure": "설정에서 모델을 지정하세요. Envoy Harness에는 모델이 없습니다.",
   "task.composer.model.notWired": "{agent}의 모델 선택은 아직 연결되지 않아, 조용히 무시되는 대신 이 입력란이 꺼져 있습니다.",
-  "task.composer.model.unknown": "EnvoyDev는 {agent}가 어떤 모델을 제공하는지 아직 전달받지 못해 이 입력란이 잠시 꺼져 있습니다.",
+  "task.composer.model.unknown": "{agent}에게 무엇을 제공하는지 물어보세요 — EnvoyDev는 아직 나열된 모델을 모릅니다.",
   "task.composer.model.freeText": "{agent}는 실행 중인 세션 안에서만 모델을 공개하므로 여기에는 고를 목록이 없습니다. 제공자/모델 형식으로, {agent}가 스스로 쓰는 제공자 이름을 넣어 입력하세요. 그 모델이 없으면 다른 모델을 조용히 쓰는 대신 그 에이전트의 말 그대로 실행이 멈춥니다.",
   "task.composer.model.freeTextBare": "{agent}는 실행 중인 세션 안에서만 모델을 공개합니다. 비워 두면 {agent}의 기본 모델을 쓰고, 아니면 그 에이전트가 받는 모델 id를 입력하세요 — 사용자 지정 제공자는 여기가 아니라 그 에이전트 자체 설정에 있습니다.",
   "task.composer.model.observed": "EnvoyDev가 마지막으로 {agent}와 세션을 열었을 때({at}) 나열된 모델입니다. 다음번에는 다른 모델을 공개할 수 있습니다.",
@@ -371,9 +371,9 @@ export const ko: Catalogue = {
   "task.composer.thinking.title": "에이전트가 답하기 전에 얼마나 생각할지",
   "task.composer.thinking.agentDefault": "에이전트 자체 기본값",
   "task.composer.thinking.none": "{agent}는 사고 단계를 제공하지 않습니다.",
-  "task.composer.thinking.notSeen": "EnvoyDev는 아직 {agent}와 세션을 연 적이 없고, {agent}는 세션 안에서만 사고 단계를 나열합니다. 그래서 한 번 실행되기 전에는 여기서 고를 것이 없습니다.",
+  "task.composer.thinking.notSeen": "{agent}에게 무엇을 제공하는지 물어보세요 — 사고 단계는 세션 안에서만 나열되며, EnvoyDev는 아직 묻지 않았습니다.",
   "task.composer.thinking.notWired": "{agent}가 얼마나 생각할지 고르는 기능은 아직 연결되지 않아서, 조용히 무시되는 대신 이 항목이 꺼져 있습니다.",
-  "task.composer.thinking.unknown": "EnvoyDev는 아직 {agent}가 무엇을 제공하는지 전달받지 못해 이 항목이 잠시 꺼져 있습니다.",
+  "task.composer.thinking.unknown": "{agent}에게 무엇을 제공하는지 물어보세요 — EnvoyDev는 아직 그 사고 단계를 모릅니다.",
   "task.composer.thinking.observed": "EnvoyDev가 마지막으로 {agent}와 세션을 열었을 때({at}) 제시된 사고 단계입니다. 그때 실행 중이던 모델에 대해 나열된 것이므로 달라질 수 있습니다.",
   // 첫 실행 전에 에이전트에게 무엇을 제공하는지 직접 묻습니다.
   "task.composer.probe.ask": "{agent}에게 무엇을 제공하는지 묻기",
@@ -1090,6 +1090,7 @@ export const ko: Catalogue = {
   "error.modelUnknown": "{harness}가 “{model}”라는 모델을 공개하지 않아 EnvoyDev가 어느 제공자의 것인지 알 수 없으므로 이 실행을 시작하지 않았습니다. {harness}가 공개한 모델 중에서 고르세요.",
   "error.modelNotProviderQualified": "{harness}는 제공자/모델 형식(제공자 이름, 슬래시, 모델)이 필요하지만 “{model}”에는 둘 다 없어서 이 실행을 시작하지 않았습니다.",
   "error.modelRequired": "{harness}에 모델이 구성되어 있지 않습니다. 목록에서 모델을 고른 뒤 다시 시도하세요.",
+  "error.modelNeedsObservation": "{harness}가 아직 EnvoyDev에 어떤 모델을 제공하는지 알려 주지 않았습니다. 무엇을 제공하는지 물은 다음 모델을 고르세요.",
   "error.envoyLlmUnknownModel":
     "Envoy Harness는 {provider}/{model}을(를) 기본 모델로 게시하지 않으므로 LLM 설정이 저장되지 않았습니다.",
   "error.envoyLlmApiKeyRequired":
@@ -1097,6 +1098,7 @@ export const ko: Catalogue = {
   "error.localModelNotRunning":
     "로컬 코딩 모델이 실행 중이 아닙니다. 설정에서 시작한 다음 작업을 다시 보내세요.",
   "error.thinkingUnsupported": "{harness}는 EnvoyDev가 이 에이전트와 주고받는 프로토콜로는 사고 단계를 받을 수 없어서 이 실행을 시작하지 않았습니다. 사고 단계를 설정하지 않으면 {harness}가 스스로 판단해 실행됩니다.",
+  "error.thinkingNeedsObservation": "{harness}가 아직 EnvoyDev에 어떤 사고 단계를 제공하는지 알려 주지 않았습니다. 사고 단계를 비워 두거나, 먼저 무엇을 제공하는지 물으세요.",
   ...git,
   "sidebar.project.branch": "브랜치: {branch}",
   "error.projectNotFound": "이 컴퓨터에 “{id}”라는 프로젝트가 없습니다. 다른 창에서 제거되었을 수 있습니다.",
@@ -1193,6 +1195,8 @@ export const ko: Catalogue = {
   "approval.question.generic": "에이전트가 계속하도록 허용할까요?",
   "approval.detail": "이 단계 전에 멈춰 있고 당신이 답하기 전에는 계속하지 않습니다. 허용하면 같은 작업은 이 프로젝트에서 다시 묻지 않습니다.",
   "approval.detail.remember": "허용하면 같은 단계는 이 프로젝트에서 다시 묻지 않습니다.",
+  "approval.detail.rememberNamed": "이 프로젝트에서 “{step}”을(를) 다시 허용하면 묻지 않습니다.",
+  "task.composer.catalogueModesHint": "문서화된 모드를 유지하려면 카탈로그에서 {agent}를 추가하세요. 같은 id로 직접 입력한 명령은 그 모드를 물려받지 않습니다.",
   "approval.allow": "허용",
   "approval.deny": "허용 안 함",
   "approval.question.ask": "에이전트가 질문을 했습니다.",

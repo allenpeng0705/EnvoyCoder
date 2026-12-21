@@ -12,6 +12,7 @@ import { describe, expect, it } from "vitest";
 
 import { createCollabHandlers } from "../src/daemon/collab-handlers.js";
 import { assessTeamJobReadiness } from "../src/daemon/job-start-readiness.js";
+import { CoderStore } from "../src/daemon/store.js";
 import { createJob } from "../src/daemon/jobs.js";
 import { requireOriginClient, requireOwnerWindow } from "../src/daemon/pairing.js";
 import { createTeam, setMemberRolesOffered } from "../src/daemon/teams.js";
@@ -175,8 +176,11 @@ describe("assessTeamJobReadiness", () => {
   it("lets a paired phone call assessTeamJobReadiness and createJob, not createTeam", async () => {
     const paths = await tempPaths();
     await prepareGit(paths.workDir);
+    const store = await CoderStore.open({ paths });
     const handlers = createCollabHandlers({
       paths,
+      store,
+      port: 4770,
     });
     const created = (await handlers["coder.createTeam"]!(
       { label: "Desk" },

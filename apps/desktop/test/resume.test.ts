@@ -11,6 +11,7 @@ function session(resumable: boolean, seq = 1): RunEvent {
     seq,
     at: "2026-01-01T00:00:00.000Z",
     runId: "r1",
+    taskId: "t1",
     sessionId: "s1",
     resumable,
     resumed: false,

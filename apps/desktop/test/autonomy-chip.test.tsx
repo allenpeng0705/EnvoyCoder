@@ -13,7 +13,7 @@ function show(
   over: Partial<React.ComponentProps<typeof ComposerControls>> = {},
 ): ReturnType<typeof render> {
   return render(
-    <I18nProvider locale="en">
+    <I18nProvider preference="en">
       <ComposerControls
         modes={[
           { id: "default", label: "Default" },

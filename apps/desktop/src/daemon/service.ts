@@ -74,6 +74,7 @@ import { resolveTaskDefaults } from "@envoydev/task-model";
 
 import { keyed, ref } from "./messages.js";
 import { strataController } from "./local-strata/holder.js";
+import type { StrataController } from "./local-strata/service.js";
 import { createHealthHandlers } from "./health.js";
 import {
   OfferBook,
@@ -270,6 +271,17 @@ export interface CoderServiceDeps {
   onJobsChanged?: (jobId: string) => void;
   /** Work Engine — optional until the product enables work items. */
   work?: WorkEngine;
+  /**
+   * Local Strata, injected so a table test can measure the session rule without downloading an engine.
+   *
+   * `coder.installStrata` takes empty params, and the mesh-surface audit calls every method with `{}`.
+   * The process-wide controller then starts a real fetch, which is the same class of accident the
+   * supervisor stubs already prevent. Absent means the controller for this state directory.
+   */
+  strata?: Pick<
+    StrataController,
+    "status" | "install" | "download" | "cancel" | "start" | "stop" | "uninstall" | "setDownloadRegion"
+  >;
 }
 
 /**
@@ -304,6 +316,7 @@ export type CoderHandler = (params: unknown, context: CoderCallContext) => Promi
  */
 export function createCoderHandlers(deps: CoderServiceDeps): Partial<Record<RpcMethod, CoderHandler>> {
   const isDirectory = deps.isDirectory ?? defaultIsDirectory;
+  const strata = deps.strata ?? strataController(deps.paths, deps.store);
   /** Pending peer offers for this daemon process (M5b). */
   const offers = new OfferBook();
   /**
@@ -1361,37 +1374,37 @@ export function createCoderHandlers(deps: CoderServiceDeps): Partial<Record<RpcM
 
     "coder.getLocalEngine": async (params) => {
       parseRpcParams("coder.getLocalEngine", params);
-      return strataController(deps.paths, deps.store).status();
+      return strata.status();
     },
     "coder.installStrata": async (params) => {
       parseRpcParams("coder.installStrata", params);
-      return strataController(deps.paths, deps.store).install();
+      return strata.install();
     },
     "coder.downloadStrata": async (params) => {
       const input = parseRpcParams("coder.downloadStrata", params) as { familyId: string };
-      return strataController(deps.paths, deps.store).download(input.familyId);
+      return strata.download(input.familyId);
     },
     "coder.cancelStrata": async (params) => {
       parseRpcParams("coder.cancelStrata", params);
-      return strataController(deps.paths, deps.store).cancel();
+      return strata.cancel();
     },
     "coder.startStrata": async (params) => {
       const input = parseRpcParams("coder.startStrata", params) as { familyId?: string };
-      return strataController(deps.paths, deps.store).start(input.familyId);
+      return strata.start(input.familyId);
     },
     "coder.stopStrata": async (params) => {
       parseRpcParams("coder.stopStrata", params);
-      return strataController(deps.paths, deps.store).stop();
+      return strata.stop();
     },
     "coder.uninstallStrata": async (params) => {
       const input = parseRpcParams("coder.uninstallStrata", params) as { deletePacks: boolean };
-      return strataController(deps.paths, deps.store).uninstall(input.deletePacks);
+      return strata.uninstall(input.deletePacks);
     },
     "coder.setStrataDownloadRegion": async (params) => {
       const input = parseRpcParams("coder.setStrataDownloadRegion", params) as {
         region: "auto" | "cn" | "global";
       };
-      return strataController(deps.paths, deps.store).setDownloadRegion(input.region);
+      return strata.setDownloadRegion(input.region);
     },
 
     "coder.getEnvoyDecision": async (params) => {

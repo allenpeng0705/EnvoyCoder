@@ -586,5 +586,12 @@
   "runToolRunnerFailedQueuedMany": "Ein Tool hatte einen vorübergehenden Ausfall. {count} wartende Folgen wurden nicht gesendet. Nochmal senden — oder Agent wechseln.",
   "runRetriableLeakFailed": "Die Verbindung des Agenten ist mitten in der Antwort abgebrochen. Nochmal senden, um es erneut zu versuchen.",
   "runRetriableLeakFailedQueued": "Die Verbindung des Agenten ist mitten in der Antwort abgebrochen. 1 wartende Folge wurde nicht gesendet. Nochmal senden, um es erneut zu versuchen.",
-  "runRetriableLeakFailedQueuedMany": "Die Verbindung des Agenten ist mitten in der Antwort abgebrochen. {count} wartende Folgen wurden nicht gesendet. Nochmal senden, um es erneut zu versuchen."
+  "runRetriableLeakFailedQueuedMany": "Die Verbindung des Agenten ist mitten in der Antwort abgebrochen. {count} wartende Folgen wurden nicht gesendet. Nochmal senden, um es erneut zu versuchen.",
+  "composerModelAskFirst": "Frage {agent}, was er anbietet — EnvoyDev kennt die Modelle, die er listet, noch nicht.",
+  "composerModeAskFirst": "Frage {agent}, was er anbietet — EnvoyDev kennt seine Modi noch nicht.",
+  "composerThinkingAskFirst": "Frage {agent}, was er anbietet — EnvoyDev kennt seine Denkstufen noch nicht.",
+  "composerProbeAsk": "{agent} fragen, was er anbietet",
+  "composerProbeAskAgain": "{agent} erneut fragen",
+  "composerProbeAsking": "{agent} wird gefragt…",
+  "runComposerQueueStatusSteer": "Wird gesendet, wenn der Agent diese Antwort beendet · Einstellungen „Steuern“ unterbricht, wenn dieser Agent es zulässt"
 }

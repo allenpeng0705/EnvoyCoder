@@ -35,7 +35,7 @@ import { harnessAcpFacts, harnessDefinition, probeHarness, sessionSetModeId } fr
 import { coderPaths } from "@envoydev/host-bridge";
 
 import { AcpClient, type AcpUpdate } from "../src/daemon/acp/client.js";
-import { launchForHarness } from "../src/daemon/launch.js";
+import { launchForAgent, launchForHarness } from "../src/daemon/launch.js";
 import { SessionProbe } from "../src/daemon/session-probe.js";
 import { CoderStore } from "../src/daemon/store.js";
 
@@ -316,7 +316,7 @@ describe("what a probe learns about the real cursor-agent's authentication", () 
         paths,
         store,
         // The production resolution, so this is the same launch a run and the sign-in flow make.
-        resolveLaunch: (input) => launchForHarness({ harness: input.harness, cwd, paths }),
+        resolveLaunch: (input) => launchForAgent({ id: input.harness, cwd, paths }),
         // Both generous: `cursor-agent acp`'s own startup is seconds of work, and the step it may want takes
         // longer still.
         handshakeTimeoutMs: 60_000,

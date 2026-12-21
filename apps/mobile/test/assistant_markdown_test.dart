@@ -13,13 +13,14 @@ import 'package:flutter_test/flutter_test.dart';
 void main() {
   testWidgets('wide tables scroll sideways with a visible scrollbar thumb', (tester) async {
     await tester.pumpWidget(
-      MaterialApp(
+      const MaterialApp(
         home: Scaffold(
           body: SizedBox(
             width: 280,
             child: AssistantMarkdown(
               colors: CoderColors.dark,
-              text: '| Option | Tradeoff |\n'
+              text:
+                  '| Option | Tradeoff |\n'
                   '| --- | --- |\n'
                   '| Keep current path | Very long cell that must stay on one line |\n'
                   '| Alternate | Another long cell that must not wrap mid-token |\n',

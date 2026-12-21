@@ -5,7 +5,6 @@ import 'package:envoydev_mobile/models/harness.dart';
 import 'package:envoydev_mobile/models/host.dart';
 import 'package:envoydev_mobile/screens/settings_screen.dart';
 import 'package:envoydev_mobile/services/host_client.dart';
-import 'package:envoydev_mobile/services/pairing_store.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
@@ -97,7 +96,7 @@ CoderHost get _host => const CoderHost(
       token: 'tok',
     );
 
-Future<_StubClient> pumpSettings(
+Future<_StubClient> _pumpSettings(
   WidgetTester tester, {
   required String defaultHarness,
   required List<HarnessInfo> harnesses,
@@ -115,7 +114,7 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   testWidgets('enables the switch for Envoy Harness (policy wire)', (tester) async {
-    final client = await pumpSettings(
+    final client = await _pumpSettings(
       tester,
       defaultHarness: 'envoy-harness',
       harnesses: [
@@ -129,7 +128,7 @@ void main() {
   });
 
   testWidgets('enables the switch for Claude (unattended mode)', (tester) async {
-    final client = await pumpSettings(
+    final client = await _pumpSettings(
       tester,
       defaultHarness: 'claudecode',
       harnesses: [
@@ -150,7 +149,7 @@ void main() {
   });
 
   testWidgets('disables the switch for Copilot even with an unattended mode listed', (tester) async {
-    final client = await pumpSettings(
+    final client = await _pumpSettings(
       tester,
       defaultHarness: 'copilot',
       harnesses: [
@@ -168,7 +167,7 @@ void main() {
   });
 
   testWidgets('enables the switch for Gemini catalogue YOLO', (tester) async {
-    final client = await pumpSettings(
+    final client = await _pumpSettings(
       tester,
       defaultHarness: 'gemini',
       harnesses: [

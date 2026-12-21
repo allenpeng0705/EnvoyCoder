@@ -10,10 +10,25 @@
 
 import 'package:envoydev_mobile/main.dart';
 import 'package:envoydev_mobile/screens/no_hosts_screen.dart';
+import 'package:envoydev_mobile/services/host_store.dart';
 import 'package:envoydev_mobile/services/onboarding_preferences.dart';
+import 'package:envoydev_mobile/services/pairing_store.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:shared_preferences/shared_preferences.dart';
+
+import 'support/memory_secure_storage.dart';
+import 'support/silent_connectivity.dart';
+
+Future<EnvoyDevApp> _app() async {
+  final prefs = await SharedPreferences.getInstance();
+  final secure = MemorySecureStorage();
+  return EnvoyDevApp(
+    store: HostStore(prefs: prefs, secure: secure),
+    pairings: PairingStore(secure: secure),
+    connectivity: SilentConnectivity(),
+  );
+}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -28,7 +43,7 @@ void main() {
 
   testWidgets('with no host paired, the app opens on an empty state that leads to Add host',
       (tester) async {
-    await tester.pumpWidget(const EnvoyDevApp());
+    await tester.pumpWidget(await _app());
     await tester.pumpAndSettle();
 
     expect(find.byType(NoHostsScreen), findsOneWidget);
@@ -40,7 +55,7 @@ void main() {
   });
 
   testWidgets('the empty state does not offer the removed New-task button', (tester) async {
-    await tester.pumpWidget(const EnvoyDevApp());
+    await tester.pumpWidget(await _app());
     await tester.pumpAndSettle();
 
     expect(find.byType(FloatingActionButton), findsNothing);
@@ -49,7 +64,7 @@ void main() {
 
   testWidgets('first launch shows welcome slides before the empty shell', (tester) async {
     SharedPreferences.setMockInitialValues({});
-    await tester.pumpWidget(const EnvoyDevApp());
+    await tester.pumpWidget(await _app());
     await tester.pumpAndSettle();
 
     expect(find.text('Welcome to EnvoyDev'), findsOneWidget);

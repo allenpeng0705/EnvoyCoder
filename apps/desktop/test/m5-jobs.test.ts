@@ -54,7 +54,11 @@ import {
 } from "../src/daemon/team-invite.js";
 import { saveMembership } from "../src/daemon/memberships.js";
 import { createCollabHandlers } from "../src/daemon/collab-handlers.js";
+import type { MemberPeerCall } from "../src/daemon/member-peer-call.js";
 import { coderPaths } from "@envoydev/host-bridge";
+
+/** Collab handlers now take the daemon call context as the second argument. */
+const collabCtx = { session: undefined };
 
 async function tempPaths() {
   const dir = await mkdtemp(join(tmpdir(), "envoydev-m5-"));
@@ -1264,7 +1268,7 @@ describe("cross-daemon join (injected peer RPC)", () => {
       paths: peerPaths,
       store: fakeStore as never,
       port: 4771,
-      callPeer: async (call) => {
+      callPeer: (async (call) => {
         if (call.method === "coder.joinTeam") {
           joinCalled = true;
           expect(call.url).toBe("ws://127.0.0.1:4770/ws");
@@ -1279,14 +1283,14 @@ describe("cross-daemon join (injected peer RPC)", () => {
           return { ok: true, result: joined };
         }
         return { ok: false, message: `unexpected ${call.method}` };
-      },
+      }) as MemberPeerCall,
     });
 
     const result = (await peerHandlers["coder.joinTeam"]!({
       token: created.invite,
       label: "laptop",
       rolesOffered: ["developer"],
-    })) as { teamId: string; memberId: string };
+    }, collabCtx)) as { teamId: string; memberId: string };
     expect(joinCalled).toBe(true);
     expect(result.teamId).toBe(created.team.id);
 
@@ -1364,16 +1368,16 @@ describe("cross-daemon join (injected peer RPC)", () => {
       paths: peerPaths,
       store: fakeStore as never,
       port: 4771,
-      callPeer: async (call) => {
+      callPeer: (async (call) => {
         const handler = originHandlers[call.method];
         if (!handler) return { ok: false, message: `no ${call.method}` };
         try {
-          const result = await handler(call.params);
+          const result = await handler(call.params, collabCtx);
           return { ok: true, result };
         } catch (error) {
           return { ok: false, message: String(error) };
         }
-      },
+      }) as MemberPeerCall,
     });
 
     // Simulate origin delivering offer
@@ -1438,11 +1442,11 @@ describe("cross-daemon join (injected peer RPC)", () => {
       offer: stepOffer,
       originWs: "ws://127.0.0.1:4770/ws",
       teamToken: created.token,
-    })) as { received: true; status: string };
+    }, collabCtx)) as { received: true; status: string };
     expect(inbound.received).toBe(true);
     expect(inbound.status).toBe("pending");
 
-    const listed = (await peerHandlers["coder.listInboundJobOffers"]!({})) as {
+    const listed = (await peerHandlers["coder.listInboundJobOffers"]!({}, collabCtx)) as {
       offers: unknown[];
     };
     expect(listed.offers).toHaveLength(1);
@@ -1452,7 +1456,7 @@ describe("cross-daemon join (injected peer RPC)", () => {
       peerHandlers["coder.acceptInboundJobStepOffer"]!({
         offerId,
         resolvedCwd: work,
-      }),
+      }, collabCtx),
     ).rejects.toThrow(/Could not start a run|pathMissing|peer/i);
 
     const accepted = (await originHandlers["coder.acceptJobStepOffer"]!({
@@ -1463,7 +1467,7 @@ describe("cross-daemon join (injected peer RPC)", () => {
       memberToken: joined.memberToken,
       cancelNonce,
       runId: "peer-unit-run",
-    })) as { status: string; runId?: string };
+    }, collabCtx)) as { status: string; runId?: string };
     expect(accepted.status).toBe("accepted");
     expect(accepted.runId).toBe("peer-unit-run");
 

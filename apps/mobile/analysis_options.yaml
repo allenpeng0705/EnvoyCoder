@@ -14,6 +14,12 @@ analyzer:
     - build/**
     - android/**
     - ios/**
+  errors:
+    # Flutter 3.50 deprecates `package:flutter/material.dart` in favour of `package:material_ui`.
+    # `flutter_markdown` still builds widgets from the in-SDK library, and those widgets look up
+    # Theme / Material / Scaffold ancestors by type. Migrating this app first would split those
+    # ancestors from the markdown renderer. Keep the SDK imports until the pub graph moves.
+    deprecated_member_use: ignore
 
 linter:
   # The lint rules applied to this project can be customized in the

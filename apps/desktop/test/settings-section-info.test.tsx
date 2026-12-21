@@ -178,7 +178,7 @@ describe("Settings section Info", () => {
   it("localizes the Info body", () => {
     show(appScope("llm"), "zh");
     const block = screen.getByTestId("settings-info-llm");
-    expect(within(block).getByText(zh["settings.section.llm.info.what"])).toBeTruthy();
-    expect(within(block).getByText(zh["settings.info.howHeading"])).toBeTruthy();
+    expect(within(block).getByText(zh["settings.section.llm.info.what"] ?? "")).toBeTruthy();
+    expect(within(block).getByText(zh["settings.info.howHeading"] ?? "")).toBeTruthy();
   });
 });

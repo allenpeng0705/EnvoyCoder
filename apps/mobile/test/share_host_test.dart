@@ -4,7 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 void main() {
   test('link method shares a rebuildable pairing URI', () {
-    final host = CoderHost(
+    const host = CoderHost(
       id: 'owner::10.0.0.5:4770',
       label: 'Studio',
       endpoint: '10.0.0.5:4770',
@@ -21,7 +21,7 @@ void main() {
   });
 
   test('direct method shares only host:port + token', () {
-    final host = CoderHost(
+    const host = CoderHost(
       id: 'tcp::10.0.0.5:4770',
       label: 'Studio',
       endpoint: '10.0.0.5:4770',
@@ -34,7 +34,7 @@ void main() {
   });
 
   test('ssh method shares hop fields, never invents a pairing link', () {
-    final host = CoderHost(
+    const host = CoderHost(
       id: 'ssh::bastion::127.0.0.1:4770',
       label: 'Home',
       endpoint: '127.0.0.1:4770',
@@ -42,7 +42,7 @@ void main() {
       app: 'EnvoyDev',
       token: 'sshtoken1',
       joinMethod: HostJoinMethod.ssh,
-      ssh: const SshHop(host: 'bastion', port: 22, user: 'me', password: 'pw'),
+      ssh: SshHop(host: 'bastion', port: 22, user: 'me', password: 'pw'),
     );
     final text = sharePayloadFor(host);
     expect(text, contains('sshHost: bastion'));
@@ -55,7 +55,7 @@ void main() {
   });
 
   test('legacy rows without joinMethod infer from id / ssh', () {
-    final direct = CoderHost(
+    const direct = CoderHost(
       id: 'tcp::1.2.3.4:4770',
       label: 'x',
       endpoint: '1.2.3.4:4770',

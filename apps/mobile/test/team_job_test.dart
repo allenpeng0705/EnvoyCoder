@@ -85,7 +85,7 @@ void main() {
     expect(step.waitingForPeer, isTrue);
     expect(teamJobStepStatusText(l10n, step), l10n.teamJobStepWaitingPeer);
     final board = [
-      TeamMemberInfo(id: 'm-peer', label: 'Laptop B', connectionStatus: 'offline'),
+      const TeamMemberInfo(id: 'm-peer', label: 'Laptop B', connectionStatus: 'offline'),
     ];
     expect(
       teamJobStepWaitingDetail(l10n, step, board: board),

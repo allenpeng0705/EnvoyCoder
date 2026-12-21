@@ -154,6 +154,8 @@ function describeEvent(event: RunEvent): string {
       return `status         ${event.status}${event.note ? ` — ${event.note}` : ""}`;
     case "run.ended":
       return `ended          ${event.status}`;
+    case "run.plan":
+      return `plan           ${event.entries.length} step(s)`;
   }
 }
 

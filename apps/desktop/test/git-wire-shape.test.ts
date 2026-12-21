@@ -140,6 +140,7 @@ describe("the wire shape of every git answer", () => {
     await call("coder.gitStashDrop", { projectId: id, index: 0 });
     await call("coder.gitFetch", { projectId: id });
     await call("coder.gitPull", { projectId: id });
+    await call("coder.gitPush", { projectId: id });
 
     const failures: string[] = [];
     for (const { method, answer } of shapes) {
