@@ -33,8 +33,7 @@
 
 import type { JSX } from "react";
 
-import { isDarkTheme } from "../design/applyTheme.js";
-import { GearIcon, MoonIcon, QrIcon, SunIcon } from "./icons.js";
+import { GearIcon, QrIcon } from "./icons.js";
 import { RowMenu } from "./RowMenu.js";
 
 import { Fragment, useEffect, useMemo, useRef, useState } from "react";
@@ -66,6 +65,7 @@ import type { GitSnapshot } from "../state/coderStore.js";
 import { jobAttentionCount } from "./JobPane.js";
 
 import { ProjectList } from "./sidebar-project-list.js";
+import { railActiveTaskId, SidebarNav, SidebarThemeToggle } from "./sidebar-nav.js";
 import { WorkAttention } from "./WorkAttention.js";
 import type { AgentActions } from "../state/agent-actions.js";
 
@@ -244,6 +244,10 @@ export interface CoderSidebarProps {
   agents?: AgentActions;
   workRevision?: number;
   onOpenTaskFromWork?: (taskId: string) => void;
+  /** History is open in the work column. */
+  historyOpen?: boolean;
+  /** Open the History view. Absent in tests that only render the tree. */
+  onOpenHistory?: () => void;
 }
 
 export function CoderSidebar(props: CoderSidebarProps): JSX.Element {
@@ -314,26 +318,15 @@ export function CoderSidebar(props: CoderSidebarProps): JSX.Element {
         >
           <GearIcon />
         </button>
-        {(() => {
-          // Prefer the stored preference so the icon flips with settings state; `"system"` falls back
-          // to the resolved paint (`data-theme` / OS).
-          const dark =
-            props.theme === "light" ? false : props.theme === "dark" ? true : isDarkTheme();
-          const label = dark ? t("sidebar.theme.toLight") : t("sidebar.theme.toDark");
-          return (
-            <button
-              type="button"
-              className="button button--ghost button--icon"
-              onClick={() => props.onSetTheme(dark ? "light" : "dark")}
-              title={label}
-              aria-label={label}
-              data-testid="sidebar-theme-toggle"
-            >
-              {dark ? <SunIcon /> : <MoonIcon />}
-            </button>
-          );
-        })()}
+        <SidebarThemeToggle
+          {...(props.theme !== undefined ? { theme: props.theme } : {})}
+          onSetTheme={props.onSetTheme}
+        />
       </div>
+
+      {props.onOpenHistory !== undefined ? (
+        <SidebarNav active={props.historyOpen === true} onOpenHistory={props.onOpenHistory} />
+      ) : null}
 
       <div className="sidebar__search">
         <input
@@ -422,7 +415,7 @@ export function CoderSidebar(props: CoderSidebarProps): JSX.Element {
         tasksUnknown={props.tasksUnknown}
         collapsed={collapsed}
         setCollapsed={setCollapsed}
-        activeTaskId={props.activeHomeId === undefined || props.activeHomeId === "local" ? props.activeTaskId : undefined}
+        activeTaskId={railActiveTaskId(props)}
         activeJobId={props.activeJobId}
         listTestId="task-list"
         collapseKeyPrefix="local:"

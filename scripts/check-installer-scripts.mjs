@@ -26,6 +26,7 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const SHELL_SCRIPTS = [
   "scripts/build-desktop.sh",
   "scripts/build-linux.sh",
+  "scripts/smoke-linux-install.sh",
   "scripts/sign-macos-app-bundle.sh",
   "scripts/sign-macos-staged-resources.sh",
 ];

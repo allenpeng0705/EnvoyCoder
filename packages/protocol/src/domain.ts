@@ -2190,6 +2190,15 @@ export interface CoderSettings {
    */
   theme?: "light" | "dark" | "system";
   /**
+   * How large messages and answers appear in a conversation, in CSS pixels.
+   *
+   * Optional so an older settings file still parses; absent means `DEFAULT_CONTENT_FONT_SIZE` (15).
+   * Clamped to 10–21 on apply (`clampContentFontSize`) and refused outside that range on the wire
+   * (`ContentFontSizeSchema`). Written onto `--font-size-content` — the transcript's existing token —
+   * rather than scaling the whole type ramp (`uiBaseFontSize` stays deferred).
+   */
+  contentFontSize?: number;
+  /**
    * What Send does while a turn is already live.
    *
    * - `queue` (default / absent): finish the current reply, then read the new message.
@@ -2216,6 +2225,20 @@ export interface CoderSettings {
   agentProfiles?: readonly AgentProfile[];
 }
 
+/**
+ * Chat text size bounds. Paseo clamps the same 10–21 range; 15 is this product's desktop default
+ * (`docs/design-tokens.md` / `--font-size-content`).
+ */
+export const CONTENT_FONT_SIZE_MIN = 10;
+export const CONTENT_FONT_SIZE_MAX = 21;
+export const DEFAULT_CONTENT_FONT_SIZE = 15;
+export function clampContentFontSize(value: number): number {
+  if (!Number.isFinite(value)) return DEFAULT_CONTENT_FONT_SIZE;
+  const rounded = Math.round(value);
+  return Math.min(CONTENT_FONT_SIZE_MAX, Math.max(CONTENT_FONT_SIZE_MIN, rounded));
+}
+export const ContentFontSizeSchema = z.number().int().min(CONTENT_FONT_SIZE_MIN).max(CONTENT_FONT_SIZE_MAX);
+
 /** One saved agent configuration a user can apply to a task. */
 export interface AgentProfile {
   id: string;
@@ -2233,6 +2256,7 @@ export const DEFAULT_CODER_SETTINGS: CoderSettings = {
   keepTranscripts: true,
   language: DEFAULT_CODER_LANGUAGE,
   theme: "dark",
+  contentFontSize: DEFAULT_CONTENT_FONT_SIZE,
   sendWhileRunning: "queue",
   approvalsReviewer: "user",
   agentProfiles: [],
@@ -2288,6 +2312,7 @@ export const CoderSettingsSchema = z
     // asked for a language nobody translated is a client bug the daemon should refuse, not store.
     language: CoderLanguageSchema.optional(),
     theme: z.enum(["light", "dark", "system"]).optional(),
+    contentFontSize: ContentFontSizeSchema.optional(),
     sendWhileRunning: z.enum(["queue", "steer"]).optional(),
     approvalsReviewer: z.enum(["user", "guardian"]).optional(),
     agentProfiles: z.array(AgentProfileSchema).optional(),

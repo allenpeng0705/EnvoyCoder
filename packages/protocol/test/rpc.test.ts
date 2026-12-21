@@ -101,6 +101,24 @@ describe("the method table", () => {
     ).toEqual({ settings: { theme: "system" } });
   });
 
+  it("accepts contentFontSize on coder.updateSettings — the Appearance picker patches it", () => {
+    expect(
+      parseRpcParams("coder.updateSettings", { settings: { contentFontSize: 18 } }),
+    ).toEqual({ settings: { contentFontSize: 18 } });
+  });
+
+  it("refuses contentFontSize outside 10–21 integers", () => {
+    expect(() =>
+      parseRpcParams("coder.updateSettings", { settings: { contentFontSize: 9 } }),
+    ).toThrow();
+    expect(() =>
+      parseRpcParams("coder.updateSettings", { settings: { contentFontSize: 22 } }),
+    ).toThrow();
+    expect(() =>
+      parseRpcParams("coder.updateSettings", { settings: { contentFontSize: 15.5 } }),
+    ).toThrow();
+  });
+
   it("accepts sendWhileRunning on coder.updateSettings — mobile Settings patches it", () => {
     expect(
       parseRpcParams("coder.updateSettings", { settings: { sendWhileRunning: "steer" } }),

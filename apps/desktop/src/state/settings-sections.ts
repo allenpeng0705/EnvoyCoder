@@ -139,12 +139,22 @@ export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
       {
         file: "apps/desktop/src/components/settings/SectionsAppearance.tsx",
         needle: 't("settings.theme.title")',
-        because: "the theme select is the Appearance section's first (and today only) row",
+        because: "the theme select is the Appearance section's first row",
       },
       {
         file: "apps/desktop/src/main.tsx",
         needle: "localSettings.theme",
         because: "Root applies this machine's theme preference through applyTheme whenever it changes",
+      },
+      {
+        file: "apps/desktop/src/components/settings/SectionsAppearance.tsx",
+        needle: 't("settings.contentSize.title")',
+        because: "the chat text size select is the Appearance section's second row",
+      },
+      {
+        file: "apps/desktop/src/main.tsx",
+        needle: "localSettings.contentFontSize",
+        because: "Root applies this machine's chat text size through applyContentFontSize whenever it changes",
       },
     ],
   },

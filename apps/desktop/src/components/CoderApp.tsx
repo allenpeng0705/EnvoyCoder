@@ -54,6 +54,7 @@ import {
   type WriteFailure,
 } from "../i18n/notice.js";
 import { CoderSidebar } from "./CoderSidebar.js";
+import { HistoryView } from "./HistoryView.js";
 import { CommandCenter, buildCommandContributions } from "./CommandCenter.js";
 import { PanelRightIcon } from "./icons.js";
 import { TeamJobCreateSheet } from "./TeamJobCreateSheet.js";
@@ -204,6 +205,7 @@ export function CoderApp(props: CoderAppProps): JSX.Element {
     setTeamJobProjectId(undefined);
     // Rail navigation is work, not settings — same rule as picking a task while Settings is open.
     setSettingsScope(undefined);
+    setHistoryOpen(false);
     // **The empty chat is a draft, and a draft is reused.** Paseo's helper is called `ensureWorkspace`
     // for the same reason: pressing "+ New" twice because the first press looked like nothing happened
     // should not leave two unnamed rows behind. Only an unnamed task with nothing running counts — a task
@@ -346,6 +348,8 @@ export function CoderApp(props: CoderAppProps): JSX.Element {
   const [mintedPairing, setMintedPairing] = useState<PairPhoneOutcome | undefined>(undefined);
   /** Collaborative job open in the work area (M5 Job pane). */
   const [activeJobId, setActiveJobId] = useState<string | undefined>(undefined);
+  /** Past runs, covering the work column the same way Settings does. */
+  const [historyOpen, setHistoryOpen] = useState(false);
   const [railJobs, setRailJobs] = useState<readonly import("@envoydev/protocol").Job[]>([]);
 
   useEffect(() => {
@@ -373,7 +377,10 @@ export function CoderApp(props: CoderAppProps): JSX.Element {
    */
   const goToSettings = (scope: SettingsScope | undefined): void => {
     // Opening settings must dismiss the Team job sheet — otherwise closing settings resurrects it.
-    if (scope !== undefined) setTeamJobProjectId(undefined);
+    if (scope !== undefined) {
+      setTeamJobProjectId(undefined);
+      setHistoryOpen(false);
+    }
     setSettingsScope(scope);
     if (scope?.kind === "app" && scope.section === "pairing") {
       void mintPairingCode(localActions).then(setMintedPairing);
@@ -737,6 +744,7 @@ export function CoderApp(props: CoderAppProps): JSX.Element {
           setTeamJobProjectId(undefined);
           setActiveJobId(undefined);
           setActiveId(taskId);
+          setHistoryOpen(false);
         },
       }),
     [
@@ -796,11 +804,21 @@ export function CoderApp(props: CoderAppProps): JSX.Element {
             tasks={homeTree.local.tasks}
             jobs={railJobs}
             activeJobId={activeJobId}
+            historyOpen={historyOpen}
+            onOpenHistory={() => {
+              homes?.setActiveHome(LOCAL_HOME_ID);
+              setHistoryOpen(true);
+              setTeamJobProjectId(undefined);
+              setActiveJobId(undefined);
+              setActiveId(undefined);
+              setSettingsScope(undefined);
+            }}
             onSelectJob={(jobId) => {
               homes?.setActiveHome(LOCAL_HOME_ID);
               setTeamJobProjectId(undefined);
               setActiveJobId(jobId);
               setSettingsScope(undefined);
+              setHistoryOpen(false);
               setActiveId(undefined);
             }}
             activeTaskId={activeId}
@@ -811,12 +829,14 @@ export function CoderApp(props: CoderAppProps): JSX.Element {
               setActiveJobId(undefined);
               // Settings covers the work column — leave it so the chosen task is what is on screen.
               setSettingsScope(undefined);
+              setHistoryOpen(false);
             }}
             onActivateProject={() => {
               homes?.setActiveHome(LOCAL_HOME_ID);
               // Expanding / focusing a project on the rail while Settings is open must not leave the
               // settings pane sitting on top of the work column with no way out but Close.
               setSettingsScope(undefined);
+              setHistoryOpen(false);
             }}
             onNewTask={(projectId) => {
               homes?.setActiveHome(LOCAL_HOME_ID);
@@ -833,6 +853,7 @@ export function CoderApp(props: CoderAppProps): JSX.Element {
               setActiveJobId(undefined);
               setActiveId(undefined);
               setSettingsScope(undefined);
+              setHistoryOpen(false);
             }}
             onAddProject={addProjectFromRail}
             onOpenProjectSettings={openProjectSettings}
@@ -898,6 +919,7 @@ export function CoderApp(props: CoderAppProps): JSX.Element {
               setActiveId(undefined);
               setActiveJobId(undefined);
               setSettingsScope(undefined);
+              setHistoryOpen(false);
             }}
             onSelectPairedTask={(homeId, taskId) => {
               homes?.setActiveHome(homeId);
@@ -905,6 +927,7 @@ export function CoderApp(props: CoderAppProps): JSX.Element {
               setActiveId(taskId);
               setActiveJobId(undefined);
               setSettingsScope(undefined);
+              setHistoryOpen(false);
             }}
             onNewPairedTask={(homeId, projectId) => {
               homes?.setActiveHome(homeId);
@@ -979,6 +1002,7 @@ export function CoderApp(props: CoderAppProps): JSX.Element {
               setActiveId(undefined);
               setActiveJobId(undefined);
               setSettingsScope(undefined);
+              setHistoryOpen(false);
             }}
             onAddPairedHome={() => goToSettings(appScope("homes"))}
             onForgetPairedHome={(homeId) => {
@@ -992,6 +1016,7 @@ export function CoderApp(props: CoderAppProps): JSX.Element {
               setActiveId(taskId);
               setActiveJobId(undefined);
               setSettingsScope(undefined);
+              setHistoryOpen(false);
             }}
           />
 
@@ -1057,6 +1082,7 @@ export function CoderApp(props: CoderAppProps): JSX.Element {
                 setActiveJobId(jobId);
                 setActiveId(undefined);
                 setSettingsScope(undefined);
+                setHistoryOpen(false);
               }}
               onOpenTask={(taskId) => {
                 homes?.setActiveHome(LOCAL_HOME_ID);
@@ -1064,6 +1090,23 @@ export function CoderApp(props: CoderAppProps): JSX.Element {
                 setActiveId(taskId);
                 setActiveJobId(undefined);
                 setSettingsScope(undefined);
+                setHistoryOpen(false);
+              }}
+            />
+          ) : historyOpen ? (
+            <HistoryView
+              tasks={homeTree.local.tasks}
+              projects={homeTree.local.projects}
+              listAllRuns={(limit) => localActions.listAllRuns(limit)}
+              onOpenRun={({ taskId, runId }) => {
+                homes?.setActiveHome(LOCAL_HOME_ID);
+                setHistoryOpen(false);
+                setTeamJobProjectId(undefined);
+                setActiveJobId(undefined);
+                setSettingsScope(undefined);
+                setActiveId(taskId);
+                // The pane loads a task's last 50 runs; a History row can name an older one.
+                void localActions.openRun(runId);
               }}
             />
           ) : teamJobProjectId ? (
@@ -1153,6 +1196,7 @@ export function CoderApp(props: CoderAppProps): JSX.Element {
                 setTeamJobProjectId(undefined);
                 setActiveJobId(undefined);
                 setActiveId(taskId);
+                setHistoryOpen(false);
               }}
               {...(state.workEnabled === true
                 ? {

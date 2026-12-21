@@ -47,6 +47,7 @@ import {
   type CoderSettings,
   CoderLanguageSchema,
   CoderSettingsSchema,
+  ContentFontSizeSchema,
   ENVOYDEV_ERRORS,
   type EnvoyDevErrorCode,
   type HarnessId,
@@ -4669,6 +4670,11 @@ export const RPC_SPECS: Readonly<Record<RpcMethod, RpcMethodSpec>> = Object.free
              * or follow the OS. Absent from older clients; refused here if unknown rather than stored.
              */
             theme: z.enum(["light", "dark", "system"]).optional(),
+            /**
+             * Chat text size in CSS pixels. Same closed range as `CoderSettings.contentFontSize`
+             * (10–21 integers). Absent from older clients; refused here if out of range rather than stored.
+             */
+            contentFontSize: ContentFontSizeSchema.optional(),
             /**
              * Queue vs steer while a turn is live. Mobile (and other thin clients) own this
              * preference; the desktop window always queues and only steers via a one-shot

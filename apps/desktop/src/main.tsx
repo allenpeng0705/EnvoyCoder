@@ -2,6 +2,8 @@ import type { JSX } from "react";
 import { StrictMode, useEffect } from "react";
 import { createRoot } from "react-dom/client";
 import { CoderApp } from "./components/CoderApp.js";
+import { DEFAULT_CONTENT_FONT_SIZE } from "@envoydev/protocol";
+import { applyContentFontSize } from "./design/applyContentFontSize.js";
 import { applyTheme } from "./design/applyTheme.js";
 import { I18nProvider } from "./i18n/context.js";
 import {
@@ -13,8 +15,10 @@ import {
 // Design tokens before the app sheet: `styles.css` consumes these variables, and one import order
 // that works by accident is one refactor away from a screen with no colours.
 // Dark is this product's default until settings load (`docs/design-tokens.md`); Settings → Appearance
-// then writes or clears `data-theme` via `applyTheme`.
+// then writes or clears `data-theme` via `applyTheme`. Chat text starts at the token default so the
+// first paint is not a flash of unstyled 15px waiting on the daemon.
 applyTheme("dark");
+applyContentFontSize(DEFAULT_CONTENT_FONT_SIZE);
 
 /**
  * The platform, for the handful of CSS rules that are genuinely OS-specific.
@@ -48,7 +52,7 @@ import "./styles.css";
  * which language is in use.
  *
  * Theme follows the same path: `applyTheme` runs whenever `settings.theme` changes so Light / Dark /
- * System take effect without a reload.
+ * System take effect without a reload. Chat text size follows `applyContentFontSize` the same way.
  */
 function Root(): JSX.Element {
   const state = useCoderState();
@@ -59,7 +63,8 @@ function Root(): JSX.Element {
   const localSettings = homes.getSnapshot().local.settings;
   useEffect(() => {
     applyTheme(localSettings.theme ?? "dark");
-  }, [localSettings.theme]);
+    applyContentFontSize(localSettings.contentFontSize);
+  }, [localSettings.theme, localSettings.contentFontSize]);
   return (
     <I18nProvider preference={localSettings.language ?? "system"}>
       <CoderApp state={state} actions={actions} localActions={localActions} homes={homes} />

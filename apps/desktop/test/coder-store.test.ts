@@ -1078,4 +1078,37 @@ describe("what a run learned about an agent", () => {
     const starts = connection.calls.filter((call) => call.method === "coder.startRun");
     expect(Object.prototype.hasOwnProperty.call(starts[1]?.params ?? {}, "thinkingLevel")).toBe(false);
   });
+
+  it("lists every remembered run without a task id, and does not cache them until one is opened", async () => {
+    const { store: s, connection, state } = await store();
+    const run: AgentRun = {
+      id: "run-hist",
+      taskId: "t1",
+      harness: "envoy-harness",
+      hostId: "local",
+      startedAt: "2026-09-14T12:00:00.000Z",
+      status: "done",
+    };
+    connection.answers.set("coder.listRuns", { runs: [run] });
+
+    const listed = await s.listAllRuns();
+    expect(listed).toEqual({ ok: true, runs: [run] });
+    const call = connection.calls.find((entry) => entry.method === "coder.listRuns");
+    expect(call?.params).toEqual({});
+    expect(Object.prototype.hasOwnProperty.call(call?.params ?? {}, "taskId")).toBe(false);
+    expect(state().runs["run-hist"]).toBeUndefined();
+  });
+
+  it("returns a refusal from listAllRuns rather than raising the window error", async () => {
+    const { store: s, connection, state } = await store();
+    connection.refusals.set("coder.listRuns", "envoydev.harness-failed: listRuns was refused in this test");
+
+    const listed = await s.listAllRuns(20);
+    expect(listed.ok).toBe(false);
+    if (listed.ok) throw new Error("expected a refusal");
+    expect(listed.message).toContain("listRuns was refused");
+    expect(state().error).toBeUndefined();
+    const call = connection.calls.find((entry) => entry.method === "coder.listRuns");
+    expect(call?.params).toEqual({ limit: 20 });
+  });
 });

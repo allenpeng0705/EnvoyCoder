@@ -64,12 +64,12 @@ function event(payload: Record<string, unknown>): RunEvent {
 /**
  * One agent, exactly as `coder.listHarnesses` carries it.
  *
- * The two entries here are the two real ones, because the *point* of these controls is that the wire
+ * The entries here are the real ones, because the *point* of these controls is that the wire
  * decides what they offer. Modes and `agentMode` are read from the catalogue, so a change to what it
  * claims shows up here instead of being shadowed by a stale copy.
  */
 function harnessFor(
-  id: "envoy-harness" | "deepseek-harness",
+  id: "envoy-harness" | "deepseek-harness" | "codex" | "cursor",
   over: Partial<HarnessSummary> = {},
 ): HarnessSummary {
   const capabilities = {
@@ -91,15 +91,16 @@ function harnessFor(
   };
   return {
     id,
-    label: id === "envoy-harness" ? "Envoy Harness" : "DeepSeek Harness",
-    tier: id === "envoy-harness" ? "built-in" : "catalogued",
+    label: HARNESS_CATALOG[id].label,
+    tier: HARNESS_CATALOG[id].tier,
     summary: "…",
     modes: { kind: "listed", options: [...HARNESS_CATALOG[id].modes], source: "test" },
     models: harnessModels(id),
     // Read from the catalogue rather than typed out here, on the same principle as `models`: a change to
     // what the catalogue claims shows up in this test instead of being shadowed by a stale copy. For
-    // `envoy-harness` that is the observed-none answer; for `deepseek-harness` it is "publishes its
-    // levels only inside a session", which is the state the pill's "not told yet" sentence exists for.
+    // `envoy-harness`, Codex, and Cursor that is the observed-none answer; for `deepseek-harness` it
+    // is "publishes its levels only inside a session", which is the state the pill's "not told yet"
+    // sentence exists for.
     thinking: harnessThinking(id),
     capabilities,
     availability: { state: "ready" as const, binary: "/usr/local/bin/agent" },
@@ -1593,6 +1594,25 @@ describe("the thinking control", () => {
     expect(picker.disabled).toBe(true);
     expect(screen.getByText(/does not offer a thinking level/)).toBeTruthy();
     expect(screen.queryByText(/has not opened a session/)).toBeNull();
+  });
+
+  it("is off with 'it offers none' for Codex and Cursor, which measured no thought_level", () => {
+    // Codex's 2026-09-26 measurement offered no settable thought_level and refused every
+    // `reasoning_effort` set; Cursor publishes no thought_level and carries effort in model ids.
+    // Both are `"none"`, so the pill says the agent offers none — not that we have not asked yet.
+    for (const id of ["codex", "cursor"] as const) {
+      const { unmount } = renderPane([], {
+        task: { ...deepseek, harness: id, model: undefined },
+        harnesses: [harnessFor(id)],
+        runLive: false,
+      });
+      const picker = screen.getByLabelText("Thinking") as HTMLSelectElement;
+      expect(picker.disabled, id).toBe(true);
+      expect(screen.getByText(/does not offer a thinking level/), id).toBeTruthy();
+      expect(screen.queryByText(/only lists thinking levels inside a session/), id).toBeNull();
+      expect(screen.queryByText(/Choosing how much/), id).toBeNull();
+      unmount();
+    }
   });
 
   it("puts the run's rule on every control, without a line of its own", () => {

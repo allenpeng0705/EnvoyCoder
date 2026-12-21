@@ -12,11 +12,12 @@ import type { CoderStore } from "../../src/state/coderStore.js";
 
 export function stubShellReads(): Pick<
   CoderStore,
-  "openRun" | "openTaskHistory" | "listDirectory" | "listWorktreeChanges"
+  "openRun" | "openTaskHistory" | "listAllRuns" | "listDirectory" | "listWorktreeChanges"
 > {
   return {
     openRun: vi.fn(async () => undefined),
     openTaskHistory: vi.fn(async () => undefined),
+    listAllRuns: vi.fn(async () => ({ ok: true as const, runs: [] })),
     listDirectory: vi.fn(async () => ({ ok: true as const, entries: [] })),
     listWorktreeChanges: vi.fn(async () => ({
       ok: true as const,

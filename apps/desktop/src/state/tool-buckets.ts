@@ -85,6 +85,39 @@ export function queryFromToolInput(input: unknown): string | undefined {
   return undefined;
 }
 
+/**
+ * Make a tool path relative to the task folder when it is absolute and inside that folder.
+ *
+ * `coder.readWorktreeDiff` only accepts relative paths. Agents often name files absolutely; dropping
+ * those from `run.diff` would hide real edits, and storing them absolute would make every open fail.
+ * Paths outside `cwd` return `undefined` — they are not openable as a worktree diff.
+ */
+export function relativeToTaskCwd(cwd: string, filePath: string): string | undefined {
+  const raw = filePath.trim();
+  if (raw === "") return undefined;
+  if (raw.startsWith("~")) return undefined;
+  const normCwd = cwd.replace(/\\/g, "/").replace(/\/+$/, "");
+  const normPath = raw.replace(/\\/g, "/");
+  const windows = /^[A-Za-z]:\//.test(normPath) || /^[A-Za-z]:\//.test(normCwd);
+  const fold = (value: string): string => (windows ? value.toLowerCase() : value);
+  if (!normPath.startsWith("/") && !/^[A-Za-z]:\//.test(normPath)) {
+    return cleanRelative(normPath);
+  }
+  const foldedCwd = fold(normCwd);
+  const foldedPath = fold(normPath);
+  if (foldedPath === foldedCwd) return undefined;
+  const prefix = `${foldedCwd}/`;
+  if (!foldedPath.startsWith(prefix)) return undefined;
+  return cleanRelative(normPath.slice(normCwd.length + 1));
+}
+
+/** Drop `.` segments; refuse `..` so a tool path cannot walk out of the task folder. */
+function cleanRelative(path: string): string | undefined {
+  const parts = path.split("/").filter((part) => part !== "" && part !== ".");
+  if (parts.length === 0 || parts.some((part) => part === "..")) return undefined;
+  return parts.join("/");
+}
+
 /** Last one or two path segments for a short UI label. */
 export function shortToolPath(path: string): string {
   const parts = path.replace(/\\/g, "/").split("/").filter((part) => part !== "");

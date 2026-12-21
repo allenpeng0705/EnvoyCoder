@@ -63,7 +63,7 @@ but has no key listener behind it.
 | # | Item | File | Needs |
 |---|---|---|---|
 | S1 | Nav rows (`New workspace`, `History`, `Search`, `Schedules`) with real shortcuts | `CoderSidebar.tsx` + a new `sidebar-nav` model | a key handler (none exists anywhere in `apps/desktop/src`) |
-| S2 | **History** view: runs across tasks, date-sectioned, searchable | new component + a `coder.listRuns` query | the store already keeps runs and transcripts; needs a query and a route/view |
+| S2 | **History** view: runs across tasks, date-sectioned, searchable | shipped: rail History row + `HistoryView`; unscoped `coder.listRuns` walks the transcript index (`historyAll`) | done (`HistoryView.tsx`, `daemon/runs.ts`) |
 | S3 | **Schedules**: paseo schedules recurring agent runs | new — *not designed yet* | a decision: do we want unattended scheduled runs at all? (it interacts with approvals) |
 | S4 | Footer: `Add project`, `Hosts`, `Help and support`, `Settings`, host picker | `CoderSidebar.tsx` | `Hosts` needs the mesh/node list (we have `coder.meshStatus`, no host list) |
 | S5 | Display preferences (grouping, title source, meta toggles) | sidebar + `task-model` | our `groupByProject`/`filterRows` exist; grouping by **status** and **label** do not |
@@ -111,8 +111,8 @@ Three items above are blocked on wire fields, not on UI work:
 1. **`run.todos`** — without it, C3 cannot exist. It is one more member of `RUN_EVENT_KINDS`.
 2. **A per-run attachment list** — C8 needs a field on the send path.
 3. **`run.diff` emission** — shipped: write/edit tools that name a path become one `run.diff`
-   before `run.ended`; the file-count sentence in C2 is no longer empty. A full diff viewer is still
-   owed (`paseo-feature-parity` #9).
+   before `run.ended`; the file-count note expands to paths that open DiffView against the
+   current worktree (`paseo-feature-parity` #9 still owes commits / PR / forges).
 
 ## 4. Honest note on who implements this
 

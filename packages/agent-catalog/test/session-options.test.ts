@@ -282,14 +282,16 @@ describe("the thinking level", () => {
     expect(canApplyThinking("claudecode")).toBe(true);
     expect(thinkingDelivery("claudecode")?.configId).toBe("effort");
 
-    // Codex: earlier builds showed reasoning_effort; today's bridge rejects every level → no delivery.
-    expect(harnessThinking("codex").kind).toBe("session");
+    // Codex: 2026-09-26 measurement found no settable thought_level; every reasoning_effort set
+    // refused → "none", same honesty as Cursor. No delivery.
+    expect(harnessThinking("codex").kind).toBe("none");
     expect(canApplyThinking("codex")).toBe(false);
     expect(thinkingDelivery("codex")).toBeUndefined();
 
     // Cursor: observed no thought_level option — effort lives in model ids → "none".
     expect(harnessThinking("cursor").kind).toBe("none");
     expect(canApplyThinking("cursor")).toBe(false);
+    expect(thinkingDelivery("cursor")).toBeUndefined();
 
     // Unread / undrivable third parties stay "session" so we do not claim they have none.
     for (const id of ["copilot", "opencode", "omp", "pi"] as const) {

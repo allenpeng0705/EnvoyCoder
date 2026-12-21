@@ -1920,6 +1920,14 @@ describe("the thinking level a task runs at", () => {
     expect(envoy?.thinking.kind).toBe("none");
     expect(envoy?.capabilities.thinking).toBe(false);
 
+    // Codex and Cursor were measured with no settable thought_level, so the wire says "none"
+    // rather than "we have not asked yet", and there is no delivery either.
+    for (const id of ["codex", "cursor"] as const) {
+      const harness = byId.get(id);
+      expect(harness?.thinking.kind, id).toBe("none");
+      expect(harness?.capabilities.thinking, id).toBe(false);
+    }
+
     // Every entry answers both questions, so a client never has to read "absent" as an answer.
     for (const harness of answer.harnesses) {
       expect(typeof harness.capabilities.thinking, harness.id).toBe("boolean");
@@ -2438,5 +2446,90 @@ describe("paired-device sessions (M4)", () => {
     await expect(window.call("coder.forgetPairedDevice", { id: minted.device.id })).rejects.toThrow(
       /no paired device/i,
     );
+  }, 30_000);
+});
+
+/**
+ * Unscoped `coder.listRuns` is History's source. Memory dies with the process; the transcripts do not.
+ */
+describe("listing every run after a restart", () => {
+  it("still returns both tasks' runs, and a task's own list stays oldest first", async () => {
+    const home = await mkdtemp(join(tmpdir(), "envoydev-history-"));
+    cleanups.push(async () => rm(home, { recursive: true, force: true, maxRetries: 5, retryDelay: 50 }));
+
+    const first = await startCoderDaemon({
+      port: 0,
+      home,
+      paths: coderPaths(home),
+      skipMeshAttach: true,
+      isDirectory: async () => true,
+      resolveLaunch: () => ({ command: process.execPath, args: [FAKE_AGENT], cwd: home }),
+    });
+    const client = await connect(first.port);
+    await client.subscribe(["coder:run-event"]);
+
+    const project = (await client.call("coder.addProject", { path: join(home, "repo") })) as {
+      project: { id: string };
+    };
+    const taskA = (await client.call("coder.createTask", {
+      projectId: project.project.id,
+      title: "first task",
+      model: "anthropic/claude-sonnet-4-6",
+    })) as { task: { id: string } };
+    const taskB = (await client.call("coder.createTask", {
+      projectId: project.project.id,
+      title: "second task",
+      model: "anthropic/claude-sonnet-4-6",
+    })) as { task: { id: string } };
+
+    const ended = (runId: string) => (data: unknown) => {
+      const event = data as { kind?: string; runId?: string };
+      return event.kind === "run.ended" && event.runId === runId;
+    };
+
+    const startedA1 = (await client.call("coder.startRun", {
+      taskId: taskA.task.id,
+      prompt: "one",
+    })) as { run: { id: string } };
+    await client.waitForEvent("coder:run-event", ended(startedA1.run.id));
+
+    const startedA2 = (await client.call("coder.startRun", {
+      taskId: taskA.task.id,
+      prompt: "two",
+    })) as { run: { id: string } };
+    await client.waitForEvent("coder:run-event", ended(startedA2.run.id));
+
+    const startedB = (await client.call("coder.startRun", {
+      taskId: taskB.task.id,
+      prompt: "three",
+    })) as { run: { id: string } };
+    await client.waitForEvent("coder:run-event", ended(startedB.run.id));
+
+    await client.close();
+    await first.stop();
+
+    const second = await startCoderDaemon({
+      port: 0,
+      home,
+      paths: coderPaths(home),
+      skipMeshAttach: true,
+      isDirectory: async () => true,
+      resolveLaunch: () => ({ command: process.execPath, args: [FAKE_AGENT], cwd: home }),
+    });
+    cleanups.push(async () => second.stop());
+    const again = await connect(second.port);
+    cleanups.push(async () => again.close());
+
+    const all = (await again.call("coder.listRuns", {})) as { runs: { id: string; taskId: string }[] };
+    const ids = all.runs.map((run) => run.id);
+    expect(ids).toContain(startedA1.run.id);
+    expect(ids).toContain(startedA2.run.id);
+    expect(ids).toContain(startedB.run.id);
+    expect(all.runs).toHaveLength(3);
+
+    const forA = (await again.call("coder.listRuns", { taskId: taskA.task.id })) as {
+      runs: { id: string }[];
+    };
+    expect(forA.runs.map((run) => run.id)).toEqual([startedA1.run.id, startedA2.run.id]);
   }, 30_000);
 });

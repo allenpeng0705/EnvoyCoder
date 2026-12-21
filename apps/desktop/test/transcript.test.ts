@@ -134,20 +134,22 @@ describe("tool calls", () => {
     expect(transcript.entries.map((entry) => entry.kind)).toEqual(["tool", "approval", "tools"]);
   });
 
-  it("renders run.diff as a file-count notice", () => {
+  it("renders run.diff as a file-count notice that keeps the paths", () => {
+    const files = [
+      { path: "a.ts", added: 0, removed: 0 },
+      { path: "b.ts", added: 0, removed: 0 },
+    ];
     const transcript = buildTranscript([
       at(1, {
         kind: "run.diff",
-        files: [
-          { path: "a.ts", added: 0, removed: 0 },
-          { path: "b.ts", added: 0, removed: 0 },
-        ],
+        files,
       }),
     ]);
     expect(transcript.entries).toHaveLength(1);
     expect(transcript.entries[0]).toMatchObject({
       kind: "note",
       notice: { key: "run.diff.many", values: { count: 2 } },
+      files,
     });
   });
 });

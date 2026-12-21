@@ -79,13 +79,9 @@ EnvoyDev Mobile is part of the EnvoyMesh apps group: it shares mesh pairing and 
 ## What’s new (release notes)
 
 ```
-Initial public release of EnvoyDev Mobile.
+EnvoyDev Mobile 1.1.0 (versionCode 21).
 
-• Pair to EnvoyDev desktop with a QR code, host:port, or SSH hop
-• Browse projects and tasks on your machines
-• Read live transcripts and answer approvals
-• Queue follow-ups and steer running agents
-• Secure pairing tokens stored in Android Keystore-backed storage
+This is the current app version in apps/mobile/pubspec.yaml.
 ```
 
 ---
@@ -253,7 +249,7 @@ cp ../../../../EnvoyMesh/apps/envoygo/android/key.properties .
 
 ```bash
 cd apps/mobile
-# Bump pubspec version first: 0.1.0+N  (N = versionCode, must increase every upload)
+# Bump pubspec version first: 1.1.0+N  (N = versionCode, must increase every upload)
 flutter build appbundle --release
 # → build/app/outputs/bundle/release/app-release.aab
 ```
@@ -268,4 +264,4 @@ Do **not** commit `key.properties`, `*.jks`, or `*.keystore`.
 Current IDs:
 
 - `applicationId` / namespace (Android) and bundle ID (iOS): `com.envoymesh.envoydev`
-- versionName / versionCode: from Flutter `pubspec.yaml` (`0.1.0+N` → name `0.1.0`, code `N`)
+- versionName / versionCode: from Flutter `pubspec.yaml` (`1.1.0+21` → name `1.1.0`, code `21`)

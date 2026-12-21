@@ -118,14 +118,28 @@ jobs:
       # on the other platforms, so without this step the app's own process handling could rot with every lane green
       # — which is exactly why the shell's Windows stop path was written only after this step existed.
       #
-      # **Known gap, stated rather than implied: the Linux arms are compiled by nobody.** `src-tauri/src/main.rs`
-      # has `#[cfg(all(unix, not(target_os = "macos")))]` and `#[cfg(target_os = "linux")]` code; macOS excludes
-      # the first, Windows excludes both, and this step skips Linux because compiling the shell there wants the
-      # webkit2gtk/appindicator development packages. A Linux `cargo check` leg belongs here once those are
-      # installed; until then, two of the shell's three platforms are covered and this comment says so.
+      # macOS and Windows run `cargo test`. Linux compiles the same crate with `cargo check` after the WebKit /
+      # appindicator development packages from `scripts/build-linux.sh` (plus the rest of Tauri's documented
+      # apt set) are installed — `src-tauri/src/main.rs` has `#[cfg(all(unix, not(target_os = "macos")))]` and
+      # `#[cfg(target_os = "linux")]` code that the other two runners never see.
       - name: Rust shell (the app's own process handling, compiled and tested)
         if: runner.os != 'Linux'
         run: npm run rust:test
+
+      - name: Linux Tauri libraries (same apt set the Linux installer documents)
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev \
+            libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf
+
+      - uses: dtolnay/rust-toolchain@stable
+        if: runner.os == 'Linux'
+
+      - name: Rust shell on Linux (cargo check against the Linux cfg arms)
+        if: runner.os == 'Linux'
+        run: cargo check --manifest-path apps/desktop/src-tauri/Cargo.toml
 
   mobile:
     runs-on: ubuntu-latest
@@ -134,6 +148,8 @@ jobs:
       - uses: subosito/flutter-action@v2
         with:
           channel: stable
+          # Documented in apps/mobile/lib/l10n/README.md (gen-l10n / flutter analyze behaviour).
+          flutter-version: "3.47.2"
       # The phone's path dependencies are the sibling Dart packages, the same layout a developer
       # uses (`apps/mobile/pubspec.yaml`). A job that only checks out this repo cannot `pub get`.
       - name: Clone the mesh sibling (EnvoyMesh)

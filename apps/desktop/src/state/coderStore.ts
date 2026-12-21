@@ -882,6 +882,22 @@ export class CoderStore {
     }
   }
 
+  /**
+   * Every remembered run, newest first — History's list, not the open task's transcript.
+   *
+   * These runs stay out of `state.runs` until the user opens one: loading the sidebar's past
+   * would otherwise pull every transcript into the window cache. A refusal stays with the
+   * History pane rather than raising the window's bar.
+   */
+  async listAllRuns(
+    limit?: number,
+  ): Promise<{ ok: true; runs: readonly AgentRun[] } | Refusal> {
+    const params = limit !== undefined ? { limit } : {};
+    const answer = await this.read<{ runs: readonly AgentRun[] }>("coder.listRuns", params);
+    if (!answer.ok) return { ok: false, ...noticeFromError(answer.error) };
+    return { ok: true, runs: answer.value.runs };
+  }
+
   /** Runs of a task already in the window cache, oldest first. */
   runsForTask(taskId: string): readonly { run: AgentRun; events: readonly RunEvent[] }[] {
     return Object.values(this.state.runs)

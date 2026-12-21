@@ -26,7 +26,7 @@ play-store-assets/            ← convenience copies of Play graphics (EnvoyGo l
 | Field | Value |
 |-------|--------|
 | App name | **EnvoyDev** |
-| Version (current) | `0.1.0+1` (`apps/mobile/pubspec.yaml`) |
+| Version (current) | `1.1.0+21` (`apps/mobile/pubspec.yaml`) |
 | iOS bundle ID | `com.envoymesh.envoydev` |
 | Android application ID | `com.envoymesh.envoydev` |
 | Category (suggested) | Developer Tools / Productivity |

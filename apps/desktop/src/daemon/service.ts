@@ -933,7 +933,7 @@ export function createCoderHandlers(deps: CoderServiceDeps): Partial<Record<RpcM
       if (filter.taskId !== undefined) {
         return { runs: await runs.history(filter.taskId, filter.limit) };
       }
-      return { runs: runs.list(filter) };
+      return { runs: await runs.historyAll(filter.limit) };
     },
 
     /* ────────────────── agents ────────────────── */

@@ -854,4 +854,19 @@ describe("CoderSidebar paired EnvoyDev homes", () => {
     fireEvent.click(within(home).getByText("lab"));
     expect(onFocusPairedHome).toHaveBeenCalledWith("home-2");
   });
+
+  it("shows History when the shell can open it, and marks the row current", () => {
+    const onOpenHistory = vi.fn();
+    renderSidebar({ onOpenHistory });
+    const row = screen.getByTestId("sidebar-history");
+    expect(row.textContent).toContain("History");
+    fireEvent.click(row);
+    expect(onOpenHistory).toHaveBeenCalledTimes(1);
+
+    cleanup();
+    renderSidebar({ onOpenHistory, historyOpen: true });
+    expect(screen.getByTestId("sidebar-history").closest(".task-row")?.className).toContain(
+      "task-row--active",
+    );
+  });
 });

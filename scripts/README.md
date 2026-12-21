@@ -95,11 +95,25 @@ comments**, or `codesign` embeds nothing and the packaged daemon dies with
 “Daemon unreachable”). Family operator notes:
 `../EnvoyMesh/docs/macos-mirror-signing.md`.
 
+### Linux install smoke
+
+After `bash scripts/build-linux.sh` has written a `.deb` or AppImage under `release/`:
+
+```bash
+bash scripts/smoke-linux-install.sh
+```
+
+Installs the `.deb` (or runs the AppImage) and checks the process stays up. Headless machines need
+`xvfb-run`. The release workflow’s `linux-install-smoke` job runs the same pair on
+`workflow_dispatch` only — tag CI does not `tauri build`.
+
 ### Related checks
 
 ```bash
-node scripts/check-installer-scripts.mjs   # parsers accept build-desktop / build-linux
+node scripts/check-installer-scripts.mjs   # parsers accept build-desktop / build-linux / smoke-linux-install
+node scripts/check-signing-path.mjs        # macOS requires Developer ID; Windows/Linux stay unsigned (no secrets)
 node scripts/check-bundle-resources.mjs    # staged resources shape (daemon + harness skills; no network)
+bash scripts/smoke-linux-install.sh        # Linux: install .deb or run AppImage, process must start
 ```
 
 `build-desktop.sh`, `build-desktop.ps1`, and `build-linux.sh` run the bundle-resources

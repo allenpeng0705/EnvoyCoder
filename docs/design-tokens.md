@@ -108,10 +108,12 @@ Paseo's other five dark variants, for when we add a theme picker — `surface-0`
 `pureBlack` `#000000` / `#20744a`. Their swatches are `#ffffff`, `#2D8B62`, `#808080`, `#4A6BA8`,
 `#D97757`, `#8caaee`, `#000000`.
 
-Also not shipped: Paseo's user-adjustable font ramp (`uiBaseFontSize` 14 desktop / 15 native,
-`contentFontSize` 15/16, `codeFontSize` 12, each clamped, with the scale rebuilt as
-`round(FONT_SIZE[tier] × uiBase / FONT_SIZE.base)` while `content` and `code` stay absolute). If we want
-adjustable type size, that is the mechanism to copy — the derivation, not the numbers.
+Chat text size is now a setting: `contentFontSize` (clamp 10–21, desktop default 15) writes
+`--font-size-content` via `applyContentFontSize`. Still not shipped: Paseo's user-adjustable
+interface ramp (`uiBaseFontSize` 14 desktop / 15 native, `codeFontSize` 12, each clamped, with the
+scale rebuilt as `round(FONT_SIZE[tier] × uiBase / FONT_SIZE.base)` while `content` and `code` stay
+absolute). Rebuilding that ramp remains deferred — the derivation, not the numbers, is the mechanism
+to copy when we do.
 
 ## Using them
 

@@ -100,6 +100,12 @@ Per section, in Paseo's own order:
 worth knowing before treating "twenty-one sections" as a backlog: **sixteen** sections are settings,
 and of those, the ones we can act on are far fewer. §8 orders them.
 
+**Paseo has grown since that snapshot.** The sibling checkout this gate reads now registers **26**
+sections (`settings-screen.tsx:164-229` app, `:242-255` host). The five new ones, the AppSettings
+fields they and the later Appearance/General pages write, and the daemon keys added beside them, are
+inventoried in §4.12, §5.12 and §6. The counts above stay the snapshot so a reader can still check
+the original arithmetic; the gate itself follows the current source.
+
 ### 2.1 Section verdicts, in one place
 
 The question each of these answers is narrow: **should this section exist in our settings pane?** The
@@ -129,6 +135,12 @@ one of its rows is not, the row says so and this table does not hide it.
 | `usage` | **not applicable** | no quota fetcher and no per-provider account; `run.usage` is a per-run figure, not a subscription (§5.9) |
 | `terminals` | **not applicable** | no terminal subsystem, and Paseo's own daemon never reads the profiles it stores (§5.10) |
 | `plugins` | **not applicable** | no plugin runtime and no extension points — and Paseo's own are explicitly unsandboxed (§5.11) |
+| `sidebar` | **not applicable** | Paseo now edits header and footer nav order/visibility here; our rail's History, search, project list and footer are fixed (§4.12) |
+| `chat` | **honour-able with work** | reasoning expansion is takeable now and already inventoried; chat display needs a preference and two more projections; the outline is N/A (§4.12) |
+| `terminal` | **not applicable** | this app-scope page is the scrollback field already inventoried under `general`; we have no terminal pane (§4.12) |
+| `browser` | **not applicable** | it clears an Electron in-app browser profile, and we ship no browser subsystem (§4.12) |
+| `files` | **not applicable** | it chooses which of several claiming panels opens a file type; our explorer is one panel (§4.12) |
+| `voice` | **not applicable** | Paseo's page is host speech-provider configuration; our dictation is the window's Web Speech API, omitted when the API is absent (§5.12) |
 
 ---
 
@@ -200,24 +212,22 @@ with a live preview (`:759-761`). Two rows are hidden on native (`:517`, `:693-6
 
 | setting | render · label · control | default | what it does | EnvoyDev today | verdict |
 |---|---|---|---|---|---|
-| **Theme** (`theme`) | `appearance-section.tsx:183-224` (dropdown with swatch) · `settings.appearance.theme.title` "Theme" | `"auto"` (`storage.ts:44`,`:123`) | `applyTheme` (`appearance/provider.tsx:25-43`) → `UnistylesRuntime.setTheme`/`setAdaptiveThemes` for all registered themes → every `StyleSheet.create((theme) => …)` consumer repaints | `apps/desktop/src/design/tokens.css` already ships both variants — light in `:root`, `:root[data-theme="dark"]` at `:117`, and a `prefers-color-scheme` fallback at `:155-156` — but **no TypeScript writes `data-theme` anywhere**: the theme is whatever the OS says, with no setting and no control | **honour-able with work** — add a three-value `theme` to `CoderSettings`, a row in the pane, and one effect setting `document.documentElement.dataset.theme`. Small, but not a one-liner: the effect site does not exist yet. Paseo's ten-variant engine is a separate decision we are not taking: `design-tokens.md` records dark as our default and Paseo's own "paseo" variant |
+| **Theme** (`theme`) | `appearance-section.tsx:183-224` (dropdown with swatch) · `settings.appearance.theme.title` "Theme" | `"auto"` (`storage.ts:44`,`:123`) | `applyTheme` (`appearance/provider.tsx:25-43`) → `UnistylesRuntime.setTheme`/`setAdaptiveThemes` for all registered themes → every `StyleSheet.create((theme) => …)` consumer repaints | `theme` on `CoderSettings` (default `"dark"`); Appearance row; `apps/desktop/src/design/applyTheme.ts:20-25` writes or clears `document.documentElement.dataset.theme` (`apps/desktop/src/main.tsx:65`) | **honour-able now** — it is done. Paseo's ten-variant engine is a separate decision we are not taking: `design-tokens.md` records dark as our default and Paseo's own "paseo" variant |
 | **Plugin theme** (`pluginThemeId`) | `appearance-section.tsx:215-222` (one dynamic item per contributed theme) | `null` (`storage.ts:124`) | which plugin-contributed theme `theme:"plugin"` selects (`appearance/provider.tsx:26-31`,`:48-51`) | no plugin themes | **not applicable** |
 | **Always expand reasoning** (`autoExpandReasoning`) | `appearance-section.tsx:237-242`, rendered `:685-688` · **uses a `settings.general.*` key** (`en.ts:2146`) | `false` (`storage.ts:141`) | transcript: `agent-stream/view.tsx:352` read → `:759` `defaultExpanded` on the thought slot | **both halves already exist.** `run.thought` is a run event (`packages/protocol/src/domain.ts:400`) and the transcript folds it into a `thought` entry rendered as a collapsed `<details>` (`apps/desktop/src/state/transcript.ts:39`,`:150-158`; `TaskPane.tsx:450-460`). There is no preference, so the summary is always collapsed | **honour-able now** — one boolean, one row, and passing it into the thought row's `defaultExpanded`. No protocol change: the event is already on the wire |
 | **Tool call display** (`toolCallDetailLevel`) | `appearance-section.tsx:307-327` (dropdown: overview / detailed) · again a `settings.general.*` key (`en.ts:2151`) | `"detailed"` (`storage.ts:142`) | `agent-stream/view.tsx:353` → `:542-548` `projectToolCallDetailLevel({level})` | `run.tool` is a run event (`domain.ts:401`) and the transcript already renders one row per tool call with its status (`transcript.ts:41`,`:163-190`; `TaskPane.tsx:462-470`). What is missing is the *level*: no projection layer chooses how much of a call to show | **honour-able with work** — events and rows exist; the work is a `detailLevel` parameter plus the overview projection over a call's input and output (`TaskPane.tsx:556` renders "a few readable lines" unconditionally today). Moderate: a real projection, not a pass-through |
 | **Chat outline** (`chatOutlineEnabled`) | `appearance-section.tsx:254-259`, rendered `:693-698` (hidden on native) | `true` (`storage.ts:143`) | `agent-stream/view.tsx:354` → `:634` `useChatOutline({enabled})` | no outline component | **not applicable** — worth noting it is `desktopOnly` in practice: a native client never sees the row |
-| **Sidebar nav** (`sidebarNavItems`) | `sidebar-nav-section.tsx:142-146`: per item a **switch** (`:126-131`) and **move up/down buttons** (`:108-125`) · `settings.appearance.sidebar.title` "Sidebar" | `[]` = default order, all visible (`storage.ts:86-87`,`:140`) | `sidebar-nav/use-sidebar-nav-items.ts:22` → `components/sidebar/sidebar-nav-rows.tsx:41-42` renders the sidebar's top group | our rail's nav is fixed: `CoderSidebar.tsx` renders a search button, the project list and a footer. No nav group to reorder, no per-item visibility | **not applicable** |
+| **Sidebar nav** (`sidebarNavItems`) | `sidebar-nav-section.tsx:142-146`: per item a **switch** (`:126-131`) and **move up/down buttons** (`:108-125`) · `settings.appearance.sidebar.title` "Sidebar" | `[]` = default order, all visible (`storage.ts:86-87`,`:140`) | `sidebar-nav/use-sidebar-nav-items.ts:22` → `components/sidebar/sidebar-nav-rows.tsx:41-42` renders the sidebar's top group | our rail's nav is a fixed History row (`apps/desktop/src/components/sidebar-nav.tsx`) plus search, the project list and a footer. There is no preference to reorder or hide those rows | **not applicable** |
 | **Interface font** (`uiFontFamily`) | `appearance-section.tsx:705-715` (commit-on-blur text input) | `""` = platform stack (`storage.ts:130`) | `apply.ts:63`,`:104` — patches `theme.fontFamily.ui` for every theme and (on web) sets a CSS variable | the stack is a literal in `design/tokens.css` | **honour-able with work** — one string setting, sanitised the way Paseo sanitises it (no `;{}<>`, ≤200 chars, control chars rejected — `storage.ts:476-494`, because the value lands in a CSS declaration) and applied by setting one custom property. Real work: the sanitiser, a daemon-side validation, 7 language strings |
 | **Interface size** (`uiBaseFontSize`) | `appearance-section.tsx:717-725` | `14` web / `15` native; clamp 10–21 (`storage.ts:48-54`) | `apply.ts:77-81` rebuilds the whole `sm…4xl` ramp by scaling `FONT_SIZE` | `design/tokens.css` defines the scale as literals | **honour-able with work** — a clamped number, and the scale becomes `calc()` over one root variable. The highest-value font row for a laptop-versus-monitor user |
-| **Content size** (`contentFontSize`) | `appearance-section.tsx:726-733` | `15` web / `16` native; clamp 10–21 (`storage.ts:55-61`) | `apply.ts:46` sets `theme.fontSize.content` **absolutely** (not scaled) — the transcript's text size | the transcript's size is a token, not a setting | **honour-able with work** — one clamped number, one variable. This is the font row a user actually reaches for |
-| **Code font** (`monoFontFamily`) | `appearance-section.tsx:734-744` | `""` = platform mono stack (`storage.ts:131`) | patched for every theme (`apply.ts:64`); read directly by the terminal (`terminal-pane.tsx:219-221`), the diff panel (`panels/diff-panel.tsx:39`,`:41`) and the diff documents | we have no code surface — no editor, no diff — so nothing would change when the user changes it | **must be disabled-with-reason** — show it in the font group, disabled, saying in the user's language that it applies to code views EnvoyDev does not have yet, and enable it with the diff/explorer slice. Live today it would be a setting that changes nothing, which is the defect this document exists to prevent |
+| **Content size** (`contentFontSize`) | `appearance-section.tsx:726-733` | `15` web / `16` native; clamp 10–21 (`storage.ts:55-61`) | `apply.ts:46` sets `theme.fontSize.content` **absolutely** (not scaled) — the transcript's text size | `contentFontSize` on `CoderSettings` (clamp 10–21, desktop default 15); Appearance row under Theme; `apps/desktop/src/design/applyContentFontSize.ts` writes `--font-size-content` on the document root (`apps/desktop/src/main.tsx`) | **honour-able now** — it is done. The phone does not offer the row yet. |
+| **Code font** (`monoFontFamily`) | `appearance-section.tsx:734-744` | `""` = platform mono stack (`storage.ts:131`) | patched for every theme (`apply.ts:64`); read directly by the terminal (`terminal-pane.tsx:219-221`), the diff panel (`panels/diff-panel.tsx:39`,`:41`) and the diff documents | DiffView and the explorer exist, but `--font-size-code` is a token, not a setting — changing a code-font row would still change nothing until that token is wired | **must be disabled-with-reason** — show it in the font group, disabled, saying in the user's language that the code-font setting is not offered yet. Live today it would be a setting that changes nothing, which is the defect this document exists to prevent |
 | **Code size** (`codeFontSize`) | `appearance-section.tsx:745-752` | `12`; clamp 9–22 (`storage.ts:62-64`) | `apply.ts:47`,`:65`,`:82` — also derives diff line-height as `round(size × 1.5)` | as above | **must be disabled-with-reason** — same reason, same slice as Code font |
 | **Highlight theme** (`syntaxTheme`) | `appearance-section.tsx:467-503` | `"one"` (`storage.ts:135`); 8 options from `packages/highlight/src/themes.ts:36-45`, with **raw English labels, not i18n** | `apply.ts:89`,`:97` `resolveSyntaxColors(syntaxTheme, colorScheme)` patches `theme.colors.syntax` for light and dark | nothing in this repo highlights code | **must be disabled-with-reason** — and note that Paseo's option labels are published theme names (GitHub, Dracula, Nord…), so unlike almost all copy they must **not** be translated when we do enable it |
 
-**Section verdict: `honour-able with work`.** The largest honest win in the document: five rows we can
-take (theme, reasoning expansion, tool-call level, interface size, content size), two that must ship
-disabled (the code rows), and four rows that are N/A. "With work" rather than "now" because three of
-the five need a real projection or scaling layer. **Order matters, and it is §8.2**: theme first,
-because a light-mode user is currently stuck with whatever their OS says.
+**Section verdict: `honour-able with work`.** Theme and content size are **honour-able now**. Reasoning
+expansion, tool-call level and interface size still need work; the two code rows must ship disabled;
+four rows are N/A.
 
 ### 4.3 `layout`
 
@@ -415,6 +425,35 @@ work`). The lesson this group carries is the one §9 exists to state: **the gate
 they are fields on a schema, not because a settings page renders them.** A coverage rule built only on
 "what the settings screens touch" would have missed them entirely, and they are precisely the kind of
 setting that gets half-implemented.
+
+### 4.12 Sections and fields Paseo added after the snapshot
+
+These are the rows the gate now finds in the current sibling checkout. Citations are the current
+files, not the `d1b705a0c` snapshot the rest of §4 still carries.
+
+#### App sections
+
+| section | what it renders | EnvoyDev today | verdict |
+|---|---|---|---|
+| `sidebar` | `SidebarNavSection` (`settings-screen.tsx:172-177` → `sidebar-nav-section.tsx:185-191`): per header and footer item a switch and move up/down (`:158-181`) | our rail is a fixed History row (`apps/desktop/src/components/sidebar-nav.tsx`), search, the project list, and a footer of pair / settings / theme (`CoderSidebar.tsx:303-324`). There is no preference to reorder or hide those rows | **not applicable** |
+| `chat` | `ChatSection` (`settings-screen.tsx:178` → `chat/chat-section.tsx:15-68`): `autoExpandReasoning`, `chatDisplay`, and desktop-only `chatOutlineEnabled` | the thought row already collapses (§4.2); consecutive tools already group (`apps/desktop/src/state/transcript.ts:53-60`,`:454-460`); there is no outline | **honour-able with work** — reasoning expansion is the takeable row; display needs work; the outline is N/A |
+| `terminal` | `TerminalSection` (`settings-screen.tsx:179-184` → `terminal/terminal-section.tsx:10-50`): the `terminalScrollbackLines` field, moved here from the snapshot's `general` page | no terminal pane | **not applicable** — same fact as the `terminalScrollbackLines` row in §4.1. This id is the app-scope page, distinct from host `terminals` (§5.10) |
+| `browser` | `BrowserDataSection` (`settings-screen.tsx:185-191`, `desktopOnly` → `desktop/browser/settings/browser-data-section.tsx:12-79`): clear the in-app browser profile | we open no in-app browser and hold no browser profile. The agent `browserTools` opt-in lives on the host page (`host-page.tsx:294`) and is already **not applicable** in §6 | **not applicable** |
+| `files` | `FilesSection` (`settings-screen.tsx:199` → `files-section.tsx:28-52`): which claiming panel opens each file type, writing `filePanelAssociations` | the explorer is one files panel (`apps/desktop/src/state/coderStore.ts:1055-1060` lists one folder). There is no second panel competing for a type | **not applicable** |
+
+#### App settings
+
+| setting | render · control | default | what it does | EnvoyDev today | verdict |
+|---|---|---|---|---|---|
+| **Content width** (`contentMaxWidth`) | `appearance-section.tsx:344-369`, rendered `:695-698` (numeric field + reset) | `null` follows `820` (`storage.ts:93`,`:153`; `styles/theme.ts:648`); clamp 600…4000 (`storage.ts:76-77`) | chat and markdown measure: `agent-stream/view.tsx:353` → `resolveContentMaxWidth` (`storage.ts:500-501`) | `--content-max-width: 820px` (`apps/desktop/src/design/tokens.css:112`) is already the transcript and composer measure (`apps/desktop/src/styles.css:2042`,`:2053`) | **honour-able now** — one clamped number (null = the current token), one Appearance row, and writing the custom property. No protocol change: this is a shell measure |
+| **Sidebar footer items** (`sidebarFooterItems`) | footer card of `sidebar-nav-section.tsx:185-191`; read at `sidebar-nav/use-sidebar-nav-items.ts:16` | `[]` = default order, all visible (`storage.ts:102`,`:160`) | which footer nav rows show, and in what order | our footer is three fixed icon buttons (pair, settings, theme) (`CoderSidebar.tsx:303-324`) | **not applicable** — same structural reason as `sidebarNavItems` |
+| **Chat display** (`chatDisplay`) | `chat-section.tsx:52-57` (dropdown: `full` / `collapseToolCalls` / `collapseTurns`) | `"collapseTurns"` (`storage.ts:106`,`:163`) | how much of a turn the stream collapses: `agent-stream/view.tsx:351`,`:533` | consecutive tools already collapse into one expandable row (`transcript.ts:454-460`); a turn is not a collapsible unit, and there is no preference | **honour-able with work** — the tool-group half exists; the work is a three-value preference plus the `full` and `collapseTurns` projections |
+| **Send shortcut** (`sendShortcut`) | `general/sending-section.tsx:42-49` (dropdown: `enter` / `mod-enter`; hidden when shortcuts are unavailable) | `"enter"` (`storage.ts:109`,`:166`) | which chord sends: `composer/input/input.tsx:100-104` | the composer already sends on Enter and keeps Shift+Enter as a newline (`apps/desktop/src/components/TaskPane.tsx:1484-1488`). There is no preference, so Cmd/Ctrl+Enter does nothing | **honour-able now** — one enum, one General row, and the composer's existing Enter branch honouring `mod-enter`. No protocol change |
+| **File panel associations** (`filePanelAssociations`) | `files-section.tsx:28-52` via `file-panels/associations.ts:17-22` | `{}` (`storage.ts:110`,`:167`) | remembers which claiming panel opens a selector | one explorer panel; nothing to associate | **not applicable** |
+
+**Group verdict for the new app sections:** `sidebar`, `terminal`, `browser` and `files` are
+`not applicable`. `chat` is `honour-able with work`. Of the new fields, `contentMaxWidth` and
+`sendShortcut` are the two honest cheap wins.
 
 ## 5. Host-scope settings
 
@@ -687,6 +726,33 @@ different directions, and both are examples of what §7.2 says we must not becom
 **unsandboxed** — the page says so itself (`settings.plugins.trustedDescription`, `en.ts:2037-2039`) —
 and we would state our own sandbox position before copying the extension points.
 
+### 5.12 `voice`
+
+`HostVoicePage` — `screens/settings/voice/voice-page.tsx:43`, dispatched at `settings-screen.tsx:273`.
+Registered as a host section at `:249`.
+
+Paseo's page configures **host speech**: dictation and voice-mode on/off (`voice-page.tsx:70-75`,
+`:121-144`), then per-site provider settings the daemon stores under `features`. The helpers the
+gate sees are in `voice-settings.ts`: `provider` (`:58`), speech `model` (`:59`), `hasApiKey` (`:63`),
+`baseUrl` (`:64`). The `json` hit at `:15` is the extractor matching `config.json` in a comment, not a
+setting.
+
+Our dictation is the window's Web Speech API (`apps/desktop/src/composer/voice-dictation.ts:29-38`,
+`:45-51`). The mic is omitted when that API is absent (`TaskPane.tsx:1514`), and a start that still
+fails raises `task.composer.voice.unsupported` (`:1551`). There is no host STT, no TTS, no
+OpenAI-compatible speech endpoint, and no voice-mode conversation.
+
+| item | what Paseo stores | EnvoyDev today | verdict |
+|---|---|---|---|
+| `provider` | `"local"` / `"openai"` / unknown for each speech site (`voice-settings.ts:31-41`,`:58`) | the window uses the browser recognizer; we do not choose a host speech provider | **not applicable** |
+| speech `model` | the STT/TTS model id on that site (`voice-settings.ts:32-37`,`:59`) | no host speech model. This is **not** the agent model picker | **not applicable** |
+| `hasApiKey` | whether the OpenAI-compatible site already has a key (`voice-settings.ts:35`,`:63`) | we store no speech API key | **not applicable** |
+| `baseUrl` | optional OpenAI-compatible speech base URL (`voice-settings.ts:36`,`:64`) | no speech HTTP client | **not applicable** |
+| `json` | not a setting — `voice-settings.ts:15` says each site "carries its own provider settings in config.json", and F4 reads `config.json` as `config.json` | nothing to honour | **not applicable** — a coverage-extractor false positive, recorded so the gate's hit has a verdict rather than a silent skip |
+
+**Section verdict: `not applicable`.** Copying the page would offer host speech providers we do not
+run. Window dictation is already the honest control, and it already refuses when the API is missing.
+
 ---
 
 ## 6. Daemon config keys with no settings-screen control
@@ -697,6 +763,10 @@ file/CLI/environment configuration and are **not settings** in Paseo's own produ
 them, so there is no control to copy and no user expectation to meet. The gate enforces every one of
 them anyway, because the rule it implements is "the doc accounts for what Paseo's source declares",
 and a doc that quietly skipped eight declared fields would be a doc nobody could check.
+
+The last five rows were added after that snapshot. `idleRuntimeCleanup`, `resumeOnStartup` and
+`resumePrompt` **do** have host-page cards now (`host-page.tsx:296-297`); they sit here because they
+are daemon keys the gate reads from the schema, and their verdicts are the ones §5 would give.
 
 | key | read site | what it does | EnvoyDev today | verdict |
 |---|---|---|---|---|
@@ -719,11 +789,18 @@ and a doc that quietly skipped eight declared fields would be a doc nobody could
 | `hostnames` | `server/hostnames.ts:53-54` | which `Host` headers the daemon's HTTP surface accepts: `true` = any, `[]`/absent = localhost and IPs | our daemon is loopback-only and reached over the family's attach transport (`packages/host-bridge`), not by a browser | **not applicable** |
 | `trustedProxies` | `server/config.ts:452`,`:541`; `server/service-proxy.ts:309` | which upstream proxies the daemon believes about client identity | nothing proxies us; the local scope key is granted only to loopback (`host-bridge/src/index.ts:582-590`) | **not applicable** |
 | `catalogRefreshTimeoutMs` | `bootstrap.ts:910` (`onFieldChange`) → `config.ts:641` | how long a provider-catalogue refresh may take before it is abandoned | no provider catalogue to refresh | **not applicable** |
+| `idleRuntimeCleanup` | `bootstrap.ts:602`,`:2080-2085` → idle cleanup `setEnabled`; host card `idle-runtime-cleanup-card.tsx:14-21` on `host-page.tsx:297` | host-wide switch, default on (`idleRuntimeCleanup !== false`), that tears down idle agent runtimes | we already keep an auth-tax session idle for `IDLE_KEEPALIVE_MS` (10 minutes) then drop it (`apps/desktop/src/daemon/runs.ts:50-56`,`:263`). There is no preference, and non-auth-tax agents still finish on the first empty-queue turn | **honour-able with work** — the timeout exists; the work is a boolean on `CoderSettings`, a host/general row, and applying it at the keep-alive site. Default-on matches Paseo |
+| `resumeOnStartup` | `bootstrap.ts:603`,`:1047-1058`; default on (`config.ts:840-842`); host card `restart-recovery-card.tsx:19-40` on `host-page.tsx:296` | after a daemon restart, re-dispatch agents that were working, with `resumePrompt` | a restart **reports** interrupted runs and closes the books (`apps/desktop/src/daemon/serve.ts:297-305`; `reconcile.ts:67-72`). User-initiated Resume already rejoins a session (`runs.ts:1003-1005`; `TaskPane.tsx:601-602`,`:913`). Boot does not auto-continue work | **honour-able with work** — Resume exists; the work is a boot pass that re-sends eligible sessions, plus a preference defaulting to off until that pass is proven. Auto-continuing without that proof would hide the interruption the boot report exists to show |
+| `resumePrompt` | `bootstrap.ts:604`,`:1051`; default `"Resume working."` (`config.ts:843`); edited on the same recovery card (`restart-recovery-card.tsx:16`,`:26-31`) | the prompt restart recovery sends when `resumeOnStartup` continues an agent | no auto-resume prompt, because boot does not auto-resume | **honour-able with work** — one string, paired with `resumeOnStartup`; useless as a live control until that pass exists |
+| `features` | `MutableDaemonConfigSchema` (`packages/protocol/src/messages.ts:252`); Voice page patches (`voice-page.tsx:70-75`) | speech-site settings: dictation / voice-mode enablement and per-site provider fields (§5.12) | no host speech stack | **not applicable** |
+| `envOverrides` | `messages.ts:253`; Voice page reads it to lock fields an environment variable already set (`voice-page.tsx:103`) | which speech config paths the process environment overrides | no speech config, so no speech environment lock | **not applicable** |
 
-**The honest summary of this section:** every key here is `not applicable` except
-`appendSystemPrompt` (upstream work) and `agentProfiles` (our work, split). Two of them —
-`terminalProfiles` and `agentProfiles` — are also the document's best examples of Paseo's own
-settings debt, and §9 says why that matters to us.
+**The honest summary of this section:** the snapshot keys are `not applicable` except
+`appendSystemPrompt` (upstream work) and `agentProfiles` (our work, split). The keys Paseo added
+since then split the same way: `features` and `envOverrides` are speech and N/A;
+`idleRuntimeCleanup`, `resumeOnStartup` and `resumePrompt` are honour-able with work. Two of the
+snapshot keys — `terminalProfiles` and `agentProfiles` — are also the document's best examples of
+Paseo's own settings debt, and §9 says why that matters to us.
 
 ---
 
@@ -1358,10 +1435,13 @@ machine; `agent-catalog.test.ts` and `models.test.ts` pin the argv, the model en
 **What is *not* claimed, deliberately:** `capabilities.approvals` was left `false` for all three new
 agents. The old entries had inherited `true` from flags belonging to a command this build never ran, and a
 live turn through the Claude bridge in its own asking mode ran a shell tool call without raising
-`session/request_permission` — so the one thing the flag asserts was not observed. Thinking levels for the
-three were **read but not wired** (the bridge's `effort` option, Codex's `reasoning_effort`, and Cursor's
-reasoning-in-the-model-id); the pill stays disabled with our reason rather than sending a level whose
-effect nobody measured.
+`session/request_permission` — so the one thing the flag asserts was not observed. Thinking levels:
+Claude's `effort` is wired (`packages/agent-catalog/src/session-options.ts:424-433`,
+`HARNESS_THINKING_DELIVERY`). Codex and Cursor are measured-none
+(`packages/agent-catalog/src/session-options.ts:518-538`): Codex's 2026-09-26 measurement offered no
+settable `thought_level` and refused every `reasoning_effort` set; Cursor publishes no `thought_level`
+option and carries reasoning in the model id. The pill stays disabled with the agent's reason rather
+than sending a level the protocol does not take.
 
 ### 7.9 Which part is missing: availability as five states, and the `PATH` they are found on
 
@@ -4257,11 +4337,12 @@ user sees; both are what make the two rows above honest rather than approximatel
 
 **Buys the user:** light mode, and text they can read.
 
-* `theme: "light" | "dark" | "system"` (default `"system"`), written to
-  `document.documentElement.dataset.theme`; `design/tokens.css:117`,`:155-156` already has both
-  variants and the media-query fallback.
+* `theme: "light" | "dark" | "system"` (default `"dark"`), written to
+  `document.documentElement.dataset.theme` (`apps/desktop/src/design/applyTheme.ts:20-25`);
+  `design/tokens.css:117`,`:155-156` already has both variants and the media-query fallback.
+  Theme is **honour-able now**.
 * `uiBaseFontSize` and `contentFontSize`: two clamped numbers, applied as root custom properties over
-  the existing scale.
+  the existing scale. Content size is **honour-able now** (shipped); interface size stays deferred.
 * One **Appearance** heading in the pane holding all three.
 * `autoExpandReasoning` goes in the same slice — one boolean, `run.thought` is already on the wire,
   and the transcript row already exists (`transcript.ts:39`,`:150-158`).
@@ -4417,24 +4498,30 @@ effect depends on real machinery — the rows that turn "add a switch" into a we
 `scripts/check-settings-parity.mjs` (`npm run settings:check`) reads Paseo's source and fails when a
 registered section or a discovered setting has no verdict line here. It **prints what it measured and
 where it is blind**, because a check whose limits are unstated invites people to read green as
-complete. Its three blind spots, and two of this document's own:
+complete. Its four blind spots, and three of this document's own:
 
 **The gate's blind spots** (also printed by the script on every run):
 
 1. **A computed key is invisible.** The "keys read or written from the settings surface" extractor
    reads `updateSettings({ … })`, `patchConfig({ … })` and `settings.x` / `config.x` literally, at the
    literal's own depth, and understands both `{ key: value }` and shorthand `{ key }`. A patch built by
-   a helper names no key it can read, and there are exactly **two** such call sites in the current
-   tree: `patchConfig(createBrowserToolsPatch(next))` (`browser-tools-card.tsx:22`) and
-   `patchConfig(buildAcpProviderConfigPatch(entry))` (`providers-section.tsx:402`). Both are named by
-   `file:line` in every run's output along with the count — 37 call sites read, 2 unreadable — so the
-   list is short enough to actually read, which is the only reason it is printed at all.
+   a helper names no key it can read, and there are **three** such call sites in the current
+   tree: `patchConfig(createBrowserToolsPatch(next))` (`browser-tools-card.tsx:22`),
+   `patchConfig(buildAcpProviderConfigPatch(entry, supportsHopliteProvider))`
+   (`providers-section.tsx:419`), and `patchConfig(next)` (`restart-recovery-card.tsx:27`). All three
+   are named by `file:line` in every run's output along with the count — 41 call sites read, 3
+   unreadable — so the list is short enough to actually read, which is the only reason it is printed
+   at all.
 2. **Declared shape is not effect.** The app- and daemon-scope lists come from `AppSettings` /
    `Settings` / `DesktopSettings` / `MutableDaemonConfigSchema`, so the coverage set is a **superset**
    of what a user can click: a field declared and never rendered is in the set on purpose (§4.11 is
    four of them). That is the deliberate direction — it forces "stored and never shown" to be
    documented — but it means "in the doc" does not imply "in a UI".
-3. **A verdict is proven present, never proven true — and the phrase only has to appear on the line.**
+3. **A comment can look like a read.** F4 blanks strings, then matches `config.<k>` on the remaining
+   line. `voice-settings.ts:15` is a comment that says `config.json`, so `json` entered the coverage
+   set. §5.12 gives that hit a **not applicable** verdict rather than teaching the extractor to skip
+   comments in this pass.
+4. **A verdict is proven present, never proven true — and the phrase only has to appear on the line.**
    The check proves that a line naming the setting also carries one of the four phrases. It cannot see
    *how* the phrase is used: a row that denies it in prose — "this is not `honour-able now` because the
    effect site does not exist" — satisfies the check exactly as well as one that gives it. That is a
@@ -4447,12 +4534,12 @@ complete. Its three blind spots, and two of this document's own:
 
 **This document's own limits**, stated so nobody has to discover them:
 
-4. **One page is not inventoried row by row: `screens/project-settings-screen.tsx` (1273 lines).** It is
+5. **One page is not inventoried row by row: `screens/project-settings-screen.tsx` (1273 lines).** It is
    reached from the *projects row*, not from `HOST_SECTION_ITEMS` (`settings-screen.tsx:191-203`), so
    the gate cannot enumerate it and §5.2 records that as a limit rather than pretending otherwise. It
    is the per-repo config surface — commands, metadata prompts, worktree rules — and it needs its own
    pass before we build the per-project screen.
-5. **The gate itself is not typechecked, and neither is any other gate in this repo.**
+6. **The gate itself is not typechecked, and neither is any other gate in this repo.**
    `tsconfig.unchecked.json` exists to cover "the code `tsc -b` otherwise never sees", and it
    `include`s `scripts/**/*.ts` with no `allowJs` — so `scripts/check-settings-parity.mjs` is **not** in
    its program. Measured, not assumed: `npx tsc -p tsconfig.unchecked.json --listFiles --noEmit` lists
@@ -4461,7 +4548,7 @@ complete. Its three blind spots, and two of this document's own:
    round expected the script to be typechecked there, and it is not, so it is recorded here instead of
    claimed in a commit message. What stands in for a typecheck is that §"the gate can fail" below is a
    run the reader can repeat.
-6. **The 43 individual shortcut rows are counted as a group, not enumerated.** Paseo's bindings are a
+7. **The 43 individual shortcut rows are counted as a group, not enumerated.** Paseo's bindings are a
    `const` array in `keyboard-shortcuts.ts`, not fields of a settings schema, so the gate cannot see
    them and neither does its coverage set. They were enumerated for §4.5 by reading
    `keyboard-shortcuts.ts:1666-1723` and the binding table, including the 76-binding total, the 11

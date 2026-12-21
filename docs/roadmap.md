@@ -156,15 +156,21 @@ Design + next UX plan: [`docs/envoydev-collaboration.md`](envoydev-collaboration
 **M6 — packaging.** *Proves:* the app installs and starts on all three platforms, with evidence
 in CI rather than unit tests only.
 
-> **What exists today (unsigned builders + resource checks):**
-> * macOS: `scripts/build-dmg.sh` → Tauri `dmg,app` (unsigned unless you export signing into Tauri yourself)
-> * Windows: `scripts/build-exe.ps1` → NSIS (unsigned)
-> * Linux: `scripts/build-linux.sh` → `deb` + AppImage (not rpm)
-> * Release workflow: stage bundle + `check-bundle-resources` / installer-script checks — **not** a full
->   `tauri build`, **not** signed/notarised installers, **not** an install-and-launch smoke per OS
+> **What exists today:**
+> * macOS: `scripts/build-desktop.sh` → Tauri `dmg,app`. **Requires Developer ID** (`require_apple_signing_env`);
+>   missing or placeholder credentials abort the build. Signing and notarization run on a Mac that holds the
+>   credentials — CI does not hold Apple secrets and does not produce a notarized DMG.
+> * Windows: `scripts/build-desktop.ps1` → NSIS (**unsigned**; no Authenticode)
+> * Linux: `scripts/build-linux.sh` → `deb` + AppImage (**unsigned**; not rpm)
+> * Path check: `node scripts/check-signing-path.mjs` (file-only, no secrets) in `gates` and the release workflow
+> * Linux install smoke: `scripts/smoke-linux-install.sh` installs a `.deb` or runs an AppImage and checks the
+>   process starts. The release workflow runs that job on `workflow_dispatch` only (full `tauri build` + xvfb).
+> * Tag release workflow: stage bundle + `check-bundle-resources` / installer-script / signing-path checks —
+>   **not** a signed/notarised CI build, **not** an install-and-launch smoke on macOS or Windows
 >
-> **Still open for M6 acceptance:** Apple signing + notarization, Windows code signing, optional rpm/msi
-> if we choose to ship them, and CI that installs the package and launches the app on each platform.
+> **Still open for M6 acceptance:** notarized macOS CI (needs Apple secrets this repo will not require),
+> Windows code signing, optional rpm/msi if we choose to ship them, and CI that installs the package and
+> launches the app on macOS and Windows. Linux install smoke is scripted; tag CI still does not run it.
 >
 > **Daemon lifetime (M6 second half) — mostly landed.** App-managed by default; opt-in OS service
 > (claim `managedBy`, payload, health/heartbeat, bounds, reconcile, drain, supervisor units, Settings
@@ -178,12 +184,12 @@ Ordered after the 2026-09 composer-honesty sprint (gates green, Resume UI, Claud
 | --- | --- | --- |
 | Done | **Appearance: theme** | Settings → Appearance; `theme` on `CoderSettings`; `applyTheme` / light palette already in CSS |
 | Done | **Transcript: group tools + emit `run.diff`** | Consecutive tools collapse; daemon emits `run.diff` from write/edit paths before `run.ended` |
-| Next | **Appearance: content size** | Font ramp + `contentFontSize` — deferred from theme slice (`settings-parity.md` §8.2) |
-| Next | **Codex / Cursor thinking honesty** | Claude `effort` wired. Codex rejects `reasoning_effort` today; Cursor has no `thought_level` |
+| Done | **Appearance: content size** | Settings → Appearance; `contentFontSize` on `CoderSettings`; `applyContentFontSize` writes `--font-size-content`. Interface ramp (`uiBaseFontSize`) still deferred |
+| Done | **Codex / Cursor thinking honesty** | Claude `effort` wired. Codex and Cursor recorded as `none` (`packages/agent-catalog/src/session-options.ts:518-538`): Codex rejects `reasoning_effort`; Cursor has no `thought_level` |
 | Release | **Mobile store: device screenshots + deploy privacy** | Listing URLs filled; re-capture shots at store sizes; deploy `EnvoyMesh/sites/privacy.html` to homeclaw |
-| Release | **M6 signing + install smoke** | Unsigned builders exist; signing/notarization and CI install-launch still owed |
+| Release | **M6 signing + install smoke** | macOS `build-desktop.sh` requires Developer ID locally; Windows/Linux stay unsigned. Signing-path check + Linux smoke script landed; notarized CI and macOS/Windows install-launch still owed |
 | Done | **M5 Team job from project (§13)** | Project create sheet + crew Start gate — `envoydev-collaboration.md` §13 |
-| Polish | **History / sidebar nav render** | Model done; UI thin (`paseo-feature-parity` #7) |
+| Done | **History / sidebar nav render** | Rail History row + `HistoryView`; unscoped `listRuns` walks transcript index (`historyAll`) |
 
 ## Explicitly not planned
 

@@ -121,6 +121,15 @@ describe("the settings patch, as the daemon reads it", () => {
     const reopened = await CoderStore.open({ paths: b.paths });
     expect(reopened.settings().theme).toBe("light");
   });
+
+  it("stores the Appearance chat text size the picker chose", async () => {
+    const b = await bench();
+    expect(b.store.settings().contentFontSize).toBe(15);
+    await b.store.updateSettings({ contentFontSize: 18 });
+    expect(b.store.settings().contentFontSize).toBe(18);
+    const reopened = await CoderStore.open({ paths: b.paths });
+    expect(reopened.settings().contentFontSize).toBe(18);
+  });
 });
 
 describe("where a new task's defaults come from", () => {

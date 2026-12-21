@@ -92,7 +92,17 @@ export type TranscriptEntry =
    * the pane renders the key in whatever language the *user* chose — including when that choice
    * changes while the transcript is on screen.
    */
-  | { kind: "note"; id: string; notice: Notice; tone: "quiet" | "warn" | "error" };
+  | {
+      kind: "note";
+      id: string;
+      notice: Notice;
+      tone: "quiet" | "warn" | "error";
+      /**
+       * Paths from `run.diff`, when this note is that headline. Kept so the pane can expand and open
+       * each file in DiffView — the count sentence alone is not enough to review.
+       */
+      files?: readonly { path: string; added: number; removed: number }[];
+    };
 
 export interface Transcript {
   entries: TranscriptEntry[];
@@ -385,17 +395,17 @@ export function buildTranscript(events: readonly RunEvent[]): Transcript {
 
       case "run.diff": {
         breakAnonymousRun();
-        const files = event.files.length;
+        const count = event.files.length;
         entries.push({
           kind: "note",
           id: `d${event.seq}`,
-          // A diff is a headline about files, not a list of paths: "3 files changed" is what a user
-          // reads; the paths belong in the expanded view.
+          // Headline is the count; `files` is what the expanded control opens in DiffView.
           notice:
-            files === 1
+            count === 1
               ? localNotice("run.diff.one")
-              : localNotice("run.diff.many", { count: files }),
+              : localNotice("run.diff.many", { count }),
           tone: "quiet",
+          files: event.files,
         });
         break;
       }

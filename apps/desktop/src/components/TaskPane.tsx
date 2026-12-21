@@ -127,6 +127,7 @@ import { ApprovalChoices } from "./ApprovalChoices.js";
 import { ComposerControls } from "./ComposerControls.js";
 import { AttachButton, AttachmentTray } from "./ComposerAttach.js";
 import { PlanCard } from "./PlanCard.js";
+import { RunDiffNote } from "./RunDiffNote.js";
 import { ToolCard, type ToolOpenView } from "./tools/ToolCard.js";
 import {
   ExplorerSidebar,
@@ -2060,6 +2061,21 @@ function TranscriptRow(props: {
       );
 
     case "note":
+      if (entry.files !== undefined && entry.files.length > 0) {
+        return (
+          <li className={`row row--note row--note-${entry.tone}`}>
+            <RunDiffNote
+              notice={entry.notice}
+              files={entry.files}
+              onOpenPath={
+                props.onOpenPath !== undefined
+                  ? (path) => props.onOpenPath?.(path, "diff")
+                  : undefined
+              }
+            />
+          </li>
+        );
+      }
       return (
         <li className={`row row--note row--note-${entry.tone}`}>
           <p className="row__meta">{localize(t, entry.notice)}</p>

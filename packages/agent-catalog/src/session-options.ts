@@ -472,11 +472,11 @@ const NOT_LAUNCHABLE =
  * Their `capabilities.thinking` is false, so the reason on screen is ours ("not wired up yet") rather than
  * a statement about the agent.
  *
- * The three agents reached over ACP — `claudecode`, `codex`, `cursor` — also get `"session"`, and there
- * it means something stronger: a session **is** observable, so the record will fill in, and what each
- * entry's `source` carries is what was seen on the wire. None of the three has a delivery yet, which is
- * a fact about our build: the pill is disabled with our reason even while the values behind it are the
- * agent's own.
+ * ACP agents differ on thinking:
+ *   * Claude — `"session"` until observed; delivery wired (`effort` in `HARNESS_THINKING_DELIVERY`).
+ *   * Codex — `"none"` from the 2026-09-26 measurement (no settable `thought_level`; every
+ *     `reasoning_effort` set refused). No delivery.
+ *   * Cursor — `"none"`; effort lives in model ids. No delivery.
  */
 export const HARNESS_THINKING: Readonly<Record<HarnessId, AgentThinking>> = {
   "envoy-harness": {
@@ -512,19 +512,19 @@ export const HARNESS_THINKING: Readonly<Record<HarnessId, AgentThinking>> = {
       "Published per session as `{id: 'effort', category: 'thought_level'}` with default | low | " +
       "medium | high | xhigh | max (observed 2026-09-14; set exercised 2026-09-26 — see delivery).",
   },
-  // Codex: an earlier observation saw `reasoning_effort` after setting a model; on 2026-09-26 the
-  // same bridge answered no thought_level option after `set model`, and
-  // `session/set_config_option {configId:'reasoning_effort'}` came back `-32602 Invalid params` for
-  // every level tried. No delivery until a build accepts one again.
+  // Codex: earlier builds showed `reasoning_effort` after a model set; re-measured 2026-09-26 the
+  // bridge offered no thought_level option and refused every `reasoning_effort` set. Recorded as
+  // `"none"` — that is what the protocol offered on that measurement, not a pending Ask.
   codex: {
-    kind: "session",
+    kind: "none",
     options: [],
     source:
       "Earlier (2026-09-14, @agentclientprotocol/codex-acp 1.11.0) a `reasoning_effort` select " +
       "appeared after setting a model. Re-measured 2026-09-26: after `set_config_option model` the " +
       "option list still had only mode / collaboration_mode / model, and setting `reasoning_effort` " +
-      "to low|medium|high|xhigh each returned -32602 Invalid params. Pill stays off — our build " +
-      "must not advertise a level this bridge currently refuses.",
+      "to low|medium|high|xhigh each returned -32602 Invalid params. Recorded as \"none\": the " +
+      "protocol offered no settable thought_level on that measurement. No delivery until a build " +
+      "accepts one again.",
   },
   // Cursor: no thought_level option; effort is baked into model ids. Measured, so `"none"`.
   cursor: {

@@ -255,6 +255,7 @@ a tool call is one row built from two events keyed by the agent's `callId`; an a
 where the agent paused and is *updated in place* when answered; and a missing `seq` is **reported**,
 because a transcript that silently skips a frame is how a user reads a decision they never saw.
 
-What is still placeholder: the diff *panel*. `run.diff` is emitted and renders as a one-line summary
-(`"3 files changed."`) with no way to open the files — that is the next slice, and the reason
+`run.diff` is emitted and renders as an expandable file-count note; each path opens the existing
+DiffView against the worktree as it is now (the protocol carries paths, not a frozen patch). Older
+placeholder text said there was no way to open the files — that slice is done. Remaining reason
 `run.tool` keeps its `input` and `output` rather than only a rendered string.

@@ -183,12 +183,18 @@ AppImage hit exactly that gap).
 
 * **CI runs all three OSes** (`.github/workflows/ci.yml`): peers check, typecheck, unit tests, the UI
   bundle, the smoke script, plus a Flutter job for the phone. The Windows and Linux legs are the
-  point — they are where platform assumptions fail.
-* **Installer scripts produce unsigned packages today.** `build-dmg.sh` → `dmg,app`; `build-exe.ps1` →
-  NSIS; `build-linux.sh` → `deb` + AppImage. Apple signing / notarization and Windows code signing are
-  **not** wired through those scripts yet; M6 still owes signed installers and a CI install-and-launch
-  smoke (Paseo’s Windows CI never launched the packaged app either — that gap is the bar we have to
-  clear, not a reason to claim we already cleared it).
+  point — they are where platform assumptions fail. Linux also `cargo check`s the Tauri shell after
+  installing the same apt packages `scripts/build-linux.sh` documents (plus Tauri’s usual `-dev` set),
+  so the `#[cfg(target_os = "linux")]` arms are compiled. The Flutter job pins **3.47.2**.
+* **macOS release builds require Developer ID.** `scripts/build-desktop.sh` → `dmg,app` and calls
+  `require_apple_signing_env`; missing credentials abort the build. That signing happens on a Mac that
+  holds the credentials. CI does not hold Apple secrets and does not notarize.
+* **Windows and Linux installers stay unsigned.** `scripts/build-desktop.ps1` → NSIS;
+  `scripts/build-linux.sh` → `deb` + AppImage. Windows code signing is not wired. M6 still owes a
+  CI install-and-launch on macOS and Windows (Paseo’s Windows CI never launched the packaged app
+  either — that gap is the bar we have to clear, not a reason to claim we already cleared it).
+  Linux install smoke is `scripts/smoke-linux-install.sh`; the release workflow runs it on
+  `workflow_dispatch`, not on every tag.
 * **`tauri.conf.json` `bundle.targets`** lists only what the installer scripts actually ship
   (`dmg`, `app`, `nsis`, `appimage`, `deb`). Unused targets (`msi`, `rpm`) are not advertised as
   shipping until a script builds them.

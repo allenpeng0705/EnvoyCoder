@@ -43,9 +43,9 @@ bottom of `paseo-design-decisions.md` as refinements, not as divergences.
 
 | # | Feature | Paseo's shape | Work |
 |---|---|---|---|
-| 7 | **Sidebar nav + footer** | `New workspace · History · Search · Schedules`; footer `Add project`, host picker, `Hosts`, `Help and support`, `Settings` | shortcut layer ✅ done; History model ✅ done; render rows + footer; Schedules needs its own design decision |
+| 7 | **Sidebar nav + footer** | `New workspace · History · Search · Schedules`; footer `Add project`, host picker, `Hosts`, `Help and support`, `Settings` | shortcut layer ✅ done; History render ✅ done (`HistoryView` + rail row); footer still owed; Schedules needs its own design decision |
 | 8 | **Git worktrees** | create/remove with a slug branch, ownership guard, auto-archive on merge | `coder.createTask{worktree}`, a daemon git service, row branch display |
-| 9 | **Diff / review surface** | changed files, commits, PR create/merge, forges, inline review | `run.diff` emitted from write/edit paths; still owed: a diff viewer, git in the daemon |
+| 9 | **Diff / review surface** | changed files, commits, PR create/merge, forges, inline review | `run.diff` expandable note → DiffView (current worktree); explorer Changes + git in daemon shipped. Still owed: commits / PR / forges / inline review |
 | 10 | **Multi-window** | `⌘N`, "Open in new window", one daemon many windows | Tauri window label + capability scope + a `new_window` command + the palette entry |
 | 11 | **Terminals** | PTY per task, profiles, snapshot/restore, activity | `node-pty` in the daemon, terminal RPC + stream, a pane, real `pty` capability |
 | 12 | **File explorer** | list/read/write/watch/upload/download | `coder.listFiles`/`readFile` with path safety, a dock pane |

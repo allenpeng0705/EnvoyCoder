@@ -432,6 +432,15 @@ textarea.input--multiline {
   min-width: 0;
 }
 
+.sidebar__nav {
+  padding: 0 0 4px;
+}
+
+/* Top-level nav is not nested under a project, so it does not take the tree indent. */
+.sidebar__nav .task-row__select {
+  padding-left: 10px;
+}
+
 .sidebar__attention {
   display: flex;
   align-items: center;
@@ -1223,6 +1232,41 @@ button.project__agent:hover {
   margin: 0 0 6px;
   color: var(--text);
   font-size: 15px;
+}
+
+.history {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  height: 100%;
+  overflow: auto;
+  padding: 12px 8px 16px;
+}
+
+.history__title {
+  margin: 0 10px 4px;
+  color: var(--text);
+  font-size: var(--font-size-content);
+  font-weight: 600;
+}
+
+.history__section {
+  margin-top: 8px;
+}
+
+.history__section-label {
+  padding: 8px 10px 4px;
+  color: var(--text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.history .task-row__select {
+  padding-left: 10px;
+}
+
+.history > .button {
+  align-self: flex-start;
+  margin: 8px 10px;
 }
 
 /* ── the pane: header, transcript, composer ────────────────────────────────
@@ -5365,6 +5409,70 @@ button.row__tool-path--link:focus-visible {
 
 .row--note-quiet .row__meta {
   opacity: 0.75;
+}
+
+/* run.diff expandable note — same quiet meta ink, no second card chrome */
+.run-diff-note {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2, 0.5rem);
+  min-width: 0;
+}
+.run-diff-note__toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2, 0.5rem);
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.run-diff-note__toggle:focus-visible {
+  outline: 2px solid var(--focus-ring);
+  outline-offset: 2px;
+  border-radius: var(--radius-sm);
+}
+.run-diff-note__chevron {
+  color: var(--text-faint);
+  font-size: var(--font-size-sm);
+}
+.run-diff-note__body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2, 0.5rem);
+  padding-inline-start: var(--space-2, 0.5rem);
+}
+.run-diff-note__caveat {
+  margin: 0;
+  color: var(--text-faint);
+  font-size: var(--font-size-sm);
+}
+.run-diff-note__files {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.125rem;
+}
+.run-diff-note__file {
+  justify-content: flex-start;
+  font-family: var(--font-mono);
+  font-size: var(--font-size-code);
+}
+.run-diff-note__file--inert {
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: var(--font-size-code);
+}
+.run-diff-note__failed {
+  margin: 0;
+  color: var(--status-danger);
+  font-size: var(--font-size-sm);
 }
 
 /* Failed-run reasons and cancel lines: full weight, status ink — not the quiet footnote look

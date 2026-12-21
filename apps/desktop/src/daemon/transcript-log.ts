@@ -140,3 +140,24 @@ export async function runIdsForTask(dir: string, taskId: string): Promise<string
   const index = await readIndex(dir);
   return index.tasks[taskId] ?? [];
 }
+
+/**
+ * Every run id the index still remembers, across tasks.
+ *
+ * Unscoped `coder.listRuns` used to see only this process's memory, so History after a restart
+ * was empty even though the transcripts were still on disk. Flattening the index is what makes
+ * that list the same list a later process can still show.
+ */
+export async function runIdsAll(dir: string): Promise<string[]> {
+  const index = await readIndex(dir);
+  const ids: string[] = [];
+  const seen = new Set<string>();
+  for (const taskIds of Object.values(index.tasks)) {
+    for (const id of taskIds) {
+      if (seen.has(id)) continue;
+      seen.add(id);
+      ids.push(id);
+    }
+  }
+  return ids;
+}

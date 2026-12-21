@@ -154,10 +154,11 @@ import {
   readTranscript,
   rememberRun,
   resumableSessionId,
+  runIdsAll,
   runIdsForTask,
   transcriptFile,
 } from "./transcript-log.js";
-import { isFileMutatingTool, pathFromToolInput } from "../state/tool-buckets.js";
+import { isFileMutatingTool, pathFromToolInput, relativeToTaskCwd } from "../state/tool-buckets.js";
 import { activeParticipant, harnessForRun, hostIdForRun } from "./collaboration.js";
 
 export interface RunManagerDeps {
@@ -1210,6 +1211,36 @@ export class RunManager {
     return runs.slice(-limit);
   }
 
+  /**
+   * Every run the daemon can still show, newest first.
+   *
+   * Unscoped `list()` is this process only, so a restart emptied History even though the
+   * transcripts were still on disk. The index, each task's latest id, and live memory are
+   * collected the same way `history(taskId)` does, then recalled and ordered by start.
+   */
+  async historyAll(limit = RunManager.RECENT_LIMIT): Promise<AgentRun[]> {
+    const ids: string[] = [];
+    const seen = new Set<string>();
+    const add = (id: string): void => {
+      if (seen.has(id)) return;
+      seen.add(id);
+      ids.push(id);
+    };
+    for (const id of await runIdsAll(this.deps.paths.transcriptsDir)) add(id);
+    for (const task of this.deps.store.tasks({ includeArchived: true })) {
+      if (task.runId !== undefined) add(task.runId);
+    }
+    for (const run of this.list()) add(run.id);
+    const runs: AgentRun[] = [];
+    for (const id of ids) {
+      await this.recall(id);
+      const run = this.get(id);
+      if (run !== undefined) runs.push(run);
+    }
+    runs.sort((a, b) => Date.parse(b.startedAt) - Date.parse(a.startedAt));
+    return runs.slice(0, limit);
+  }
+
   /** The session to rejoin, including one that lives only in a transcript from before this process. */
   private async sessionToResume(
     taskId: string,
@@ -2093,7 +2124,10 @@ export class RunManager {
    */
   private noteTouchedFile(live: LiveRun, name: string, kind: string | undefined, input: unknown): void {
     if (!isFileMutatingTool(name, kind)) return;
-    const path = pathFromToolInput(input);
+    const raw = pathFromToolInput(input);
+    if (raw === undefined) return;
+    // Store relative to the task cwd so `coder.readWorktreeDiff` can open the path later.
+    const path = relativeToTaskCwd(live.launch.cwd, raw);
     if (path === undefined) return;
     if (live.touchedFiles.has(path)) return;
     live.touchedFiles.set(path, { added: 0, removed: 0 });

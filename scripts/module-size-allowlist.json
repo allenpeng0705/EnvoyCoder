@@ -85,6 +85,41 @@
       "path": "packages/agent-catalog/src/index.ts",
       "lines": 1442,
       "reason": "The agent catalogue and its two tiers; separating catalogue data from lookup logic is the follow-up. Outstanding."
+    },
+    {
+      "path": "apps/desktop/src/daemon/collab-handlers.ts",
+      "lines": 1138,
+      "reason": "M5 team/job RPC handlers kept beside service.ts. Pre-existing over-cap debt (unchanged from HEAD); extracting join, offer delivery and run launch into their own handler modules is the follow-up. Outstanding."
+    },
+    {
+      "path": "apps/desktop/src/daemon/git.ts",
+      "lines": 805,
+      "reason": "Daemon git method handlers. Pre-existing, five lines over the cap and unchanged from HEAD; extracting the stash family is the follow-up. Outstanding."
+    },
+    {
+      "path": "apps/desktop/src/daemon/jobs.ts",
+      "lines": 892,
+      "reason": "Job and JobStep ledger, offers and scheduler. Pre-existing over-cap debt (unchanged from HEAD); splitting the failure machine from the ledger is the follow-up. Outstanding."
+    },
+    {
+      "path": "apps/desktop/src/daemon/serve.ts",
+      "lines": 844,
+      "reason": "Daemon boot, claim and shutdown. Pre-existing over-cap debt (unchanged from HEAD); extracting the boot report and claim lifecycle is the follow-up. Outstanding."
+    },
+    {
+      "path": "apps/desktop/src/daemon/teams.ts",
+      "lines": 946,
+      "reason": "Team roster, team token and per-member join secrets. Pre-existing over-cap debt (unchanged from HEAD); splitting token minting from roster persistence is the follow-up. Outstanding."
+    },
+    {
+      "path": "apps/desktop/src/daemon/work-engine.ts",
+      "lines": 931,
+      "reason": "Work Engine tickets, triage and the effect outbox. Pre-existing over-cap debt (unchanged from HEAD); splitting the outbox from ticket state is the follow-up. Outstanding."
+    },
+    {
+      "path": "packages/host-bridge/src/index.ts",
+      "lines": 813,
+      "reason": "The public barrel for mesh attach, pairing and the daemon host. Pre-existing, thirteen lines over the cap and unchanged from HEAD; moving the mesh re-export group to its own barrel is the follow-up. Outstanding."
     }
   ]
 }

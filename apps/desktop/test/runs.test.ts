@@ -1747,6 +1747,33 @@ describe("the thinking level a run is started at", () => {
     expect(b.events).toEqual([]);
   });
 
+  it("refuses a level for Codex, which measured no settable thought_level", async () => {
+    // 2026-09-26: after `set_config_option model` the option list still had no thought_level, and
+    // every `reasoning_effort` set returned `-32602`. A chosen level is refused before spawn, same
+    // as `envoy-harness`.
+    const b = await bench({ harness: "codex" });
+    const wire = await b.manager
+      .start({ taskId: b.taskId, prompt: "hi", thinkingLevel: "high" })
+      .then(() => undefined, (error: unknown) => (error as Error).message);
+
+    expect(coderErrorRef(wire ?? "")?.key).toBe("error.thinkingUnsupported");
+    expect(coderErrorMessage(wire ?? "")).toContain("cannot be given a thinking level");
+    expect(b.events).toEqual([]);
+  });
+
+  it("refuses a level for Cursor, which publishes no thought_level option", async () => {
+    // Effort lives in Cursor's model ids (`grok-4.6[effort=high,fast=true]`), not in a thought_level
+    // option. A chosen level is refused before spawn.
+    const b = await bench({ harness: "cursor" });
+    const wire = await b.manager
+      .start({ taskId: b.taskId, prompt: "hi", thinkingLevel: "high" })
+      .then(() => undefined, (error: unknown) => (error as Error).message);
+
+    expect(coderErrorRef(wire ?? "")?.key).toBe("error.thinkingUnsupported");
+    expect(coderErrorMessage(wire ?? "")).toContain("cannot be given a thinking level");
+    expect(b.events).toEqual([]);
+  });
+
   it("sends nothing when no level was chosen, so the agent's own depth stands", async () => {
     const b = await bench({ harness: "deepseek-harness", agentEnv: { FAKE_ACP_PUBLISH_OPTIONS: "1" } });
     const run = await b.manager.start({ taskId: b.taskId, prompt: "thinking-me" });

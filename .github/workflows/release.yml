@@ -8,8 +8,9 @@ name: release
 # build that stages nothing succeeds and produces an app whose daemon cannot start. That failure shipped once.
 #
 # So it runs where it matters: on a release tag, and on demand before tagging. Staging itself needs only Node, git
-# and npm, so all three platforms can run it — the app *build* is not attempted here, because a Linux bundle also
-# needs webkit2gtk and that is a packaging decision rather than a check.
+# and npm, so all three platforms can run it. The default tag path still does not `tauri build` on every OS
+# (macOS release DMGs need Developer ID secrets this lane does not hold). Linux install-and-launch is a
+# separate workflow_dispatch job: unsigned, apt deps only, no Apple or Windows secrets.
 
 on:
   workflow_dispatch:
@@ -83,3 +84,80 @@ jobs:
       # the run that matters is on somebody else's machine after the tag.
       - name: Installer scripts parse
         run: node scripts/check-installer-scripts.mjs
+
+      # File-only: the macOS signing path still requires Developer ID, and Windows/Linux builders still do not
+      # claim Authenticode or notarization. No Apple or Windows secrets are read.
+      - name: Signing path (no-secret file checks)
+        run: node scripts/check-signing-path.mjs
+
+      # Dry check: the Linux install-smoke entry point exists and parses. The actual install-and-launch
+      # is the linux-install-smoke job below (workflow_dispatch only — a full tauri build + GUI start).
+      - name: Linux install-smoke script parses
+        if: runner.os == 'Linux'
+        run: bash -n scripts/smoke-linux-install.sh
+
+  # Callable without secrets. Not on the tag path: a full Linux `tauri build` plus a GUI start is minutes of
+  # work and needs a display (xvfb). Dispatch this workflow to run it; `scripts/smoke-linux-install.sh` is the
+  # same entry point a person uses after `scripts/build-linux.sh`.
+  linux-install-smoke:
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.19.0"
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.0.0
+
+      - name: Clone the mesh sibling (EnvoyMesh)
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 https://github.com/allenpeng0705/EnvoyMesh.git ../EnvoyMesh
+          cd ../EnvoyMesh
+          npm install
+          npx tsc -b packages/protocol packages/identity packages/vault packages/api \
+                     packages/node-core packages/harness packages/host-connect packages/reuse-host
+
+      - name: Clone and build the harness sibling (envoy-harness at the pin)
+        shell: bash
+        run: |
+          set -euo pipefail
+          node --input-type=module <<'EOF'
+          import path from "node:path"
+          import { checkoutHarnessCommit, readHarnessCommit } from "./scripts/lib/harness-pin.mjs"
+          const pin = readHarnessCommit()
+          const dest = path.resolve("..", "envoy-harness")
+          checkoutHarnessCommit({
+            dest,
+            url: process.env.ENVOY_HARNESS_REPO_URL ?? "https://github.com/allenpeng0705/envoy-harness.git",
+            commit: pin.commit,
+          })
+          console.log(`Envoy Harness ${pin.commit} from ${pin.from}`)
+          EOF
+          pnpm --dir ../envoy-harness install
+          pnpm --dir ../envoy-harness run build
+
+      - name: Install
+        run: npm install
+
+      # `build-linux.sh` runs `tauri build`; the stage job never needed a compiler because it stops at staging.
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Linux Tauri libraries and a display for the smoke
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev build-essential curl wget file libxdo-dev \
+            libssl-dev libayatana-appindicator3-dev librsvg2-dev patchelf \
+            xvfb
+
+      - name: Build the Linux packages
+        run: bash scripts/build-linux.sh
+
+      - name: Install and launch (process must start)
+        run: bash scripts/smoke-linux-install.sh

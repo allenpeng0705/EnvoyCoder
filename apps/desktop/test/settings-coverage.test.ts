@@ -76,6 +76,15 @@ const READERS: Readonly<Record<string, readonly ReadSite[]>> = {
         "`document.documentElement.dataset.theme`",
     },
   ],
+  contentFontSize: [
+    {
+      file: "apps/desktop/src/main.tsx",
+      needle: "localSettings.contentFontSize",
+      because:
+        "Root calls `applyContentFontSize` whenever this machine's stored chat text size changes, writing " +
+        "`--font-size-content` on the document root",
+    },
+  ],
   defaultProjectPath: [
     {
       file: "apps/desktop/src/components/CoderApp.tsx",

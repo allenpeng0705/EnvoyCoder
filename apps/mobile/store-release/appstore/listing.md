@@ -84,16 +84,12 @@ coding,agent,dev,CLI,pair,QR,remote,approve,Claude,Codex,envoy
 
 ---
 
-## What’s New (0.1.0)
+## What’s New (1.1.0)
 
 ```
-Initial public release of EnvoyDev Mobile.
+EnvoyDev Mobile 1.1.0 (build 21).
 
-• Pair to EnvoyDev desktop with a QR code, host:port, or SSH hop
-• Browse projects and tasks on your machines
-• Read live transcripts and answer approvals
-• Queue follow-ups and steer running agents
-• Secure pairing tokens stored in the device Keychain
+This is the current app version in apps/mobile/pubspec.yaml.
 ```
 
 ---
@@ -256,11 +252,11 @@ Brand colors: charcoal `#1b1b1d`, cyan `#00ccca`, white text.
 
 ```bash
 cd apps/mobile
-# Bump pubspec version first: 0.1.0+N
+# Bump pubspec version first: 1.1.0+N
 flutter build ipa   # after signing / certificates configured in Xcode
 ```
 
-- Version: `CFBundleShortVersionString` from Flutter `version` name (`0.1.0`)
-- Build: `CFBundleVersion` from Flutter build number (`N`)
+- Version: `CFBundleShortVersionString` from Flutter `version` name (`1.1.0`)
+- Build: `CFBundleVersion` from Flutter build number (`21` in the current pubspec)
 - Camera, photo library, microphone, and speech-recognition usage strings are in `ios/Runner/Info.plist`
 - Export compliance: uses encryption (HTTPS / TLS / mesh) — usually **exempt** standard encryption; answer the questionnaire accordingly
