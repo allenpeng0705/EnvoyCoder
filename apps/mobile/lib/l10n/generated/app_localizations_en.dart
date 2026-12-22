@@ -436,7 +436,15 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get runVoiceUnavailable =>
-      'Dictation is not available. Check microphone and speech recognition access for EnvoyDev.';
+      'Dictation needs the microphone and speech recognition. Allow them for EnvoyDev in Settings, then try again.';
+
+  @override
+  String get runVoiceListening =>
+      'Listening. Speak now, then tap the mic when you are done.';
+
+  @override
+  String get runVoiceFailed =>
+      'Could not start dictation. Tap the mic and try again.';
 
   @override
   String get settingsLanguage => 'Language';

@@ -435,14 +435,22 @@ class AppLocalizationsIt extends AppLocalizations {
   String get settingsGuardianGuardian => 'Guardian';
 
   @override
-  String get runVoiceStart => 'Start dictation';
+  String get runVoiceStart => 'Avvia dettatura';
 
   @override
-  String get runVoiceStop => 'Stop dictation';
+  String get runVoiceStop => 'Ferma dettatura';
 
   @override
   String get runVoiceUnavailable =>
-      'Dictation is not available. Check microphone and speech recognition access for EnvoyDev.';
+      'La dettatura richiede microfono e riconoscimento vocale. Consentili per EnvoyDev in Impostazioni, poi riprova.';
+
+  @override
+  String get runVoiceListening =>
+      'In ascolto. Parla ora, poi tocca il microfono quando hai finito.';
+
+  @override
+  String get runVoiceFailed =>
+      'Impossibile avviare la dettatura. Tocca di nuovo il microfono.';
 
   @override
   String get settingsLanguage => 'Lingua';

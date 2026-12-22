@@ -828,8 +828,20 @@ abstract class AppLocalizations {
   /// Composer mic — initialize or permission failed
   ///
   /// In en, this message translates to:
-  /// **'Dictation is not available. Check microphone and speech recognition access for EnvoyDev.'**
+  /// **'Dictation needs the microphone and speech recognition. Allow them for EnvoyDev in Settings, then try again.'**
   String get runVoiceUnavailable;
+
+  /// Composer mic — shown while dictation is capturing speech
+  ///
+  /// In en, this message translates to:
+  /// **'Listening. Speak now, then tap the mic when you are done.'**
+  String get runVoiceListening;
+
+  /// Composer mic — listen failed after permission was granted
+  ///
+  /// In en, this message translates to:
+  /// **'Could not start dictation. Tap the mic and try again.'**
+  String get runVoiceFailed;
 
   /// settings.language — The language picker's label.
   ///

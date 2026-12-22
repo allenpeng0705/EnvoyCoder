@@ -5,7 +5,6 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 import 'package:flutter/scheduler.dart';
-import 'package:speech_to_text/speech_to_text.dart' as stt;
 
 import '../l10n/l10n.dart';
 import '../models/asking_control.dart';
@@ -18,10 +17,13 @@ import '../models/text_reveal.dart';
 import '../models/transcript.dart';
 import '../models/transcript_steps.dart';
 import '../services/attachment_pickers.dart';
+import '../services/composer_dictation.dart';
+import '../services/composer_speech.dart';
 import '../services/host_client.dart';
 import '../theme/tokens.dart';
 import '../widgets/composer_attach.dart';
 import '../widgets/composer_controls.dart';
+import '../widgets/composer_voice.dart';
 import '../widgets/confirm_dialog.dart';
 import '../widgets/transcript_row.dart';
 import 'explorer_screen.dart';
@@ -44,6 +46,7 @@ class RunScreen extends StatefulWidget {
     this.harnesses = const [],
     this.taskId,
     this.cwd,
+    this.speech,
   });
 
   final HostClient client;
@@ -53,11 +56,15 @@ class RunScreen extends StatefulWidget {
   final String? taskId;
   final String? cwd;
 
+  /// Test seam. Production leaves this null and uses the device recognizer.
+  final SpeechPort? speech;
+
   @override
   State<RunScreen> createState() => _RunScreenState();
 }
 
-class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMixin {
+class _RunScreenState extends State<RunScreen>
+    with SingleTickerProviderStateMixin {
   final _composer = TextEditingController();
 
   /// The project this task belongs to — what the git writes act on.
@@ -68,11 +75,13 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
   String? _attachNotice;
 
   bool _live = false;
+
   /// Cursor keep-alive between turns — session live, but Working / queue chrome must hide.
   bool _sessionIdle = false;
   bool _loading = true;
   bool _cancelling = false;
   bool _archiving = false;
+
   /// Files/Changes pane above the composer — not a pushed route, so the field stays.
   bool _explorerOpen = false;
   String _runId = '';
@@ -81,16 +90,11 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
   String? _cwd;
   List<HarnessInfo> _harnesses = [];
   bool _requireApproval = true;
+
   /// Settings → send while a turn is live (`queue` | `steer`).
   String _sendWhileRunning = 'queue';
-  final stt.SpeechToText _speech = stt.SpeechToText();
-  /// True after a successful [SpeechToText.initialize] (permissions granted).
-  bool _speechReady = false;
-  /// True after init failed or the user denied — hide the mic so we do not re-prompt.
-  bool _speechUnavailable = false;
-  bool _listening = false;
-  /// Guards double-taps while initialize/listen is in flight.
-  bool _speechBusy = false;
+  late final ComposerDictation _dictation;
+
   /// Agent on the live run (prefer over composer selection for stop-asking).
   String? _runHarnessId;
   ComposerSelection _selection = const ComposerSelection();
@@ -115,14 +119,20 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
     _runId = widget.runId;
     _harnesses = List.of(widget.harnesses);
     _eventSub = widget.client.events.listen(_onEventFrame);
+    _dictation = ComposerDictation(speech: widget.speech);
+    _dictation.addListener(_onDictation);
     unawaited(_bootstrap());
+  }
+
+  void _onDictation() {
+    if (mounted) setState(() {});
   }
 
   Future<void> _bootstrap() async {
     await _loadAgents();
     await _loadApprovalSetting();
-    // Do not call SpeechToText.initialize here — that prompts for mic/speech
-    // before the user taps the mic. Init runs from [_toggleVoice] on first use.
+    // Do not initialize speech here — that prompts for mic/speech before the
+    // user taps the mic. Init runs from [_toggleVoice] on first use.
     if (_taskId != null) {
       try {
         final tasks = await widget.client.call('coder.listTasks', {});
@@ -140,7 +150,9 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
             );
             _planMode = raw['planMode'] == true || raw['agentModeId'] == 'plan';
             final domain = raw['domainPreset'];
-            _domainPreset = domain == 'mobile' || domain == 'webdev' ? domain as String : null;
+            _domainPreset = domain == 'mobile' || domain == 'webdev'
+                ? domain as String
+                : null;
             final cwd = raw['cwd'];
             if (cwd is String && cwd.isNotEmpty) _cwd = cwd;
             break;
@@ -156,7 +168,8 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
     final taskId = _taskId;
     if (taskId != null) {
       try {
-        final listed = await widget.client.call('coder.listRuns', {'taskId': taskId});
+        final listed =
+            await widget.client.call('coder.listRuns', {'taskId': taskId});
         final runs = listed['runs'];
         if (runs is List && runs.isNotEmpty) {
           String? lastId;
@@ -166,7 +179,8 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
             final id = raw['id'];
             if (id is! String || id.isEmpty) continue;
             _transcript.beginRun();
-            final snap = await widget.client.call('coder.tailRun', {'runId': id});
+            final snap =
+                await widget.client.call('coder.tailRun', {'runId': id});
             final events = snap['events'];
             if (events is List) {
               for (final event in events) {
@@ -176,7 +190,9 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
             lastId = id;
             lastLive = snap['live'] == true;
             final run = snap['run'];
-            if (run is Map && run['harness'] is String && (run['harness'] as String).isNotEmpty) {
+            if (run is Map &&
+                run['harness'] is String &&
+                (run['harness'] as String).isNotEmpty) {
               _runHarnessId = run['harness'] as String;
             }
           }
@@ -232,7 +248,9 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
           _taskId = snap['taskId'] as String;
         }
         final run = snap['run'];
-        if (run is Map && run['harness'] is String && (run['harness'] as String).isNotEmpty) {
+        if (run is Map &&
+            run['harness'] is String &&
+            (run['harness'] as String).isNotEmpty) {
           _runHarnessId = run['harness'] as String;
         }
       });
@@ -379,7 +397,8 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
     if (event['kind'] == 'run.status' && event['status'] == 'idle') {
       _sessionIdle = true;
     } else if (event['kind'] == 'run.status' &&
-        (event['status'] == 'running' || event['status'] == 'needs-attention')) {
+        (event['status'] == 'running' ||
+            event['status'] == 'needs-attention')) {
       _sessionIdle = false;
     } else if (event['kind'] == 'run.tool' ||
         event['kind'] == 'run.output' ||
@@ -400,7 +419,8 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
     final query = text.substring(1).toLowerCase();
     return [
       for (final command in _commands)
-        if (query.isEmpty || command.name.toLowerCase().startsWith(query)) command,
+        if (query.isEmpty || command.name.toLowerCase().startsWith(query))
+          command,
     ];
   }
 
@@ -477,9 +497,8 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
     String? stopAskingScope,
   }) async {
     final pending = _transcript.pendingApproval;
-    final choiceId = optionIds != null && optionIds.isNotEmpty
-        ? optionIds.first
-        : optionId;
+    final choiceId =
+        optionIds != null && optionIds.isNotEmpty ? optionIds.first : optionId;
     if (pending != null &&
         choiceId != null &&
         isPlanReviewAsk(pending.question, pending.detail) &&
@@ -628,7 +647,8 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
     }
   }
 
-  TranscriptApproval _displayApproval(TranscriptApproval approval, AppLocalizations l10n) {
+  TranscriptApproval _displayApproval(
+      TranscriptApproval approval, AppLocalizations l10n) {
     if (!isPlanReviewAsk(approval.question, approval.detail)) return approval;
     final remapped = TranscriptApproval(
       requestId: approval.requestId,
@@ -678,8 +698,8 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
   }
 
   Future<void> _persistSelection(ComposerSelection next) async {
-    final leftEnvoy =
-        _selection.harnessId == 'envoy-harness' && next.harnessId != 'envoy-harness';
+    final leftEnvoy = _selection.harnessId == 'envoy-harness' &&
+        next.harnessId != 'envoy-harness';
     setState(() {
       _selection = next;
       if (leftEnvoy) _domainPreset = null;
@@ -689,10 +709,12 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
     try {
       await widget.client.call('coder.updateTask', {
         'id': taskId,
-        if (next.harnessId != null && next.harnessId!.isNotEmpty) 'harness': next.harnessId,
+        if (next.harnessId != null && next.harnessId!.isNotEmpty)
+          'harness': next.harnessId,
         if (next.model != null) 'model': next.model,
         if (next.agentModeId != null) 'agentModeId': next.agentModeId,
-        if (next.thinkingLevel != null) 'thinkingLevel': next.thinkingLevel ?? '',
+        if (next.thinkingLevel != null)
+          'thinkingLevel': next.thinkingLevel ?? '',
         // Daemon clears domainPreset on harness switch; send Off when leaving Envoy so the
         // phone state matches even if the switch patch path is skipped.
         if (leftEnvoy) 'domainPreset': '',
@@ -716,6 +738,9 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
       );
 
   Future<void> _send() async {
+    // Stop first so a still-partial phrase lands in the field before we read it.
+    if (_dictation.listening) await _dictation.stop();
+    if (!mounted) return;
     final turn = composeTurn(_composer.text, _attachments, context.l10n);
     if (turn.prompt.isEmpty || !_canSend) return;
     if (!_live &&
@@ -760,7 +785,8 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
     final mode = !_live
         ? 'steer'
         : (followUpMustQueue(harnessId) ? 'queue' : _sendWhileRunning);
-    _transcript.echoUser(echoText, delivered: mode == 'steer' ? 'steered' : 'queued');
+    _transcript.echoUser(echoText,
+        delivered: mode == 'steer' ? 'steered' : 'queued');
     _composer.clear();
     setState(() {
       _attachments = [];
@@ -777,7 +803,9 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
             'mode': mode,
             if (images.isNotEmpty) 'images': images,
           },
-          images.isEmpty ? const Duration(seconds: 15) : const Duration(seconds: 60),
+          images.isEmpty
+              ? const Duration(seconds: 15)
+              : const Duration(seconds: 60),
         );
         return;
       }
@@ -799,13 +827,18 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
           'taskId': taskId,
           'prompt': prompt,
           if (echoText != prompt) 'displayPrompt': echoText,
-          if (_selection.agentModeId != null) 'agentModeId': _selection.agentModeId,
-          if (_selection.model != null && _selection.model!.isNotEmpty) 'model': _selection.model,
-          if (_selection.thinkingLevel != null && _selection.thinkingLevel!.isNotEmpty)
+          if (_selection.agentModeId != null)
+            'agentModeId': _selection.agentModeId,
+          if (_selection.model != null && _selection.model!.isNotEmpty)
+            'model': _selection.model,
+          if (_selection.thinkingLevel != null &&
+              _selection.thinkingLevel!.isNotEmpty)
             'thinkingLevel': _selection.thinkingLevel,
           if (images.isNotEmpty) 'images': images,
         },
-        images.isEmpty ? const Duration(seconds: 15) : const Duration(seconds: 60),
+        images.isEmpty
+            ? const Duration(seconds: 15)
+            : const Duration(seconds: 60),
       );
       final run = started['run'];
       final id = run is Map ? run['id'] as String? : null;
@@ -904,7 +937,8 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
 
     setState(() => _archiving = true);
     try {
-      await widget.client.call('coder.archiveTask', {'id': taskId, 'archived': true});
+      await widget.client
+          .call('coder.archiveTask', {'id': taskId, 'archived': true});
     } catch (_) {
       if (!mounted) return;
       setState(() => _archiving = false);
@@ -917,70 +951,42 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
     Navigator.of(context).pop(true);
   }
 
-  /// Ask for mic/speech only when the user taps the mic (not on screen open).
-  Future<bool> _ensureSpeech() async {
-    if (_speechReady) return true;
-    if (_speechUnavailable) return false;
-    try {
-      final ok = await _speech.initialize();
-      if (!mounted) return false;
-      setState(() {
-        _speechReady = ok;
-        _speechUnavailable = !ok;
-      });
-      return ok;
-    } catch (_) {
-      if (mounted) {
-        setState(() {
-          _speechReady = false;
-          _speechUnavailable = true;
-        });
-      }
-      return false;
-    }
-  }
-
   Future<void> _toggleVoice() async {
-    if (_speechBusy || !_canSend) return;
-    setState(() => _speechBusy = true);
-    try {
-      if (_listening) {
-        await _speech.stop();
-        if (mounted) setState(() => _listening = false);
-        return;
-      }
-      if (!await _ensureSpeech()) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(context.l10n.runVoiceUnavailable)),
-          );
-        }
-        return;
-      }
-      final ok = await _speech.listen(
-        onResult: (result) {
-          if (!result.finalResult) return;
-          final piece = result.recognizedWords.trim();
-          if (piece.isEmpty) return;
-          final prev = _composer.text;
-          final gap = prev.isEmpty || prev.endsWith(' ') ? '' : ' ';
-          _composer.text = '$prev$gap$piece';
-          _composer.selection = TextSelection.collapsed(
-            offset: _composer.text.length,
-          );
-          setState(() {});
-        },
-      );
-      if (mounted) setState(() => _listening = ok);
-    } finally {
-      if (mounted) setState(() => _speechBusy = false);
+    if (_dictation.busy || !_canSend) return;
+    if (_dictation.listening) {
+      await _dictation.stop();
+      return;
     }
+    final locale = Localizations.localeOf(context);
+    final started = await _dictation.start(
+      draft: _composer.text,
+      languageCode: locale.languageCode,
+      countryCode: locale.countryCode,
+      onDraft: (text) {
+        _composer.value = TextEditingValue(
+          text: text,
+          selection: TextSelection.collapsed(offset: text.length),
+        );
+      },
+    );
+    if (!mounted) return;
+    if (started == DictationStart.started) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          started == DictationStart.unavailable
+              ? context.l10n.runVoiceUnavailable
+              : context.l10n.runVoiceFailed,
+        ),
+      ),
+    );
   }
 
   @override
   void dispose() {
     unawaited(_eventSub?.cancel() ?? Future<void>.value());
-    unawaited(_speech.stop());
+    _dictation.removeListener(_onDictation);
+    _dictation.dispose();
     _stopTicker();
     _composer.dispose();
     _scroll.dispose();
@@ -994,6 +1000,13 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
     final pendingApproval = _transcript.pendingApproval;
     final approvalOpen = _approvalOpen;
     final takeover = _takeoverActive;
+    if (!_canSend && _dictation.listening) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted && !_canSend && _dictation.listening) {
+          unawaited(_dictation.stop());
+        }
+      });
+    }
     final displayEntries = groupConsecutiveTools(_transcript.entries);
     final emptyChrome = emptyTranscriptChrome(
       bootstrapLoading: _loading,
@@ -1009,416 +1022,450 @@ class _RunScreenState extends State<RunScreen> with SingleTickerProviderStateMix
         if (!didPop && _explorerOpen) setState(() => _explorerOpen = false);
       },
       child: Scaffold(
-      appBar: AppBar(
-        title: _explorerOpen
-            ? Text(l10n.explorerTitle)
-            : Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(widget.title, overflow: TextOverflow.ellipsis),
-                  Text(
-                    _postureLabel,
-                    key: const ValueKey('task-posture'),
-                    style: TextStyle(
-                      fontSize: 12,
-                      fontWeight: FontWeight.w600,
-                      color: colors.foreground,
-                    ),
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ],
-              ),
-        leading: _explorerOpen
-            ? IconButton(
-                tooltip: MaterialLocalizations.of(context).backButtonTooltip,
-                onPressed: () => setState(() => _explorerOpen = false),
-                icon: const Icon(Icons.arrow_back),
-              )
-            : null,
-        actions: [
-          if (_live && !_explorerOpen)
-            TextButton(
-              onPressed: _cancelling ? null : () => unawaited(_cancel()),
-              child: Text(_cancelling ? l10n.runStopping : l10n.runStop),
-            ),
-          if (_live && !_explorerOpen)
-            Padding(
-              padding: const EdgeInsets.only(right: 12),
-              child: Center(
-                child: Text(l10n.runLive, style: TextStyle(color: colors.statusDotRunning, fontSize: 12)),
-              ),
-            ),
-          IconButton(
-            tooltip: l10n.runToggleExplorer,
-            onPressed: _toggleExplorer,
-            isSelected: _explorerOpen,
-            icon: Icon(_explorerOpen ? Icons.view_sidebar : Icons.view_sidebar_outlined),
-          ),
-          // Only when this run belongs to a task that exists in the list. A run opened without a
-          // task id (an older daemon's snapshot) has nothing to archive, and showing the button
-          // would offer an action that cannot be carried out.
-          if (_taskId != null && _taskId!.isNotEmpty && !_explorerOpen)
-            Semantics(
-              label: l10n.runRemoveTask,
-              button: true,
-              child: IconButton(
-                tooltip: l10n.runRemoveTask,
-                onPressed: _archiving ? null : () => unawaited(_archiveTask()),
-                icon: const Icon(Icons.archive_outlined),
-              ),
-            ),
-        ],
-      ),
-      body: Column(
-        children: [
-          if (_error != null)
-            Padding(
-              padding: const EdgeInsets.all(16),
-              child: Text(_error!, style: TextStyle(color: colors.statusDanger)),
-            ),
-          if (_transcript.hasGap && !_explorerOpen)
-            Padding(
-              padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
-              child: Text(
-                l10n.runHistoryGap,
-                style: TextStyle(color: colors.foregroundMuted, fontSize: 12),
-              ),
-            ),
-          Expanded(
-            child: _explorerOpen
-                ? ExplorerScreen(
-                    rpc: (method, [params = const {}]) => widget.client.call(method, params),
-                    root: _cwd!,
-                    projectId: _projectId,
-                    embedded: true,
-                  )
-                : _loading
-                ? const Center(child: CircularProgressIndicator())
-                : showEmptyHero
-                    ? _EmptyTaskHero(
-                        colors: colors,
-                        cwdLabel: _cwdBasename(_cwd),
-                        onSuggestion: (text) {
-                          _composer.value = TextEditingValue(
-                            text: text,
-                            selection: TextSelection.collapsed(offset: text.length),
-                          );
-                          setState(() {});
-                        },
-                      )
-                    : showTranscriptLoading
-                        ? Center(
-                            child: Text(
-                              l10n.runTranscriptLoading,
-                              style: TextStyle(color: colors.foregroundMuted),
-                            ),
-                          )
-                        : Builder(
-                            builder: (context) {
-                              final items = segmentTranscriptSteps(
-                                displayEntries,
-                                runLive: _live,
-                              );
-                              return ListView.builder(
-                                controller: _scroll,
-                                reverse: true,
-                                padding: const EdgeInsets.fromLTRB(12, 12, 12, 24),
-                                itemCount: items.length,
-                                itemBuilder: (context, index) {
-                                  final item = items[items.length - 1 - index];
-                                  if (item is TranscriptStepsItem) {
-                                    return Padding(
-                                      key: ValueKey(item.segment.id),
-                                      padding: const EdgeInsets.only(bottom: 12),
-                                      child: TranscriptStepsBlock(
-                                        storageId: item.segment.id,
-                                        entries: item.segment.entries,
-                                        live: item.segment.live,
-                                        colors: colors,
-                                        counts: item.segment.counts,
-                                        thoughtCount: item.segment.thoughtCount,
-                                      ),
-                                    );
-                                  }
-                                  final entry = (item as TranscriptEntryItem).entry;
-                                  final entryIndex = displayEntries.indexWhere(
-                                    (e) => identical(e, entry) || e.id == entry.id,
-                                  );
-                                  final streaming = isStreamingAssistant(
-                                    runLive: _live,
-                                    displayEntries: displayEntries,
-                                    entry: entry,
-                                    entryIndex: entryIndex,
-                                  );
-                                  final display = streaming
-                                      ? TranscriptEntry(
-                                          kind: entry.kind,
-                                          id: entry.id,
-                                          text: visibleRevealedText(_reveal),
-                                          tone: entry.tone,
-                                          callId: entry.callId,
-                                          status: entry.status,
-                                          delivered: entry.delivered,
-                                          toolInput: entry.toolInput,
-                                          toolOutput: entry.toolOutput,
-                                          tools: entry.tools,
-                                          toolKind: entry.toolKind,
-                                          approval: entry.approval,
-                                        )
-                                      : entry;
-                                  return Padding(
-                                    key: ValueKey('${entry.kind}-${entry.id}'),
-                                    padding: const EdgeInsets.only(bottom: 12),
-                                    child: TranscriptRow(
-                                      entry: display,
-                                      colors: colors,
-                                      onAnswer: _answer,
-                                      streaming: streaming,
-                                      canStopAsking: _canStopAsking,
-                                      actionsDeferred: takeover &&
-                                          entry.kind == 'approval' &&
-                                          entry.approval?.requestId ==
-                                              pendingApproval?.requestId,
-                                    ),
-                                  );
-                                },
-                              );
-                            },
-                          ),
-          ),
-          // Composer stays mounted under takeover so a draft survives the pause
-          // (desktop polish §1). Sticky approval body sits above the inert field.
-          SafeArea(
-            top: false,
-            child: Material(
-              color: colors.surface0,
-              elevation: takeover ? 2 : 0,
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
+        appBar: AppBar(
+          title: _explorerOpen
+              ? Text(l10n.explorerTitle)
+              : Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    if (takeover && pendingApproval != null) ...[
-                      ApprovalCard(
-                        approval: _displayApproval(pendingApproval, l10n),
-                        colors: colors,
-                        onAnswer: _answer,
-                        canStopAsking: _canStopAsking,
+                    Text(widget.title, overflow: TextOverflow.ellipsis),
+                    Text(
+                      _postureLabel,
+                      key: const ValueKey('task-posture'),
+                      style: TextStyle(
+                        fontSize: 12,
+                        fontWeight: FontWeight.w600,
+                        color: colors.foreground,
                       ),
-                      const SizedBox(height: 8),
-                    ],
-                    if (!takeover && _harnesses.isNotEmpty) ...[
-                      ComposerControls(
-                        harnesses: _harnesses,
-                        selection: _selection,
-                        enabled: true,
-                        onChanged: (next) => unawaited(_persistSelection(next)),
-                        planMode: _planMode,
-                        onTogglePlan: (value) => unawaited(_setPlanMode(value)),
-                        domainPreset: _domainPreset,
-                        onChooseDomainPreset: (value) =>
-                            unawaited(_setDomainPreset(value)),
-                        requireApproval: _requireApproval,
-                        onChooseAutonomyPreset: (preset) =>
-                            unawaited(_applyAutonomyPreset(preset)),
-                        onProbeAgent: () => unawaited(_probeAgent()),
-                        probeBusy: _probeBusy,
-                        probeAskedOnce: _probeAskedOnce,
-                      ),
-                      if (_probeError != null) ...[
-                        const SizedBox(height: 4),
-                        Text(
-                          _probeError!,
-                          style: TextStyle(color: colors.statusDanger, fontSize: 12),
-                        ),
-                      ],
-                      const SizedBox(height: 8),
-                    ],
-                    if (_live && !_sessionIdle && !approvalOpen) ...[
-                      Builder(
-                        builder: (context) {
-                          final items = segmentTranscriptSteps(
-                            displayEntries,
-                            runLive: true,
-                          );
-                          TranscriptStepsSegment? liveSteps;
-                          for (final item in items.reversed) {
-                            if (item is TranscriptStepsItem && item.segment.live) {
-                              liveSteps = item.segment;
-                              break;
-                            }
-                          }
-                          final stream = liveSteps == null
-                              ? ''
-                              : stepsLiveStreamText(liveSteps.entries);
-                          final parts = workingPeekParts(stream);
-                          final summary = parts.summary;
-                          final peek = parts.tail;
-                          final detail = (summary != null && summary.isNotEmpty)
-                              ? summary
-                              : null;
-                          return Padding(
-                            padding: const EdgeInsets.only(bottom: 8),
-                            child: Column(
-                              key: const ValueKey(
-                                'composer-session-status-working',
-                              ),
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  detail == null
-                                      ? l10n.taskComposerSessionWorking
-                                      : '${l10n.taskComposerSessionWorking} $detail',
-                                  key: const ValueKey(
-                                    'composer-working-peek-summary',
-                                  ),
-                                  maxLines: 1,
-                                  overflow: TextOverflow.ellipsis,
-                                  style: TextStyle(
-                                    color: colors.foreground,
-                                    fontSize: 12,
-                                    fontWeight: FontWeight.w600,
-                                  ),
-                                ),
-                                if (peek.isNotEmpty) ...[
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    peek,
-                                    maxLines: 3,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: TextStyle(
-                                      color: colors.foregroundMuted,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ],
-                                const SizedBox(height: 4),
-                                Text(
-                                  followUpMustQueue(
-                                    _runHarnessId ?? _selection.harnessId,
-                                  )
-                                      ? l10n.runComposerQueueStatus
-                                      : l10n.runComposerQueueStatusSteer,
-                                  style: TextStyle(
-                                    color: colors.foregroundMuted,
-                                    fontSize: 11,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          );
-                        },
-                      ),
-                    ],
-                    if (_live && _sessionIdle && !approvalOpen)
-                      Padding(
-                        padding: const EdgeInsets.only(bottom: 8),
-                        child: Semantics(
-                          liveRegion: true,
-                          label: l10n.taskComposerSessionReady,
-                          child: Text(
-                            l10n.taskComposerSessionReady,
-                            key: const ValueKey(
-                              'composer-session-status-ready',
-                            ),
-                            style: TextStyle(
-                              color: colors.foregroundMuted,
-                              fontSize: 12,
-                              fontWeight: FontWeight.w600,
-                            ),
-                          ),
-                        ),
-                      ),
-                    if (!takeover && !approvalOpen && _commandMatches.isNotEmpty)
-                      ..._commandMatches.map(
-                        (command) => ListTile(
-                          dense: true,
-                          contentPadding: EdgeInsets.zero,
-                          title: Text(
-                            '/${command.name}${command.argumentHint == null ? '' : ' ${command.argumentHint}'}',
-                          ),
-                          subtitle: command.description.isEmpty ? null : Text(command.description),
-                          onTap: () {
-                            final next = '/${command.name} ';
-                            _composer.value = TextEditingValue(
-                              text: next,
-                              selection: TextSelection.collapsed(offset: next.length),
-                            );
-                            setState(() {});
-                          },
-                        ),
-                      ),
-                    Row(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      children: [
-                        AttachMenuButton(
-                          enabled: _canSend,
-                          onImage: () => unawaited(_attach(pickGalleryImages)),
-                          onPaste: () => unawaited(_attach(pasteClipboardImage)),
-                          onFile: () => unawaited(_attach(pickDocuments)),
-                        ),
-                        if (!_speechUnavailable)
-                          IconButton(
-                            tooltip: _listening ? l10n.runVoiceStop : l10n.runVoiceStart,
-                            color: _listening ? colors.statusDanger : null,
-                            onPressed: (!_canSend || _speechBusy)
-                                ? null
-                                : () => unawaited(_toggleVoice()),
-                            icon: Icon(_listening ? Icons.mic : Icons.mic_none),
-                          ),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.stretch,
-                            children: [
-                              if (!approvalOpen)
-                                AttachmentTray(
-                                  attachments: _attachments,
-                                  notice: _attachNotice,
-                                  onRemove: (id) => setState(() {
-                                    _attachments = [
-                                      for (final attachment in _attachments)
-                                        if (attachment.id != id) attachment,
-                                    ];
-                                    _attachNotice = null;
-                                  }),
-                                ),
-                              TextField(
-                                controller: _composer,
-                                enabled: _canSend,
-                                minLines: 1,
-                                maxLines: 4,
-                                decoration: InputDecoration(
-                                  hintText: approvalOpen
-                                      ? l10n.runPlaceholderAnswer
-                                      : _live
-                                          ? l10n.runPlaceholderFollowUp
-                                          : l10n.runPlaceholderContinue,
-                                  border: const OutlineInputBorder(),
-                                  isDense: true,
-                                ),
-                                onChanged: (_) => setState(() {}),
-                                onSubmitted: (_) => unawaited(_send()),
-                              ),
-                            ],
-                          ),
-                        ),
-                        const SizedBox(width: 8),
-                        IconButton.filled(
-                          onPressed: _canSend && canSendComposer(_composer.text, _attachments)
-                              ? () => unawaited(_send())
-                              : null,
-                          icon: const Icon(Icons.send),
-                        ),
-                      ],
+                      overflow: TextOverflow.ellipsis,
                     ),
                   ],
                 ),
+          leading: _explorerOpen
+              ? IconButton(
+                  tooltip: MaterialLocalizations.of(context).backButtonTooltip,
+                  onPressed: () => setState(() => _explorerOpen = false),
+                  icon: const Icon(Icons.arrow_back),
+                )
+              : null,
+          actions: [
+            if (_live && !_explorerOpen)
+              TextButton(
+                onPressed: _cancelling ? null : () => unawaited(_cancel()),
+                child: Text(_cancelling ? l10n.runStopping : l10n.runStop),
+              ),
+            if (_live && !_explorerOpen)
+              Padding(
+                padding: const EdgeInsets.only(right: 12),
+                child: Center(
+                  child: Text(l10n.runLive,
+                      style: TextStyle(
+                          color: colors.statusDotRunning, fontSize: 12)),
+                ),
+              ),
+            IconButton(
+              tooltip: l10n.runToggleExplorer,
+              onPressed: _toggleExplorer,
+              isSelected: _explorerOpen,
+              icon: Icon(_explorerOpen
+                  ? Icons.view_sidebar
+                  : Icons.view_sidebar_outlined),
+            ),
+            // Only when this run belongs to a task that exists in the list. A run opened without a
+            // task id (an older daemon's snapshot) has nothing to archive, and showing the button
+            // would offer an action that cannot be carried out.
+            if (_taskId != null && _taskId!.isNotEmpty && !_explorerOpen)
+              Semantics(
+                label: l10n.runRemoveTask,
+                button: true,
+                child: IconButton(
+                  tooltip: l10n.runRemoveTask,
+                  onPressed:
+                      _archiving ? null : () => unawaited(_archiveTask()),
+                  icon: const Icon(Icons.archive_outlined),
+                ),
+              ),
+          ],
+        ),
+        body: Column(
+          children: [
+            if (_error != null)
+              Padding(
+                padding: const EdgeInsets.all(16),
+                child:
+                    Text(_error!, style: TextStyle(color: colors.statusDanger)),
+              ),
+            if (_transcript.hasGap && !_explorerOpen)
+              Padding(
+                padding: const EdgeInsets.fromLTRB(12, 12, 12, 0),
+                child: Text(
+                  l10n.runHistoryGap,
+                  style: TextStyle(color: colors.foregroundMuted, fontSize: 12),
+                ),
+              ),
+            Expanded(
+              child: _explorerOpen
+                  ? ExplorerScreen(
+                      rpc: (method, [params = const {}]) =>
+                          widget.client.call(method, params),
+                      root: _cwd!,
+                      projectId: _projectId,
+                      embedded: true,
+                    )
+                  : _loading
+                      ? const Center(child: CircularProgressIndicator())
+                      : showEmptyHero
+                          ? _EmptyTaskHero(
+                              colors: colors,
+                              cwdLabel: _cwdBasename(_cwd),
+                              onSuggestion: (text) {
+                                _composer.value = TextEditingValue(
+                                  text: text,
+                                  selection: TextSelection.collapsed(
+                                      offset: text.length),
+                                );
+                                setState(() {});
+                              },
+                            )
+                          : showTranscriptLoading
+                              ? Center(
+                                  child: Text(
+                                    l10n.runTranscriptLoading,
+                                    style: TextStyle(
+                                        color: colors.foregroundMuted),
+                                  ),
+                                )
+                              : Builder(
+                                  builder: (context) {
+                                    final items = segmentTranscriptSteps(
+                                      displayEntries,
+                                      runLive: _live,
+                                    );
+                                    return ListView.builder(
+                                      controller: _scroll,
+                                      reverse: true,
+                                      padding: const EdgeInsets.fromLTRB(
+                                          12, 12, 12, 24),
+                                      itemCount: items.length,
+                                      itemBuilder: (context, index) {
+                                        final item =
+                                            items[items.length - 1 - index];
+                                        if (item is TranscriptStepsItem) {
+                                          return Padding(
+                                            key: ValueKey(item.segment.id),
+                                            padding: const EdgeInsets.only(
+                                                bottom: 12),
+                                            child: TranscriptStepsBlock(
+                                              storageId: item.segment.id,
+                                              entries: item.segment.entries,
+                                              live: item.segment.live,
+                                              colors: colors,
+                                              counts: item.segment.counts,
+                                              thoughtCount:
+                                                  item.segment.thoughtCount,
+                                            ),
+                                          );
+                                        }
+                                        final entry =
+                                            (item as TranscriptEntryItem).entry;
+                                        final entryIndex =
+                                            displayEntries.indexWhere(
+                                          (e) =>
+                                              identical(e, entry) ||
+                                              e.id == entry.id,
+                                        );
+                                        final streaming = isStreamingAssistant(
+                                          runLive: _live,
+                                          displayEntries: displayEntries,
+                                          entry: entry,
+                                          entryIndex: entryIndex,
+                                        );
+                                        final display = streaming
+                                            ? TranscriptEntry(
+                                                kind: entry.kind,
+                                                id: entry.id,
+                                                text: visibleRevealedText(
+                                                    _reveal),
+                                                tone: entry.tone,
+                                                callId: entry.callId,
+                                                status: entry.status,
+                                                delivered: entry.delivered,
+                                                toolInput: entry.toolInput,
+                                                toolOutput: entry.toolOutput,
+                                                tools: entry.tools,
+                                                toolKind: entry.toolKind,
+                                                approval: entry.approval,
+                                              )
+                                            : entry;
+                                        return Padding(
+                                          key: ValueKey(
+                                              '${entry.kind}-${entry.id}'),
+                                          padding:
+                                              const EdgeInsets.only(bottom: 12),
+                                          child: TranscriptRow(
+                                            entry: display,
+                                            colors: colors,
+                                            onAnswer: _answer,
+                                            streaming: streaming,
+                                            canStopAsking: _canStopAsking,
+                                            actionsDeferred: takeover &&
+                                                entry.kind == 'approval' &&
+                                                entry.approval?.requestId ==
+                                                    pendingApproval?.requestId,
+                                          ),
+                                        );
+                                      },
+                                    );
+                                  },
+                                ),
+            ),
+            // Composer stays mounted under takeover so a draft survives the pause
+            // (desktop polish §1). Sticky approval body sits above the inert field.
+            SafeArea(
+              top: false,
+              child: Material(
+                color: colors.surface0,
+                elevation: takeover ? 2 : 0,
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      if (takeover && pendingApproval != null) ...[
+                        ApprovalCard(
+                          approval: _displayApproval(pendingApproval, l10n),
+                          colors: colors,
+                          onAnswer: _answer,
+                          canStopAsking: _canStopAsking,
+                        ),
+                        const SizedBox(height: 8),
+                      ],
+                      if (!takeover && _harnesses.isNotEmpty) ...[
+                        ComposerControls(
+                          harnesses: _harnesses,
+                          selection: _selection,
+                          enabled: true,
+                          onChanged: (next) =>
+                              unawaited(_persistSelection(next)),
+                          planMode: _planMode,
+                          onTogglePlan: (value) =>
+                              unawaited(_setPlanMode(value)),
+                          domainPreset: _domainPreset,
+                          onChooseDomainPreset: (value) =>
+                              unawaited(_setDomainPreset(value)),
+                          requireApproval: _requireApproval,
+                          onChooseAutonomyPreset: (preset) =>
+                              unawaited(_applyAutonomyPreset(preset)),
+                          onProbeAgent: () => unawaited(_probeAgent()),
+                          probeBusy: _probeBusy,
+                          probeAskedOnce: _probeAskedOnce,
+                        ),
+                        if (_probeError != null) ...[
+                          const SizedBox(height: 4),
+                          Text(
+                            _probeError!,
+                            style: TextStyle(
+                                color: colors.statusDanger, fontSize: 12),
+                          ),
+                        ],
+                        const SizedBox(height: 8),
+                      ],
+                      if (_live && !_sessionIdle && !approvalOpen) ...[
+                        Builder(
+                          builder: (context) {
+                            final items = segmentTranscriptSteps(
+                              displayEntries,
+                              runLive: true,
+                            );
+                            TranscriptStepsSegment? liveSteps;
+                            for (final item in items.reversed) {
+                              if (item is TranscriptStepsItem &&
+                                  item.segment.live) {
+                                liveSteps = item.segment;
+                                break;
+                              }
+                            }
+                            final stream = liveSteps == null
+                                ? ''
+                                : stepsLiveStreamText(liveSteps.entries);
+                            final parts = workingPeekParts(stream);
+                            final summary = parts.summary;
+                            final peek = parts.tail;
+                            final detail =
+                                (summary != null && summary.isNotEmpty)
+                                    ? summary
+                                    : null;
+                            return Padding(
+                              padding: const EdgeInsets.only(bottom: 8),
+                              child: Column(
+                                key: const ValueKey(
+                                  'composer-session-status-working',
+                                ),
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text(
+                                    detail == null
+                                        ? l10n.taskComposerSessionWorking
+                                        : '${l10n.taskComposerSessionWorking} $detail',
+                                    key: const ValueKey(
+                                      'composer-working-peek-summary',
+                                    ),
+                                    maxLines: 1,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      color: colors.foreground,
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
+                                  if (peek.isNotEmpty) ...[
+                                    const SizedBox(height: 2),
+                                    Text(
+                                      peek,
+                                      maxLines: 3,
+                                      overflow: TextOverflow.ellipsis,
+                                      style: TextStyle(
+                                        color: colors.foregroundMuted,
+                                        fontSize: 12,
+                                      ),
+                                    ),
+                                  ],
+                                  const SizedBox(height: 4),
+                                  Text(
+                                    followUpMustQueue(
+                                      _runHarnessId ?? _selection.harnessId,
+                                    )
+                                        ? l10n.runComposerQueueStatus
+                                        : l10n.runComposerQueueStatusSteer,
+                                    style: TextStyle(
+                                      color: colors.foregroundMuted,
+                                      fontSize: 11,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                      ],
+                      if (_live && _sessionIdle && !approvalOpen)
+                        Padding(
+                          padding: const EdgeInsets.only(bottom: 8),
+                          child: Semantics(
+                            liveRegion: true,
+                            label: l10n.taskComposerSessionReady,
+                            child: Text(
+                              l10n.taskComposerSessionReady,
+                              key: const ValueKey(
+                                'composer-session-status-ready',
+                              ),
+                              style: TextStyle(
+                                color: colors.foregroundMuted,
+                                fontSize: 12,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ),
+                        ),
+                      if (_dictation.listening)
+                        ComposerVoiceBanner(
+                          onCancel: () => unawaited(_dictation.cancel()),
+                        ),
+                      if (!takeover &&
+                          !approvalOpen &&
+                          _commandMatches.isNotEmpty)
+                        ..._commandMatches.map(
+                          (command) => ListTile(
+                            dense: true,
+                            contentPadding: EdgeInsets.zero,
+                            title: Text(
+                              '/${command.name}${command.argumentHint == null ? '' : ' ${command.argumentHint}'}',
+                            ),
+                            subtitle: command.description.isEmpty
+                                ? null
+                                : Text(command.description),
+                            onTap: () {
+                              final next = '/${command.name} ';
+                              _composer.value = TextEditingValue(
+                                text: next,
+                                selection: TextSelection.collapsed(
+                                    offset: next.length),
+                              );
+                              setState(() {});
+                            },
+                          ),
+                        ),
+                      Row(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          AttachMenuButton(
+                            enabled: _canSend,
+                            onImage: () =>
+                                unawaited(_attach(pickGalleryImages)),
+                            onPaste: () =>
+                                unawaited(_attach(pasteClipboardImage)),
+                            onFile: () => unawaited(_attach(pickDocuments)),
+                          ),
+                          ComposerVoiceButton(
+                            listening: _dictation.listening,
+                            enabled: _canSend && !_dictation.busy,
+                            onPressed: () => unawaited(_toggleVoice()),
+                          ),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: [
+                                if (!approvalOpen)
+                                  AttachmentTray(
+                                    attachments: _attachments,
+                                    notice: _attachNotice,
+                                    onRemove: (id) => setState(() {
+                                      _attachments = [
+                                        for (final attachment in _attachments)
+                                          if (attachment.id != id) attachment,
+                                      ];
+                                      _attachNotice = null;
+                                    }),
+                                  ),
+                                TextField(
+                                  controller: _composer,
+                                  enabled: _canSend && !_dictation.listening,
+                                  minLines: 1,
+                                  maxLines: 4,
+                                  decoration: InputDecoration(
+                                    hintText: approvalOpen
+                                        ? l10n.runPlaceholderAnswer
+                                        : _live
+                                            ? l10n.runPlaceholderFollowUp
+                                            : l10n.runPlaceholderContinue,
+                                    border: const OutlineInputBorder(),
+                                    isDense: true,
+                                  ),
+                                  onChanged: (_) => setState(() {}),
+                                  onSubmitted: (_) => unawaited(_send()),
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          IconButton.filled(
+                            onPressed: _canSend &&
+                                    canSendComposer(
+                                        _composer.text, _attachments)
+                                ? () => unawaited(_send())
+                                : null,
+                            icon: const Icon(Icons.send),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
               ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
-    ),
     );
   }
 }
@@ -1447,7 +1494,10 @@ class _EmptyTaskHero extends StatelessWidget {
       children: [
         Text(
           l10n.runEmptyTitle,
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(color: colors.foreground),
+          style: Theme.of(context)
+              .textTheme
+              .titleLarge
+              ?.copyWith(color: colors.foreground),
         ),
         const SizedBox(height: 8),
         Text(
@@ -1472,7 +1522,8 @@ class _EmptyTaskHero extends StatelessWidget {
 }
 
 class _SlashCommand {
-  const _SlashCommand({required this.name, required this.description, this.argumentHint});
+  const _SlashCommand(
+      {required this.name, required this.description, this.argumentHint});
 
   final String name;
   final String description;

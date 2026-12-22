@@ -416,7 +416,14 @@ class AppLocalizationsZh extends AppLocalizations {
   String get runVoiceStop => '停止听写';
 
   @override
-  String get runVoiceUnavailable => '无法使用听写。请检查系统设置中 EnvoyDev 的麦克风与语音识别权限。';
+  String get runVoiceUnavailable =>
+      '听写需要麦克风和语音识别。请在系统设置中允许 EnvoyDev 使用它们，然后再试一次。';
+
+  @override
+  String get runVoiceListening => '正在听。请说话，说完后点麦克风结束。';
+
+  @override
+  String get runVoiceFailed => '无法开始听写。请再点麦克风试一次。';
 
   @override
   String get settingsLanguage => '语言';

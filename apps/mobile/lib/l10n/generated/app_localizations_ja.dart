@@ -414,14 +414,20 @@ class AppLocalizationsJa extends AppLocalizations {
   String get settingsGuardianGuardian => 'Guardian';
 
   @override
-  String get runVoiceStart => 'Start dictation';
+  String get runVoiceStart => '音声入力を開始';
 
   @override
-  String get runVoiceStop => 'Stop dictation';
+  String get runVoiceStop => '音声入力を停止';
 
   @override
   String get runVoiceUnavailable =>
-      'Dictation is not available. Check microphone and speech recognition access for EnvoyDev.';
+      '音声入力にはマイクと音声認識が必要です。設定で EnvoyDev に許可してから、もう一度お試しください。';
+
+  @override
+  String get runVoiceListening => '聞き取り中です。話し終わったらマイクをタップしてください。';
+
+  @override
+  String get runVoiceFailed => '音声入力を開始できませんでした。マイクをもう一度タップしてください。';
 
   @override
   String get settingsLanguage => '言語';

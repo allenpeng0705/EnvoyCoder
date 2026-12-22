@@ -565,9 +565,17 @@
   "@runVoiceStop": {
     "description": "Composer mic — stop"
   },
-  "runVoiceUnavailable": "Dictation is not available. Check microphone and speech recognition access for EnvoyDev.",
+  "runVoiceUnavailable": "Dictation needs the microphone and speech recognition. Allow them for EnvoyDev in Settings, then try again.",
   "@runVoiceUnavailable": {
     "description": "Composer mic — initialize or permission failed"
+  },
+  "runVoiceListening": "Listening. Speak now, then tap the mic when you are done.",
+  "@runVoiceListening": {
+    "description": "Composer mic — shown while dictation is capturing speech"
+  },
+  "runVoiceFailed": "Could not start dictation. Tap the mic and try again.",
+  "@runVoiceFailed": {
+    "description": "Composer mic — listen failed after permission was granted"
   },
   "settingsLanguage": "Language",
   "@settingsLanguage": {

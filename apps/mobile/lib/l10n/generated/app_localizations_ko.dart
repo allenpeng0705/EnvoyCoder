@@ -414,14 +414,20 @@ class AppLocalizationsKo extends AppLocalizations {
   String get settingsGuardianGuardian => 'Guardian';
 
   @override
-  String get runVoiceStart => 'Start dictation';
+  String get runVoiceStart => '받아쓰기 시작';
 
   @override
-  String get runVoiceStop => 'Stop dictation';
+  String get runVoiceStop => '받아쓰기 중지';
 
   @override
   String get runVoiceUnavailable =>
-      'Dictation is not available. Check microphone and speech recognition access for EnvoyDev.';
+      '받아쓰기에는 마이크와 음성 인식이 필요합니다. 설정에서 EnvoyDev에 허용한 뒤 다시 시도하세요.';
+
+  @override
+  String get runVoiceListening => '듣는 중입니다. 말을 마치면 마이크를 누르세요.';
+
+  @override
+  String get runVoiceFailed => '받아쓰기를 시작하지 못했습니다. 마이크를 다시 누르세요.';
 
   @override
   String get settingsLanguage => '언어';

@@ -57,5 +57,10 @@
             <action android:name="android.intent.action.VIEW"/>
             <data android:scheme="http"/>
         </intent>
+        <!-- speech_to_text: Android 11+ hides RecognitionService unless the app queries it.
+             Without this, initialize() reports that speech recognition is unavailable. -->
+        <intent>
+            <action android:name="android.speech.RecognitionService"/>
+        </intent>
     </queries>
 </manifest>
