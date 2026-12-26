@@ -67,6 +67,7 @@ import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 
 import { checkoutHarnessCommit } from "./lib/harness-pin.mjs";
+import { restoreHarnessWorkspaceLinks } from "./lib/harness-workspace-links.mjs";
 import {
   DEFAULT_HARNESS_URL,
   applyOasisVersions,
@@ -790,6 +791,18 @@ function stageHarness(selection) {
   }
   // CI defaults pnpm to a frozen lockfile, which cannot accept the new Oasis versions.
   pnpm(oasisChanged ? ["install", "--no-frozen-lockfile"] : ["install"], source);
+  if (source === cache) {
+    try {
+      const restored = restoreHarnessWorkspaceLinks(source);
+      if (restored > 0) {
+        say(`Restored ${restored} links to Envoy Harness workspace packages.`);
+      }
+    } catch (error) {
+      fail(
+        `Could not link Envoy Harness workspace packages: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
+  }
   pnpm(["run", "build"], source);
 
   // Pin clones live under build/cache/, not ../envoy-harness — wire the catalog
