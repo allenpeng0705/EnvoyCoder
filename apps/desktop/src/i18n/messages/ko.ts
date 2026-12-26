@@ -347,7 +347,7 @@ export const ko: Catalogue = {
   "task.composer.hint.fast": "빠른 모드 전환",
   "task.composer.hint.plan": "계획 모드 전환",
   "task.composer.work.label": "작업 방식",
-  "task.composer.hint.work": "에이전트가 작업을 합니다. 계획은 살펴보고 제안만 합니다 — 도구가 켜져 있으면 폰·브라우저 도구는 그대로 쓸 수 있습니다.",
+  "task.composer.hint.work": "에이전트가 작업을 합니다. 계획은 살펴보고 제안만 합니다 — 제안 중에도 폰·브라우저 도구는 그대로 쓸 수 있습니다.",
   "task.composer.work.agent": "에이전트",
   "task.composer.work.plan": "계획",
   "task.composer.domain.label": "도구",
@@ -357,7 +357,7 @@ export const ko: Catalogue = {
   "task.composer.domain.mobile": "폰 및 시뮬레이터",
   "task.composer.domain.webdev": "브라우저",
   "task.composer.domain.doctor.webdev":
-    "Browser tools need Playwright and Chromium on this machine (`npx playwright install chromium`).",
+    "브라우저 도구는 Oasis를 사용합니다. Playwright는 호환과 기존 스크립트용이며 선택 사항입니다.",
   "task.composer.domain.doctor.mobile":
     "Phone & simulator tools need Xcode simctl and/or Android adb on PATH.",
   "task.planReview.implement": "계획대로 구현",

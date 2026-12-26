@@ -3543,7 +3543,7 @@ export const RPC_SPECS: Readonly<Record<RpcMethod, RpcMethodSpec>> = Object.free
       .strict(),
   },
   /**
-   * Host-tool readiness for Envoy Harness Mobile / Web loops (simctl/adb / Playwright).
+   * Host-tool readiness for Envoy Harness Mobile / Web loops (simctl/adb / Oasis).
    * Does not install anything — only reports a missing prerequisite so the window can hint.
    */
   "coder.domainDoctor": {

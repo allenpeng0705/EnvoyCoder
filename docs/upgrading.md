@@ -9,14 +9,14 @@ The packaged desktop app **stages a built harness** at package time
 (`scripts/stage-desktop-bundle.mjs`). An installed EnvoyDev therefore carries
 the agent runtime it was built with.
 
-Harness packages may share a semver (e.g. `0.3.0`) or placeholders; **a version
+Harness packages may share a semver (e.g. `0.4.0`) or placeholders; **a version
 number alone does not identify a unique revision.** Cloning `main` HEAD at
 package time would also let two builds of the same product tag ship two different
 runtimes with nothing in the artifact to say so.
 
 `scripts/envoy-harness.pin` is the handle: one line, the full 40-character
-commit. Settings → Agents shows that version next to a short pin (`0.3.0 · pin
-aa649bd`) for humans; release notes and reproducible builds use the full commit.
+commit. Settings → Agents shows that version next to a short pin (`0.4.0 · pin
+7086bbb`) for humans; release notes and reproducible builds use the full commit.
 
 `ENVOY_HARNESS_COMMIT` overrides the pin for a one-off build (RC, bisect).
 `ENVOY_HARNESS_DIR` uses a local checkout without resetting it.

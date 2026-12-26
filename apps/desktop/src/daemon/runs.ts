@@ -78,7 +78,6 @@ import {
 import {
   askingControl,
   askingOffLaunchArgs,
-  envoyDomainPresetPolicy,
   envoyPermissionPolicy,
   featureSessionConfigs,
   harnessDefinition,
@@ -964,29 +963,18 @@ export class RunManager {
      * Inventing `safe-only` here would either break agents that reject `session/set_policy`, or pretend
      * EnvoyDev enforced a gate it never sent.
      *
-     * **Domain preset (Mobile / Web):** when the task stores `domainPreset` and Full access is *not*
-     * the permission level, send `{ preset }` so envoy-harness unlocks `device_*` / `browser_*` and
-     * expands writable roots. Full access already unlocks those tools via `danger-full-access`; a
-     * named preset would also reset the sandbox to `workspace-write`, so it is skipped then.
-     * Settings Asking Off co-sends `autoRun: "off"` in the same `set_policy` call.
-     * Plan mode is a separate axis (`session/set_mode`): the harness keeps domain roots under
-     * plan/review read-only, so Tools=Mobile/Web still unlocks those tools while planning.
+     * Domain tools (`device_*` / `oasis_*` / `browser_*`) are on the default
+     * envoy-harness catalog; the model selects them. Do not send a named
+     * Mobile / Web preset from a stored task field — that would reset Full
+     * access to workspace-write and hide the other pack.
+     * Settings Asking Off still co-sends `autoRun: "off"` via the base policy.
+     * Plan mode is a separate axis (`session/set_mode`).
      */
-    const domainPolicy =
-      shipped && agentModeId !== "danger-full-access"
-        ? envoyDomainPresetPolicy(shipped, task.domainPreset)
-        : undefined;
-    const basePolicy: AcpSessionPolicy | undefined =
+    const sessionPolicy: AcpSessionPolicy | undefined =
       permissionPolicy ??
       (shipped
         ? resolveApprovalPolicy(shipped, this.settings().requireApprovalForDestructive)
         : undefined);
-    const sessionPolicy: AcpSessionPolicy | undefined = domainPolicy
-      ? {
-          preset: domainPolicy.preset,
-          ...(basePolicy?.autoRun !== undefined ? { autoRun: basePolicy.autoRun } : {}),
-        }
-      : basePolicy;
     // Asking Off launch argv: Cursor `--force`, OMP `--approval-mode yolo`.
     // OMP with Settings On still maps a catalogue mode id (full/write/ask) to approval argv.
     const askingLaunch =

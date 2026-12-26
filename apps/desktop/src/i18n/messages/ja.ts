@@ -347,7 +347,7 @@ export const ja: Catalogue = {
   "task.composer.hint.fast": "高速モードを切り替える",
   "task.composer.hint.plan": "プランモードを切り替える",
   "task.composer.work.label": "作業",
-  "task.composer.hint.work": "エージェントが作業します。プランは見て提案のみ — ツールがオンなら電話やブラウザのツールはそのまま使えます。",
+  "task.composer.hint.work": "エージェントが作業します。プランは見て提案のみ — 提案中も電話やブラウザのツールはそのまま使えます。",
   "task.composer.work.agent": "エージェント",
   "task.composer.work.plan": "プラン",
   "task.composer.domain.label": "ツール",
@@ -357,7 +357,7 @@ export const ja: Catalogue = {
   "task.composer.domain.mobile": "電話とシミュレーター",
   "task.composer.domain.webdev": "ブラウザ",
   "task.composer.domain.doctor.webdev":
-    "Browser tools need Playwright and Chromium on this machine (`npx playwright install chromium`).",
+    "ブラウザツールは Oasis を使います。Playwright は互換性と既存スクリプト向けの任意です。",
   "task.composer.domain.doctor.mobile":
     "Phone & simulator tools need Xcode simctl and/or Android adb on PATH.",
   "task.planReview.implement": "計画どおり実装",

@@ -12,7 +12,7 @@ debug six months later (`docs/envoymesh-integration.md`).
 Current harness pin (copy from the file when cutting a release):
 
 ```
-e79db90df67ff434b3a4bc39f4098574080a929d
+7086bbbe89e8530e5c6b059486389a75d6017874
 ```
 
 ## Installers

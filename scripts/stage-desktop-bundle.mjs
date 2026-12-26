@@ -62,6 +62,11 @@ import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 
 import { checkoutHarnessCommit, readHarnessCommit } from "./lib/harness-pin.mjs";
+import {
+  missingOasisDistFiles,
+  missingOasisSkills,
+  oasisRuntimeProblem,
+} from "./lib/oasis-runtime.mjs";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const resources = path.join(root, "apps", "desktop", "src-tauri", "resources");
@@ -292,11 +297,29 @@ function pnpm(args, cwd) {
  * Without that directory the ACP agent starts but never sees the bundled
  * skills.
  *
- * `optionalDependencies` (playwright, node-pty, peer TUI packages) are
- * deliberately not installed: they are large or host-specific, and the
- * harness treats them as optional at runtime. Browser tools degrade until
- * the user has Playwright available on the machine.
+ * Oasis (`@oasiswww/browser`) is staged with the harness: native `oasis serve`
+ * is the default browser engine, and Chromium is not used. Playwright
+ * compatibility packages (`@oasiswww/playwright`, `playwright-core`) are
+ * staged too so `browser_*` / `oasis_browser` keep working; they do not
+ * download Chromium. Other `optionalDependencies` (node-pty, peer TUI
+ * packages) stay uninstalled: they are large or host-specific.
  */
+
+const OASIS_RUNTIME_PACKAGES = ["@oasiswww/browser", "@oasiswww/playwright", "playwright-core"];
+
+function addOasisRuntimeDeps(pkg, registryDeps) {
+  for (const name of OASIS_RUNTIME_PACKAGES) {
+    const range = pkg.optionalDependencies?.[name] ?? pkg.dependencies?.[name];
+    if (typeof range !== "string" || range.length === 0) {
+      fail(
+        `Envoy Harness is missing ${name}. Native browser tools need Oasis; ` +
+          "Playwright packages stay for compatibility.",
+      );
+    }
+    registryDeps[name] = range;
+  }
+}
+
 function packHarnessForInstaller(source, dest) {
   const pkgRoot = path.join(source, "packages", "envoy-harness");
   const processRoot = path.join(source, "packages", "envoy-process");
@@ -342,6 +365,20 @@ function packHarnessForInstaller(source, dest) {
   } else if (existsSync(skillsSrc)) {
     cpSync(skillsSrc, path.join(dest, "skills"), { recursive: true });
   }
+  const missingSkills = missingOasisSkills(path.join(dest, "skills"));
+  if (missingSkills.length > 0) {
+    fail(
+      `Staged Envoy Harness is missing Oasis skills: ${missingSkills.join(", ")}. ` +
+        "EnvoyCoder needs the harness playbooks so oasis_* tools can be used.",
+    );
+  }
+  const missingDist = missingOasisDistFiles(dest);
+  if (missingDist.length > 0) {
+    fail(
+      `Staged Envoy Harness is missing ${missingDist.join(", ")}. ` +
+        "Rebuild the pinned harness so oasis_native and webdev tool registration are present.",
+    );
+  }
 
   const registryDeps = {};
   for (const [name, range] of Object.entries(pkg.dependencies ?? {})) {
@@ -349,6 +386,7 @@ function packHarnessForInstaller(source, dest) {
     if (range.startsWith("file:") || range.startsWith("link:") || range.startsWith("workspace:")) continue;
     registryDeps[name] = range;
   }
+  addOasisRuntimeDeps(pkg, registryDeps);
   writeFileSync(
     path.join(dest, "package.json"),
     `${JSON.stringify(
@@ -364,8 +402,28 @@ function packHarnessForInstaller(source, dest) {
     )}\n`,
   );
 
-  say("Installing Envoy Harness production deps into the staged tree…");
-  run("npm", ["install", "--omit=dev", "--no-package-lock", "--ignore-scripts"], { cwd: dest });
+  say("Installing Envoy Harness production deps and Oasis runtime into the staged tree…");
+  // Newest Oasis tarballs are on the public npm registry. A scoped mirror
+  // override can still fetch the default-registry tarball and 404.
+  run(
+    "npm",
+    [
+      "install",
+      "--omit=dev",
+      "--no-package-lock",
+      "--ignore-scripts",
+      "--registry",
+      "https://registry.npmjs.org",
+    ],
+    { cwd: dest },
+  );
+  const oasisProblem = oasisRuntimeProblem(path.join(dest, "package.json"));
+  if (oasisProblem !== undefined) {
+    fail(
+      "Staged Envoy Harness cannot load the Oasis browser runtime. " +
+        `Native oasis_native / oasis_* tools would be missing from the installer. ${oasisProblem}`,
+    );
+  }
 
   const processPkg = JSON.parse(readFileSync(path.join(processRoot, "package.json"), "utf8"));
   const processDest = path.join(dest, "node_modules", "@envoymesh", "envoy-process");

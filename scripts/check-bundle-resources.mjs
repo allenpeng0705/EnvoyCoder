@@ -16,6 +16,13 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import {
+  missingOasisDistFiles,
+  missingOasisSkills,
+  oasisNativePackageName,
+  oasisRuntimeProblem,
+} from "./lib/oasis-runtime.mjs";
+
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const configFile = path.join(root, "apps/desktop", "src-tauri", "tauri.conf.bundle.json");
 const resources = path.join(root, "apps", "desktop", "src-tauri", "resources");
@@ -101,6 +108,34 @@ if (existsSync(harness)) {
     } else {
       console.log(`  ok   envoy-harness/skills (${skillDirs.length} playbook${skillDirs.length === 1 ? "" : "s"})`);
     }
+    const missingSkills = missingOasisSkills(skills);
+    if (missingSkills.length > 0) {
+      failures.push(
+        `envoy-harness: missing Oasis skills (${missingSkills.join(", ")}) — oasis_* playbooks would be absent`,
+      );
+    } else {
+      console.log("  ok   envoy-harness/skills oasis playbooks");
+    }
+  }
+  const stagedPkg = path.join(harness, "package.json");
+  const oasisProblem = existsSync(stagedPkg) ? oasisRuntimeProblem(stagedPkg) : "package.json missing";
+  if (oasisProblem !== undefined) {
+    failures.push(
+      `envoy-harness: Oasis runtime is not loadable — native Oasis tools would be missing from the installer (${oasisProblem})`,
+    );
+  } else {
+    const nativeName = oasisNativePackageName();
+    console.log(
+      `  ok   envoy-harness/@oasiswww/browser${nativeName ? ` + ${nativeName}` : ""}`,
+    );
+  }
+  const missingDist = missingOasisDistFiles(harness);
+  if (missingDist.length > 0) {
+    failures.push(
+      `envoy-harness: missing ${missingDist.join(", ")} — oasis_native / webdev tool registration would fail`,
+    );
+  } else {
+    console.log("  ok   envoy-harness oasis dist (native tool + webdev registration)");
   }
 }
 

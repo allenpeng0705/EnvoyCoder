@@ -184,7 +184,7 @@ export type AcpAutoRunPolicy = "always-confirm" | "safe-only" | "off";
 /**
  * Named permission presets `session/set_policy` accepts on envoy-harness.
  *
- * `mobile` / `webdev` unlock `device_*` / `browser_*` and expand writable roots
+ * `mobile` / `webdev` unlock `device_*` / `oasis_*` / `browser_*` and expand writable roots
  * (`../envoy-harness/packages/envoy-harness/src/protocol/acp-params.ts` `parseSetPolicyParams`).
  * `safe` / `ask-all` / `approve-all` are the harness's general presets; EnvoyDev's composer
  * does not offer them yet — they exist so a value from the peer is not stripped.

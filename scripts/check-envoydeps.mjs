@@ -24,6 +24,12 @@ import { existsSync, readFileSync } from "node:fs";
 import * as path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import {
+  missingOasisDistFiles,
+  missingOasisSkills,
+  oasisRuntimeProblem,
+} from "./lib/oasis-runtime.mjs";
+
 const here = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(here, "..");
 const meshSibling = path.resolve(root, "..", "EnvoyMesh");
@@ -276,6 +282,46 @@ function gitState(dir) {
 
 const harnessDir = existsSync(harnessLinked) || existsSync(harnessLocal) ? null : harnessSibling;
 const harnessState = harnessDir ? gitState(harnessDir) : null;
+
+// EnvoyCoder launches the peer checkout's dist. Oasis tools and skills only work
+// when that tree is built and can load the browser runtime the harness ships.
+if (existsSync(harnessSibling)) {
+  const harnessPkgRoot = path.join(harnessSibling, "packages", "envoy-harness");
+  const harnessPkg = path.join(harnessPkgRoot, "package.json");
+  if (!existsSync(path.join(harnessPkgRoot, "dist", "cli", "acp-stdio.js"))) {
+    problems.push(
+      `The sibling Envoy Harness is present but not built, so EnvoyCoder cannot launch it.\n` +
+        `    expected:     ${path.join(harnessPkgRoot, "dist", "cli", "acp-stdio.js")}\n` +
+        `    fix:          (cd ${harnessSibling} && pnpm install && pnpm run build)`,
+    );
+  } else {
+    const missingDist = missingOasisDistFiles(harnessPkgRoot);
+    if (missingDist.length > 0) {
+      problems.push(
+        `The sibling Envoy Harness build is missing Oasis launch files: ${missingDist.join(", ")}.\n` +
+          `    A stale dist can accept session/set_policy webdev and still never register oasis_* tools.\n` +
+          `    fix:          (cd ${harnessSibling} && pnpm run build)`,
+      );
+    }
+    const missingSkills = missingOasisSkills(path.join(harnessPkgRoot, "skills"));
+    if (missingSkills.length > 0) {
+      problems.push(
+        `The sibling Envoy Harness is missing Oasis skills: ${missingSkills.join(", ")}.\n` +
+          `    pin:          scripts/envoy-harness.pin must name a commit that ships those playbooks.`,
+      );
+    }
+    if (existsSync(harnessPkg)) {
+      const oasisProblem = oasisRuntimeProblem(harnessPkg);
+      if (oasisProblem !== undefined) {
+        problems.push(
+          `The sibling Envoy Harness cannot load the Oasis browser runtime.\n` +
+            `    ${oasisProblem}\n` +
+            `    fix:          (cd ${harnessSibling} && pnpm install)`,
+        );
+      }
+    }
+  }
+}
 
 // ── 3. reported, never silently tolerated ──────────────────────────────────────────────
 if (problems.length > 0) {

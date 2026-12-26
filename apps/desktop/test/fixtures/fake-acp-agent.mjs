@@ -235,6 +235,7 @@ const pendingPrompts = new Map();
 let autoRunPolicy = null;
 let sandboxPolicy = null;
 let approvalPolicy = null;
+let namedPreset = null;
 
 /**
  * The `autoRun` values `envoy-harness` validates, verbatim (`protocol/acp-params.ts:237-295`).
@@ -691,7 +692,7 @@ function handlePrompt(id, params) {
     // the same reason: a test that asserted several at once could not tell the posture that reached the
     // agent from one that was dropped while the model arrived. `(none)` is the peer's own "no autoRun
     // has been set" state, and it is a different answer from any of the three values.
-    update({ sessionUpdate: "agent_message_chunk", messageId: "m-policy", content: { type: "text", text: `autoRun: ${autoRunPolicy ?? "(none)"} sandbox: ${sandboxPolicy ?? "(none)"} approval: ${approvalPolicy ?? "(none)"}` } });
+    update({ sessionUpdate: "agent_message_chunk", messageId: "m-policy", content: { type: "text", text: `autoRun: ${autoRunPolicy ?? "(none)"} sandbox: ${sandboxPolicy ?? "(none)"} approval: ${approvalPolicy ?? "(none)"} preset: ${namedPreset ?? "(none)"}` } });
     ok(id, { stopReason: promptStopReason() });
     return;
   }
@@ -969,6 +970,7 @@ function handle(message) {
       if (hasAuto) autoRunPolicy = params.autoRun;
       if (hasSandbox) sandboxPolicy = params.sandbox;
       if (hasApproval) approvalPolicy = params.approval;
+      if (typeof params?.preset === "string") namedPreset = params.preset;
       // Only the keys that were handed over, inside the peer's envelope — so a client that reads
       // `result.result.autoRun` to learn the posture works here too. A sandbox sent alone must not
       // invent an `autoRun` the caller did not set.

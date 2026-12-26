@@ -66,4 +66,25 @@ describe("autonomy chip presets", () => {
     expect(onChoose).toHaveBeenCalledWith("read-only");
     expect(screen.queryByTestId("autonomy-full-access-confirm")).toBeNull();
   });
+
+  it("does not ask the user to pick Browser or Phone tools", () => {
+    show({
+      harness: "envoy-harness",
+      domainPreset: "webdev",
+      onChooseDomainPreset: () => undefined,
+    });
+    expect(screen.queryByTestId("composer-domain-chip")).toBeNull();
+  });
+
+  it("tells Plan mode that phone and browser tools stay available", () => {
+    show({
+      harness: "envoy-harness",
+      onToggleFeature: () => undefined,
+    });
+    const work = screen.getByLabelText("Work").closest(".has-hint");
+    expect(work?.getAttribute("data-hint")).toContain(
+      "phone or browser tools stay available while proposing",
+    );
+    expect(work?.getAttribute("data-hint")).not.toContain("Tools is on");
+  });
 });

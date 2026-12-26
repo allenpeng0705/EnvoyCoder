@@ -344,7 +344,7 @@ export const zh: Catalogue = {
   "task.composer.hint.fast": "切换快速模式",
   "task.composer.hint.plan": "切换计划模式",
   "task.composer.work.label": "工作方式",
-  "task.composer.hint.work": "智能体做实际工作。计划仅查看并提议——若已打开工具，手机或浏览器工具仍可用。",
+  "task.composer.hint.work": "智能体做实际工作。计划仅查看并提议——提议过程中仍可使用手机或浏览器工具。",
   "task.composer.work.agent": "智能体",
   "task.composer.work.plan": "计划",
   "task.composer.domain.label": "工具",
@@ -354,7 +354,7 @@ export const zh: Catalogue = {
   "task.composer.domain.mobile": "手机与模拟器",
   "task.composer.domain.webdev": "浏览器",
   "task.composer.domain.doctor.webdev":
-    "Browser tools need Playwright and Chromium on this machine (`npx playwright install chromium`).",
+    "浏览器工具使用 Oasis。Playwright 可选，用于兼容和现有脚本。",
   "task.composer.domain.doctor.mobile":
     "Phone & simulator tools need Xcode simctl and/or Android adb on PATH.",
   "task.planReview.implement": "按计划实现",

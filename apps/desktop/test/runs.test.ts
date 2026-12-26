@@ -1355,6 +1355,16 @@ describe("whether the agent asks before it acts", () => {
     // "unset" state — so this assertion fails for the defect rather than for a formatting change.
     expect(run.harness).toBe("envoy-harness");
     expect(said(b.events, "autoRun: safe-only")).toBe(true);
+    expect(said(b.events, "preset: (none)")).toBe(true);
+  });
+
+  it("does not send a stored Mobile / Web preset; the model selects those tools", async () => {
+    const b = await bench({ harness: "envoy-harness" });
+    await b.store.updateTask({ id: b.taskId, domainPreset: "webdev" });
+    await b.manager.start({ taskId: b.taskId, prompt: "policy-me" });
+    await b.until((events) => kinds(events, "run.ended").length === 1, "the run to end");
+    expect(said(b.events, "preset: (none)")).toBe(true);
+    expect(said(b.events, "preset: webdev")).toBe(false);
   });
 
   it("stops the agent asking when the user turns the switch off", async () => {

@@ -112,12 +112,12 @@ Installs the `.deb` (or runs the AppImage) and checks the process stays up. Head
 ```bash
 node scripts/check-installer-scripts.mjs   # parsers accept build-desktop / build-linux / smoke-linux-install
 node scripts/check-signing-path.mjs        # macOS requires Developer ID; Windows/Linux stay unsigned (no secrets)
-node scripts/check-bundle-resources.mjs    # staged resources shape (daemon + harness skills; no network)
+node scripts/check-bundle-resources.mjs    # staged resources shape (daemon + harness skills + Oasis; no network)
 bash scripts/smoke-linux-install.sh        # Linux: install .deb or run AppImage, process must start
 ```
 
 `build-desktop.sh`, `build-desktop.ps1`, and `build-linux.sh` run the bundle-resources
-check right after staging so a missing `envoy-harness/skills/` fails before Tauri
+check right after staging so a missing `envoy-harness/skills/` or Oasis runtime fails before Tauri
 builds. Sibling harness fallback must match `scripts/envoy-harness.pin` unless
 `ENVOY_HARNESS_ALLOW_UNPINNED=1`.
 

@@ -184,6 +184,8 @@ describe("Envoy Harness LLM settings", () => {
     expect(launch.env?.ENVOY_HARNESS_SESSION_DIR).toBe(
       join(paths.stateDir, "agents", "envoy-harness", "sessions"),
     );
+    expect(launch.env?.ENVOY_WEB_TOOLS).toBe("1");
+    expect(launch.env?.ENVOY_MOBILE_TOOLS).toBe("1");
     expect(launch.args).toContain("--base-url");
     expect(launch.args).toContain("https://litellm.example");
   });

@@ -259,6 +259,10 @@ export function launchForHarness(input: LaunchInput): AcpLaunch {
           ? {
               ENVOY_HARNESS_SESSION_DIR: join(input.paths.stateDir, "agents", "envoy-harness", "sessions"),
               ENVOY_HARNESS_HISTORY: join(input.paths.stateDir, "agents", "envoy-harness", "history"),
+              // Older pinned harness builds still gate catalog registration on these
+              // env flags. Current harness registers the packs by default.
+              ENVOY_WEB_TOOLS: "1",
+              ENVOY_MOBILE_TOOLS: "1",
             }
           : {}),
         ...llmEnv,

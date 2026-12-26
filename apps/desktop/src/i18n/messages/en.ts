@@ -419,7 +419,7 @@ export const en = {
   "task.posture.aria": "Autonomy posture for this task",
   "task.composer.work.label": "Work",
   "task.composer.hint.work":
-    "Agent does the work. Plan only looks and proposes — phone or browser tools stay available if Tools is on.",
+    "Agent does the work. Plan only looks and proposes — phone or browser tools stay available while proposing.",
   "task.composer.work.agent": "Agent",
   "task.composer.work.plan": "Plan",
   "task.composer.domain.label": "Tools",
@@ -429,7 +429,7 @@ export const en = {
   "task.composer.domain.mobile": "Phone & simulator",
   "task.composer.domain.webdev": "Browser",
   "task.composer.domain.doctor.webdev":
-    "Browser tools need Playwright and Chromium on this machine (`npx playwright install chromium`).",
+    "Browser tools use Oasis. Playwright is optional, for compatibility and existing scripts.",
   "task.composer.domain.doctor.mobile":
     "Phone & simulator tools need Xcode simctl and/or Android adb on PATH.",
   // Plan-doc approval after auto plan-first (exit_plan_mode).

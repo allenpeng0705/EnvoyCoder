@@ -347,7 +347,7 @@ export const it: Catalogue = {
   "task.composer.hint.fast": "Attiva o disattiva la modalità veloce",
   "task.composer.hint.plan": "Attiva o disattiva la modalità piano",
   "task.composer.work.label": "Lavoro",
-  "task.composer.hint.work": "L’agente fa il lavoro. Piano solo osserva e propone — gli strumenti telefono o browser restano disponibili se Strumenti è attivo.",
+  "task.composer.hint.work": "L’agente fa il lavoro. Piano solo osserva e propone — gli strumenti telefono o browser restano disponibili mentre propone.",
   "task.composer.work.agent": "Agente",
   "task.composer.work.plan": "Piano",
   "task.composer.domain.label": "Strumenti",
@@ -357,7 +357,7 @@ export const it: Catalogue = {
   "task.composer.domain.mobile": "Telefono e simulatore",
   "task.composer.domain.webdev": "Browser",
   "task.composer.domain.doctor.webdev":
-    "Browser tools need Playwright and Chromium on this machine (`npx playwright install chromium`).",
+    "Gli strumenti browser usano Oasis. Playwright è facoltativo, per compatibilità e script esistenti.",
   "task.composer.domain.doctor.mobile":
     "Phone & simulator tools need Xcode simctl and/or Android adb on PATH.",
   "task.planReview.implement": "Implementa il piano",

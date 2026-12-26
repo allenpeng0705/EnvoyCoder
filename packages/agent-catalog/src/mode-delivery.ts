@@ -155,7 +155,7 @@ export function isEnvoyDomainPresetId(id: string): id is EnvoyDomainPresetId {
 /**
  * Named `session/set_policy { preset }` for Mobile / Web tool loops.
  *
- * Only `envoy-harness` accepts these. Full access already unlocks `device_*` / `browser_*` via
+ * Only `envoy-harness` accepts these. Full access already unlocks `device_*` / `oasis_*` / `browser_*` via
  * `danger-full-access`, so callers skip the domain preset in that case (a preset would also reset
  * the sandbox to `workspace-write`).
  */

@@ -526,9 +526,10 @@ export interface Task {
    */
   planMode?: boolean;
   /**
-   * Envoy Harness domain tool loop: `mobile` (simulators / `device_*`) or `webdev` (Playwright /
-   * `browser_*`). Sent as `session/set_policy { preset }`. Absent means Off — ordinary sandbox
-   * only. Cleared when the task leaves `envoy-harness`.
+   * Envoy Harness domain tool loop: `mobile` (simulators / `device_*`) or `webdev` (Oasis /
+   * `oasis_*`, with Playwright `browser_*` kept for compatibility). Sent as
+   * `session/set_policy { preset }`. Absent means Off — ordinary sandbox only. Cleared when
+   * the task leaves `envoy-harness`.
    */
   domainPreset?: "mobile" | "webdev";
   /**
@@ -1762,7 +1763,7 @@ export const RPC_METHODS = [
   "coder.tailRun",
   "coder.listHarnesses",
   "coder.probeHarness",
-  /** Host-tool readiness for Envoy Harness Mobile / Web loops (simctl/adb / Playwright). */
+  /** Host-tool readiness for Envoy Harness Mobile / Web loops (simctl/adb / Oasis). */
   "coder.domainDoctor",
   /**
    * The agents a **user** declared, each with what a probe found on this machine.

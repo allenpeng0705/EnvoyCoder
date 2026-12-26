@@ -347,7 +347,7 @@ export const fr: Catalogue = {
   "task.composer.hint.fast": "Basculer le mode rapide",
   "task.composer.hint.plan": "Basculer le mode plan",
   "task.composer.work.label": "Travail",
-  "task.composer.hint.work": "L’agent fait le travail. Plan ne fait que regarder et proposer — les outils téléphone ou navigateur restent dispo si Outils est activé.",
+  "task.composer.hint.work": "L’agent fait le travail. Plan ne fait que regarder et proposer — les outils téléphone ou navigateur restent dispo pendant la proposition.",
   "task.composer.work.agent": "Agent",
   "task.composer.work.plan": "Plan",
   "task.composer.domain.label": "Outils",
@@ -357,7 +357,7 @@ export const fr: Catalogue = {
   "task.composer.domain.mobile": "Téléphone et simulateur",
   "task.composer.domain.webdev": "Navigateur",
   "task.composer.domain.doctor.webdev":
-    "Browser tools need Playwright and Chromium on this machine (`npx playwright install chromium`).",
+    "Les outils navigateur utilisent Oasis. Playwright reste facultatif, pour la compatibilité et les scripts existants.",
   "task.composer.domain.doctor.mobile":
     "Phone & simulator tools need Xcode simctl and/or Android adb on PATH.",
   "task.planReview.implement": "Mettre en œuvre le plan",
