@@ -3,23 +3,35 @@
 How to move the mesh layer and the Envoy Harness pin. External agent CLIs are
 the user’s installs — we probe them at runtime and do not pin them here.
 
-## 1. Why a pin for Envoy Harness
+## 1. Which Envoy Harness a package ships
 
 The packaged desktop app **stages a built harness** at package time
 (`scripts/stage-desktop-bundle.mjs`). An installed EnvoyDev therefore carries
 the agent runtime it was built with.
 
-Harness packages may share a semver (e.g. `0.4.0`) or placeholders; **a version
-number alone does not identify a unique revision.** Cloning `main` HEAD at
-package time would also let two builds of the same product tag ship two different
-runtimes with nothing in the artifact to say so.
+Desktop packaging resolves the latest commit on `envoy-harness` `main` and the
+latest published `@oasiswww/browser` and `@oasiswww/playwright` versions at the
+start of each build. The selected Oasis version determines its native platform
+package. The bundle records the exact versions in
+`envoy-harness/build-info.json`, and packaging checks that Oasis can open a local
+page. The release workflow resolves these versions once and shares them across
+macOS, Windows, and Linux. If the latest versions cannot be resolved, packaging
+fails.
 
-`scripts/envoy-harness.pin` is the handle: one line, the full 40-character
-commit. Settings → Agents shows that version next to a short pin (`0.4.0 · pin
-7086bbb`) for humans; release notes and reproducible builds use the full commit.
+Harness packages may share a semver (e.g. `0.4.0`); the full commit identifies
+the revision. `scripts/envoy-harness.pin` remains the development and CI
+baseline: one line, the full 40-character commit. Settings → Agents shows the
+bundled commit in an installed app and this development pin otherwise.
 
-`ENVOY_HARNESS_COMMIT` overrides the pin for a one-off build (RC, bisect).
-`ENVOY_HARNESS_DIR` uses a local checkout without resetting it.
+To rebuild a specific version:
+
+- `ENVOY_HARNESS_COMMIT=<full sha>` builds that commit (RC, bisect).
+- `ENVOY_HARNESS_USE_PIN=1` builds the commit in `scripts/envoy-harness.pin`.
+- `ENVOY_HARNESS_DIR` uses a local checkout without resetting it.
+
+These explicit harness selections use the Oasis versions declared by that
+harness. Set `ENVOY_OASIS_BROWSER_VERSION` and
+`ENVOY_OASIS_PLAYWRIGHT_VERSION` to exact versions to override either one.
 
 ## 2. Mesh layer (linked EnvoyMesh packages)
 

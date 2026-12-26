@@ -16,6 +16,8 @@ import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { buildInfoProblem } from "./lib/packaging-versions.mjs";
+import { oasisSmokeProblem } from "./lib/oasis-smoke.mjs";
 import {
   missingOasisDistFiles,
   missingOasisSkills,
@@ -136,6 +138,20 @@ if (existsSync(harness)) {
     );
   } else {
     console.log("  ok   envoy-harness oasis dist (native tool + webdev registration)");
+  }
+  const infoProblem = buildInfoProblem(harness);
+  if (infoProblem !== undefined) {
+    failures.push(`envoy-harness: bundled version check failed — ${infoProblem}`);
+  } else {
+    console.log("  ok   envoy-harness build-info.json (recorded versions match)");
+  }
+  if (oasisProblem === undefined && missingDist.length === 0 && infoProblem === undefined) {
+    const smokeProblem = oasisSmokeProblem(harness, resources);
+    if (smokeProblem !== undefined) {
+      failures.push(`envoy-harness: ${smokeProblem}`);
+    } else {
+      console.log("  ok   envoy-harness Oasis smoke check");
+    }
   }
 }
 

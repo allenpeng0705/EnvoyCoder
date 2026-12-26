@@ -31,10 +31,11 @@ mirror for the fixed download URL.
 
 ### Use a local envoy-harness checkout
 
-By default the stager clones the commit in `scripts/envoy-harness.pin`. That pin
-is the **only** reproducible handle on the runtime (package versions alone are
-not unique — see `docs/upgrading.md` §1 / §3) and must include
-`packages/agent-catalog` (`@envoymesh/agent-catalog`). After building the pin
+By default the stager resolves the latest commit on `envoy-harness` `main` and
+the latest published `@oasiswww/browser` and `@oasiswww/playwright`. It records
+the exact versions in `envoy-harness/build-info.json` inside the bundle. The
+selected harness must include
+`packages/agent-catalog` (`@envoymesh/agent-catalog`). After building that commit
 the stager links that package into `node_modules` so EnvoyCoder `tsc -b` works
 without a `../envoy-harness` sibling. If that clone fails (offline, private
 repo, bad network) and `ENVOY_HARNESS_DIR` is unset, it automatically tries the
@@ -63,7 +64,9 @@ next to `node.exe`. The stager resolves `pnpm` / `npm` / `corepack` beside
 `node.exe` and runs them without the `shell: true` + `C:\Program Files` split
 (`'C:\Program' is not recognized`).
 
-Other env knobs (see `stage-desktop-bundle.mjs`): `ENVOY_HARNESS_COMMIT`,
+Other env knobs (see `stage-desktop-bundle.mjs` and `docs/upgrading.md` §1):
+`ENVOY_HARNESS_COMMIT`, `ENVOY_HARNESS_USE_PIN=1`,
+`ENVOY_OASIS_BROWSER_VERSION`, `ENVOY_OASIS_PLAYWRIGHT_VERSION`,
 `ENVOY_HARNESS_REPO_URL`, `ENVOYDEV_NODE_VERSION`, `FETCH_NODE_SIDECAR=1`.
 The Strata CLI is staged with the app (`scripts/fetch-strata-cli.mjs`, same URLs
 as EnvoyHome). Model files are not. `ENVOYDEV_STRATA_FORCE=1` downloads it again.
@@ -118,7 +121,7 @@ bash scripts/smoke-linux-install.sh        # Linux: install .deb or run AppImage
 
 `build-desktop.sh`, `build-desktop.ps1`, and `build-linux.sh` run the bundle-resources
 check right after staging so a missing `envoy-harness/skills/` or Oasis runtime fails before Tauri
-builds. Sibling harness fallback must match `scripts/envoy-harness.pin` unless
+builds. Sibling harness fallback must match the commit selected for that build unless
 `ENVOY_HARNESS_ALLOW_UNPINNED=1`.
 
 ## Mobile app

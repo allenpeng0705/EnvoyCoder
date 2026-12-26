@@ -43,8 +43,29 @@ function readPackageVersion(pkgJson: string): string | undefined {
   }
 }
 
-/** Resolve runtime info from the pin + sibling or staged package.json. */
-export function resolveEnvoyHarnessRuntime(root: string = repoRoot()): HarnessRuntimeInfo | undefined {
+/** Resolve runtime info from the installed bundle, or from the development pin. */
+export function resolveEnvoyHarnessRuntime(
+  root: string = repoRoot(),
+  env: NodeJS.ProcessEnv = process.env,
+): HarnessRuntimeInfo | undefined {
+  const bundledBin = (env.ENVOYDEV_BUNDLED_BIN ?? "").trim();
+  if (bundledBin) {
+    const bundled = path.join(bundledBin, "..", "envoy-harness");
+    try {
+      const info = JSON.parse(readFileSync(path.join(bundled, "build-info.json"), "utf8")) as {
+        harness?: { commit?: unknown; version?: unknown };
+      };
+      const commit = info.harness?.commit;
+      if (typeof commit === "string" && FULL_COMMIT.test(commit)) {
+        const version =
+          readPackageVersion(path.join(bundled, "package.json")) ??
+          (typeof info.harness?.version === "string" ? info.harness.version : "0.0.0");
+        return { version, commit, shortCommit: commit.slice(0, 7) };
+      }
+    } catch {
+      // Older installed bundles have no build-info.json.
+    }
+  }
   const commit = readPin(root);
   if (commit === undefined) return undefined;
 

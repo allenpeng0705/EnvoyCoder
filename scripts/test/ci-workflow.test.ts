@@ -67,6 +67,22 @@ describe("the CI workflow", () => {
 })
 
 describe("the release workflow", () => {
+  it("shares one resolved set of harness and Oasis versions across packaging jobs", () => {
+    const release = workflow("release.yml")
+    expect(release).toContain("node scripts/resolve-packaging-versions.mjs --github-output")
+    const stage = release.slice(release.indexOf("\n  stage:"), release.indexOf("\n  linux-install-smoke:"))
+    const linux = release.slice(release.indexOf("\n  linux-install-smoke:"))
+    for (const job of [stage, linux]) {
+      expect(job).toContain("needs: resolve")
+      expect(job).toContain("ENVOY_HARNESS_COMMIT: ${{ needs.resolve.outputs.harness }}")
+      expect(job).toContain("ENVOY_OASIS_BROWSER_VERSION: ${{ needs.resolve.outputs.oasis_browser }}")
+      expect(job).toContain(
+        "ENVOY_OASIS_PLAYWRIGHT_VERSION: ${{ needs.resolve.outputs.oasis_playwright }}",
+      )
+    }
+  })
+
+
   it("places the pinned harness sibling before npm install", () => {
     const release = workflow("release.yml")
     expect(release).toContain("checkoutHarnessCommit")

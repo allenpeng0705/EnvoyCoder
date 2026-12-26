@@ -18,7 +18,28 @@ on:
     tags: ["v*"]
 
 jobs:
+  # Resolve once so macOS, Windows, and Linux ship exactly the same runtime.
+  resolve:
+    runs-on: ubuntu-latest
+    outputs:
+      harness: ${{ steps.resolve.outputs.harness }}
+      oasis_browser: ${{ steps.resolve.outputs.oasis_browser }}
+      oasis_playwright: ${{ steps.resolve.outputs.oasis_playwright }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22.19.0"
+      - name: Resolve the latest Envoy Harness and Oasis
+        id: resolve
+        run: node scripts/resolve-packaging-versions.mjs --github-output
+
   stage:
+    needs: resolve
+    env:
+      ENVOY_HARNESS_COMMIT: ${{ needs.resolve.outputs.harness }}
+      ENVOY_OASIS_BROWSER_VERSION: ${{ needs.resolve.outputs.oasis_browser }}
+      ENVOY_OASIS_PLAYWRIGHT_VERSION: ${{ needs.resolve.outputs.oasis_playwright }}
     strategy:
       fail-fast: false
       matrix:
@@ -49,7 +70,7 @@ jobs:
 
       # `npm install` resolves `@envoymesh/agent-catalog` from the sibling `file:` path. Staging clones
       # the pin later for the packaged runtime; install itself still needs the sibling first.
-      - name: Clone and build the harness sibling (envoy-harness at the pin)
+      - name: Clone and build the harness sibling (envoy-harness at the resolved commit)
         shell: bash
         run: |
           set -euo pipefail
@@ -74,6 +95,16 @@ jobs:
       # Downloads the Node runtime, clones and builds Envoy Harness, and builds the daemon in packaging mode.
       - name: Stage the bundle (the daemon, Node, Envoy Harness, the bin shims)
         run: node scripts/stage-desktop-bundle.mjs
+
+      - name: Record bundled versions
+        shell: bash
+        run: |
+          {
+            echo '### Bundled Envoy Harness and Oasis'
+            echo '```json'
+            cat apps/desktop/src-tauri/resources/envoy-harness/build-info.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
 
       # The assertion, and the reason this job exists: what the bundle config embeds must be there, and the daemon
       # must be an installed-style bundle (entry point plus the `node_modules` beside it).
@@ -100,8 +131,13 @@ jobs:
   # work and needs a display (xvfb). Dispatch this workflow to run it; `scripts/smoke-linux-install.sh` is the
   # same entry point a person uses after `scripts/build-linux.sh`.
   linux-install-smoke:
+    needs: resolve
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
+    env:
+      ENVOY_HARNESS_COMMIT: ${{ needs.resolve.outputs.harness }}
+      ENVOY_OASIS_BROWSER_VERSION: ${{ needs.resolve.outputs.oasis_browser }}
+      ENVOY_OASIS_PLAYWRIGHT_VERSION: ${{ needs.resolve.outputs.oasis_playwright }}
     steps:
       - uses: actions/checkout@v4
 
@@ -123,7 +159,7 @@ jobs:
           npx tsc -b packages/protocol packages/identity packages/vault packages/api \
                      packages/node-core packages/harness packages/host-connect packages/reuse-host
 
-      - name: Clone and build the harness sibling (envoy-harness at the pin)
+      - name: Clone and build the harness sibling (envoy-harness at the resolved commit)
         shell: bash
         run: |
           set -euo pipefail

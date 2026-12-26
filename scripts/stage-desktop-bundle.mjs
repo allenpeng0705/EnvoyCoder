@@ -3,9 +3,9 @@
  *
  *   * the daemon, embedded so a packaged app has no checkout to import from
  *   * a Node runtime, because the shell starts the daemon with node
- *   * Envoy Harness, cloned at the commit `scripts/envoy-harness.pin` names and
- *     built, the way EnvoyMesh clones OpenClaw when the tree is missing and
- *     fetches Pi at package time
+ *   * Envoy Harness, cloned at the latest commit on `main` and built with the
+ *     latest published Oasis, the way EnvoyMesh clones OpenClaw when the tree is
+ *     missing and fetches Pi at package time
  *
  * The shell already starts that daemon with the first window and stops it when
  * the last window closes. This script only puts the files where that lookup
@@ -13,12 +13,17 @@
  *
  * Env:
  *   ENVOY_HARNESS_REPO_URL   clone URL (default the public repo)
- *   ENVOY_HARNESS_COMMIT     build this commit instead of the tracked pin
+ *   ENVOY_HARNESS_COMMIT     build this commit instead of the latest main
+ *   ENVOY_HARNESS_USE_PIN=1  build the commit in scripts/envoy-harness.pin
  *   ENVOY_HARNESS_DIR        use this checkout instead of cloning. Not reset.
+ *   ENVOY_OASIS_BROWSER_VERSION     exact @oasiswww/browser version
+ *   ENVOY_OASIS_PLAYWRIGHT_VERSION  exact @oasiswww/playwright version
+ *                            Explicit harness selections use their declared Oasis
+ *                            versions unless these Oasis overrides are set.
  *   ENVOY_HARNESS_ALLOW_UNPINNED=1
- *                            when the pin clone fails and the sibling fallback's
- *                            HEAD is not the pin, continue anyway (default: fail —
- *                            a release DMG/EXE must match scripts/envoy-harness.pin)
+ *                            when the clone fails and the sibling fallback's
+ *                            HEAD is not the selected commit, continue anyway
+ *                            (default: fail — a release must match the selected commit)
  *   ENVOYDEV_NODE_VERSION    Node runtime to download (default 22.19.0)
  *   FETCH_NODE_SIDECAR=1     download Node again even if one is already staged
  *   ENVOYDEV_STRATA_FORCE=1  download the Strata CLI again
@@ -26,7 +31,7 @@
  *
  * When the pin clone fails and `ENVOY_HARNESS_DIR` is unset, the stager tries the sibling
  * checkout `../envoy-harness` (same layout as a local family clone) before giving up.
- * That fallback must be at the pin commit unless ENVOY_HARNESS_ALLOW_UNPINNED=1.
+ * That fallback must be at the selected commit unless ENVOY_HARNESS_ALLOW_UNPINNED=1.
  *
  * The harness's pnpm overrides are `link:../EnvoyMesh/packages/…` relative to *its*
  * checkout. A pin clone under `build/cache/envoy-harness` would therefore look for
@@ -61,7 +66,15 @@ import { Readable } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { fileURLToPath } from "node:url";
 
-import { checkoutHarnessCommit, readHarnessCommit } from "./lib/harness-pin.mjs";
+import { checkoutHarnessCommit } from "./lib/harness-pin.mjs";
+import {
+  DEFAULT_HARNESS_URL,
+  applyOasisVersions,
+  resolvePackagingHarness,
+  resolvePackagingOasis,
+  updateHarnessOasisManifest,
+  writeBuildInfo,
+} from "./lib/packaging-versions.mjs";
 import {
   missingOasisDistFiles,
   missingOasisSkills,
@@ -70,7 +83,7 @@ import {
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const resources = path.join(root, "apps", "desktop", "src-tauri", "resources");
-const harnessUrl = process.env.ENVOY_HARNESS_REPO_URL ?? "https://github.com/allenpeng0705/envoy-harness.git";
+const harnessUrl = process.env.ENVOY_HARNESS_REPO_URL ?? DEFAULT_HARNESS_URL;
 const nodeVersion = process.env.ENVOYDEV_NODE_VERSION ?? "22.19.0";
 const cache = path.join(root, "build", "cache", "envoy-harness");
 /** Family EnvoyMesh checkout — sibling of this repo, same layout the harness expects. */
@@ -320,7 +333,7 @@ function addOasisRuntimeDeps(pkg, registryDeps) {
   }
 }
 
-function packHarnessForInstaller(source, dest) {
+function packHarnessForInstaller(source, dest, selection) {
   const pkgRoot = path.join(source, "packages", "envoy-harness");
   const processRoot = path.join(source, "packages", "envoy-process");
   const distCli = path.join(pkgRoot, "dist", "cli", "index.js");
@@ -336,6 +349,7 @@ function packHarnessForInstaller(source, dest) {
   cpSync(path.join(pkgRoot, "dist"), path.join(dest, "dist"), { recursive: true });
 
   const pkg = JSON.parse(readFileSync(path.join(pkgRoot, "package.json"), "utf8"));
+  applyOasisVersions(pkg, selection.oasis);
 
   // Bundled skills (not compiled into dist/) — required for package:envoy skill roots
   // (`bundledSkillRoot` resolves ../../skills from dist/skills/*.js).
@@ -699,7 +713,7 @@ function ensureMeshPackagesForHarness(meshDir) {
   );
 }
 
-function stageHarness() {
+function stageHarness(selection) {
   const explicit = process.env.ENVOY_HARNESS_DIR?.trim();
   let source;
   if (explicit) {
@@ -708,19 +722,14 @@ function stageHarness() {
       fail(`ENVOY_HARNESS_DIR is not an envoy-harness checkout: ${resolved}`);
     }
     say(
-      `Using the checkout at ${resolved} (not fetching; unset ENVOY_HARNESS_DIR to build the pinned commit).`,
+      `Using the checkout at ${resolved} (not fetching; unset ENVOY_HARNESS_DIR to build the latest commit).`,
     );
     source = resolved;
   } else {
-    let pin;
-    try {
-      pin = readHarnessCommit();
-    } catch (error) {
-      fail(error instanceof Error ? error.message : String(error));
-    }
+    const pin = selection.harness;
     say(
       `Checking out Envoy Harness ${pin.commit} (${pin.from}` +
-        `${pin.source === "override" ? " — an override of the tracked pin" : ""})…`,
+        `${pin.source === "override" ? " — an override of the latest commit" : ""})…`,
     );
     try {
       checkoutHarnessCommit({ dest: cache, url: harnessUrl, commit: pin.commit });
@@ -746,7 +755,7 @@ function stageHarness() {
         const allow = process.env.ENVOY_HARNESS_ALLOW_UNPINNED?.trim() === "1";
         if (!allow) {
           fail(
-            `Sibling envoy-harness HEAD is ${head}, but scripts/envoy-harness.pin wants ${pin.commit}.\n` +
+            `Sibling envoy-harness HEAD is ${head}, but this build selected ${pin.commit}.\n` +
               "  A release package must ship the pinned commit.\n" +
               "  Check out the pin in ../envoy-harness, fix the clone (network / auth),\n" +
               "  set ENVOY_HARNESS_DIR to an intentional checkout, or set\n" +
@@ -769,7 +778,18 @@ function stageHarness() {
   // `pnpm -r run build`: pnpm 10 starts dependents before deps emit dist/, and
   // this workspace's cycles make that fail with TS2307 on a clean checkout.
   say("Building Envoy Harness…");
-  pnpm(["install"], source);
+  // Only the disposable clone is rewritten. A developer's explicit or fallback
+  // checkout stays untouched; its staged copy still receives the selected versions.
+  let oasisChanged = false;
+  if (source === cache) {
+    try {
+      oasisChanged = updateHarnessOasisManifest(source, selection.oasis);
+    } catch (error) {
+      fail(error instanceof Error ? error.message : String(error));
+    }
+  }
+  // CI defaults pnpm to a frozen lockfile, which cannot accept the new Oasis versions.
+  pnpm(oasisChanged ? ["install", "--no-frozen-lockfile"] : ["install"], source);
   pnpm(["run", "build"], source);
 
   // Pin clones live under build/cache/, not ../envoy-harness — wire the catalog
@@ -778,7 +798,27 @@ function stageHarness() {
 
   const dest = path.join(resources, "envoy-harness");
   say("Packing Envoy Harness for the installer…");
-  packHarnessForInstaller(source, dest);
+  packHarnessForInstaller(source, dest, selection);
+  try {
+    const commit = localHarnessHead(source);
+    let dirty = false;
+    if (commit) {
+      const status = spawnSync(
+        "git",
+        ["-C", source, "status", "--porcelain", "--untracked-files=no"],
+        { encoding: "utf8" },
+      );
+      dirty = source !== cache && (status.status !== 0 || status.stdout.trim().length > 0);
+    }
+    const info = writeBuildInfo(dest, {
+      commit,
+      source: explicit ? "directory" : selection.harness.source,
+      dirty,
+    });
+    say(`Bundled versions:\n${JSON.stringify(info, null, 2)}`);
+  } catch (error) {
+    fail(`Could not record the bundled Envoy Harness and Oasis versions. ${error instanceof Error ? error.message : String(error)}`);
+  }
   const stagedSkills = path.join(dest, "skills");
   const stagedPkg = JSON.parse(readFileSync(path.join(source, "packages", "envoy-harness", "package.json"), "utf8"));
   if (Array.isArray(stagedPkg.files) && stagedPkg.files.includes("skills")) {
@@ -999,9 +1039,22 @@ function stageStrataCli() {
 }
 
 say("Staging the desktop bundle…");
+// Resolve once, before changing staged resources, so a registry or Git failure
+// leaves the previous bundle intact.
+let selection;
+try {
+  const harness = process.env.ENVOY_HARNESS_DIR?.trim()
+    ? undefined
+    : resolvePackagingHarness(process.env, { url: harnessUrl });
+  const oasis = await resolvePackagingOasis(process.env);
+  selection = { harness, oasis };
+  for (const [name, version] of Object.entries(oasis)) say(`Selected ${name}@${version}`);
+} catch (error) {
+  fail(error instanceof Error ? error.message : String(error));
+}
 mkdirSync(resources, { recursive: true });
 await stageNode();
-stageHarness();
+stageHarness(selection);
 stageLaunchers();
 stageDaemon();
 stageStrataCli();

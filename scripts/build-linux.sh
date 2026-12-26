@@ -3,7 +3,7 @@
 #
 # The Tauri app and the daemon are one package. The app starts the daemon
 # when the first window opens and stops it when the last window closes.
-# Envoy Harness is cloned from its repo (scripts/envoy-harness.pin) and built
+# Envoy Harness is cloned from the latest main of its repo and built
 # into the same package. If the clone fails, the stager falls back to
 # ../envoy-harness when that sibling checkout exists at the pin (or set
 # ENVOY_HARNESS_DIR / ENVOY_HARNESS_ALLOW_UNPINNED=1). The pin must include

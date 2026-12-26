@@ -1,7 +1,7 @@
 {
   "name": "envoydev",
   "private": true,
-  "version": "0.6.1",
+  "version": "0.6.2",
   "description": "EnvoyDev — the control plane for coding agents, in the EnvoyMesh apps group",
   "license": "MIT",
   "type": "module",

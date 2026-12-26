@@ -7,12 +7,14 @@ debug six months later (`docs/envoymesh-integration.md`).
 |---|---|
 | VERSION | `VERSION` file (desktop) |
 | EnvoyMesh commit | `<40-char SHA of the sibling ../EnvoyMesh checkout this build linked>` |
-| Envoy Harness pin | `scripts/envoy-harness.pin` |
+| Envoy Harness and Oasis | `apps/desktop/src-tauri/resources/envoy-harness/build-info.json` after packaging |
 
-Current harness pin (copy from the file when cutting a release):
+Packaging automatically selects the latest Envoy Harness and Oasis versions.
+Copy the actual shipped versions from the bundle's `build-info.json` into the
+release notes. The development and CI baseline is `scripts/envoy-harness.pin`:
 
 ```
-7086bbbe89e8530e5c6b059486389a75d6017874
+7b95ec8f6d4e143ff55fe0223a363339e92c0f80
 ```
 
 ## Installers
