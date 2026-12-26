@@ -24,9 +24,9 @@
  */
 
 import { spawnSync } from "node:child_process";
-import { mkdirSync, readFileSync, rmSync } from "node:fs";
+import { existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, renameSync, rmSync } from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, pathToFileURL } from "node:url";
 
 /** This repo's root (`scripts/lib/` → up two). */
 export const repoRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..");
@@ -97,6 +97,27 @@ export function readHarnessCommit(env = process.env) {
   return { commit: pinned, from: path.relative(repoRoot, HARNESS_PIN_FILE), source: "pin" };
 }
 
+function fetchLocalCommit(dest, local, commit) {
+  // Require a repository root so Git cannot walk up into the enclosing EnvoyCoder repo.
+  if (!existsSync(path.join(local, ".git"))) return false;
+  const present = spawnSync(
+    "git",
+    ["-C", local, "cat-file", "-e", `${commit}^{commit}`],
+    { encoding: "utf8", timeout: 10_000, windowsHide: true },
+  );
+  if (present.status !== 0) return false;
+  const fetched = git(dest, [
+    "fetch",
+    "--quiet",
+    "--depth",
+    "1",
+    "--no-tags",
+    pathToFileURL(path.resolve(local)).href,
+    commit,
+  ]);
+  return fetched.status === 0;
+}
+
 /**
  * Clone `url` at exactly `commit` into `dest`, which is wiped first.
  *
@@ -106,18 +127,75 @@ export function readHarnessCommit(env = process.env) {
  *
  * Throws — never falls back to a branch — when the commit cannot be fetched or checked out.
  */
-export function checkoutHarnessCommit({ dest, url, commit }) {
+export function checkoutHarnessCommit({ dest, url, commit, localSources, onLocalSource }) {
   if (!FULL_COMMIT.test(commit)) {
     throw new Error(`refusing to check out a non-commit: ${JSON.stringify(commit)}`);
   }
+  if (!localSources) return checkoutInto(dest, url, commit, []);
+
+  // Keep the previous cache only long enough to copy Git objects into a fresh tree.
+  let backupRoot;
+  const sources = [];
+  try {
+    let stat;
+    try {
+      stat = lstatSync(dest);
+    } catch (error) {
+      if (error?.code !== "ENOENT") throw error;
+    }
+    if (stat?.isDirectory() && existsSync(path.join(dest, ".git"))) {
+      mkdirSync(path.dirname(dest), { recursive: true });
+      backupRoot = mkdtempSync(path.join(path.dirname(dest), ".envoy-harness-previous-"));
+      const backup = path.join(backupRoot, "checkout");
+      try {
+        renameSync(dest, backup);
+        sources.push(backup);
+      } catch {
+        // A locked directory on Windows can still be handled by the normal remote checkout.
+      }
+    }
+    sources.push(...localSources);
+    return checkoutInto(dest, url, commit, sources, onLocalSource);
+  } finally {
+    if (backupRoot) {
+      try {
+        rmSync(backupRoot, { recursive: true, force: true, maxRetries: 3 });
+      } catch (error) {
+        // Windows may still hold a file open in the old cache. The new checkout is independent.
+        process.stderr.write(
+          `Could not remove previous Envoy Harness cache ${backupRoot}: ${error instanceof Error ? error.message : String(error)}\n`,
+        );
+      }
+    }
+  }
+}
+
+function checkoutInto(dest, url, commit, localSources, onLocalSource) {
   rmSync(dest, { recursive: true, force: true });
   mkdirSync(dest, { recursive: true });
   must(dest, ["init", "--quiet"]);
   must(dest, ["remote", "add", "origin", url]);
 
+  for (const local of localSources) {
+    if (path.resolve(local) === path.resolve(dest)) continue;
+    if (fetchLocalCommit(dest, local, commit)) {
+      const checkout = git(dest, ["checkout", "--detach", "--force", commit]);
+      if (checkout.status === 0) {
+        const head = (must(dest, ["rev-parse", "HEAD"]).stdout ?? "").trim();
+        if (head === commit) {
+          onLocalSource?.(local);
+          return { commit: head };
+        }
+      }
+    }
+  }
+
   // Shallow first: one commit instead of the repository's whole history. A server that refuses an
   // arbitrary sha (see the module head) sends us to the full fetch, which still ends at `commit`.
-  const shallow = git(dest, ["fetch", "--depth", "1", "origin", commit]);
+  let shallow = git(dest, ["fetch", "--depth", "1", "origin", commit]);
+  if (shallow.status !== 0 && localSources.length > 0) {
+    shallow = git(dest, ["-c", "http.version=HTTP/1.1", "fetch", "--depth", "1", "origin", commit]);
+  }
   if (shallow.status !== 0) {
     const full = git(dest, ["fetch", "origin"]);
     if (full.status !== 0) {

@@ -71,6 +71,7 @@ import { restoreHarnessWorkspaceLinks } from "./lib/harness-workspace-links.mjs"
 import {
   DEFAULT_HARNESS_URL,
   applyOasisVersions,
+  latestHarnessCommitResilient,
   resolvePackagingHarness,
   resolvePackagingOasis,
   updateHarnessOasisManifest,
@@ -733,7 +734,13 @@ function stageHarness(selection) {
         `${pin.source === "override" ? " — an override of the latest commit" : ""})…`,
     );
     try {
-      checkoutHarnessCommit({ dest: cache, url: harnessUrl, commit: pin.commit });
+      checkoutHarnessCommit({
+        dest: cache,
+        url: harnessUrl,
+        commit: pin.commit,
+        localSources: [siblingHarnessDir()],
+        onLocalSource: () => say(`Using local Git objects for Envoy Harness ${pin.commit}.`),
+      });
       source = cache;
     } catch (error) {
       const cloneError = error instanceof Error ? error.message : String(error);
@@ -1058,7 +1065,10 @@ let selection;
 try {
   const harness = process.env.ENVOY_HARNESS_DIR?.trim()
     ? undefined
-    : resolvePackagingHarness(process.env, { url: harnessUrl });
+    : await resolvePackagingHarness(process.env, {
+        url: harnessUrl,
+        latest: latestHarnessCommitResilient,
+      });
   const oasis = await resolvePackagingOasis(process.env);
   selection = { harness, oasis };
   for (const [name, version] of Object.entries(oasis)) say(`Selected ${name}@${version}`);

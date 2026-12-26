@@ -11,4 +11,6 @@ export function checkoutHarnessCommit(input: {
   dest: string
   url: string
   commit: string
+  localSources?: string[]
+  onLocalSource?: (source: string) => void
 }): { commit: string }

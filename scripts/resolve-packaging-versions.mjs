@@ -5,12 +5,15 @@
 import { appendFileSync } from "node:fs";
 
 import {
+  latestHarnessCommitResilient,
   resolvePackagingHarness,
   resolvePackagingOasis,
 } from "./lib/packaging-versions.mjs";
 
 try {
-  const harness = resolvePackagingHarness();
+  const harness = await resolvePackagingHarness(process.env, {
+    latest: latestHarnessCommitResilient,
+  });
   const oasis = await resolvePackagingOasis();
   const result = {
     harness: harness.commit,

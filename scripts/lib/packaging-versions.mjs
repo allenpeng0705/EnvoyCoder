@@ -6,7 +6,7 @@
  * older build can be reproduced. The release workflow resolves everything once and
  * passes exact values to every platform.
  */
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import path from "node:path";
@@ -58,6 +58,216 @@ export function latestHarnessCommit(url = DEFAULT_HARNESS_URL, spawn = spawnSync
   throw new Error(`${url} did not return a full commit for refs/heads/main.`);
 }
 
+function githubBranchApi(url) {
+  let owner;
+  let repo;
+  const scp = /^git@github\.com:([^/]+)\/([^/]+)$/i.exec(url);
+  if (scp) {
+    [, owner, repo] = scp;
+  } else {
+    try {
+      const parsed = new URL(url);
+      if (
+        parsed.hostname.toLowerCase() !== "github.com" ||
+        !["https:", "ssh:"].includes(parsed.protocol)
+      ) {
+        return undefined;
+      }
+      const parts = parsed.pathname.replace(/\/$/, "").split("/").filter(Boolean);
+      if (parts.length !== 2) return undefined;
+      [owner, repo] = parts;
+    } catch {
+      return undefined;
+    }
+  }
+  repo = repo.replace(/\.git$/i, "");
+  if (!/^[\w.-]+$/.test(owner) || !/^[\w.-]+$/.test(repo)) return undefined;
+  return `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/ref/heads/main`;
+}
+
+function runGitLookup(url, { signal, timeout, http11 = false }) {
+  return new Promise((resolve, reject) => {
+    const args = [
+      ...(http11 ? ["-c", "http.version=HTTP/1.1"] : []),
+      "ls-remote",
+      "--exit-code",
+      url,
+      "refs/heads/main",
+    ];
+    const child = spawn("git", args, {
+      env: { ...process.env, GIT_TERMINAL_PROMPT: "0" },
+      windowsHide: true,
+      stdio: ["ignore", "pipe", "pipe"],
+    });
+    let stdout = "";
+    let stderr = "";
+    let settled = false;
+
+    const finish = (error, result) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      signal.removeEventListener("abort", abort);
+      if (error) reject(error);
+      else resolve(result);
+    };
+    const stop = (message) => {
+      // Git for Windows can launch a child process that keeps the output pipes open.
+      child.kill("SIGKILL");
+      child.stdout.destroy();
+      child.stderr.destroy();
+      finish(new Error(message));
+    };
+    const abort = () => stop("Git lookup cancelled.");
+    const timer = setTimeout(
+      () => stop(`git ls-remote timed out after ${Math.round(timeout / 1000)} seconds.`),
+      timeout,
+    );
+    signal.addEventListener("abort", abort, { once: true });
+    child.stdout.setEncoding("utf8");
+    child.stderr.setEncoding("utf8");
+    child.stdout.on("data", (chunk) => {
+      stdout += chunk;
+    });
+    child.stderr.on("data", (chunk) => {
+      stderr += chunk;
+    });
+    child.on("error", (error) => finish(error));
+    child.on("close", (status) => {
+      if (status !== 0) {
+        finish(new Error(stderr.trim() || `git exited ${status}`));
+        return;
+      }
+      for (const line of stdout.split(/\r?\n/)) {
+        const [commit, ref] = line.trim().split(/\s+/);
+        if (ref === "refs/heads/main" && FULL_COMMIT.test(commit ?? "")) {
+          finish(undefined, commit);
+          return;
+        }
+      }
+      finish(new Error(`${url} did not return a full commit for refs/heads/main.`));
+    });
+    if (signal.aborted) abort();
+  });
+}
+
+async function githubApiCommit(api, { signal, timeout, fetchImpl }) {
+  const controller = new AbortController();
+  const abort = () => controller.abort();
+  signal.addEventListener("abort", abort, { once: true });
+  const timer = setTimeout(abort, timeout);
+  try {
+    const headers = {
+      accept: "application/vnd.github+json",
+      "cache-control": "no-cache",
+      "user-agent": "envoydev-packaging",
+    };
+    const response = await fetchImpl(api, {
+      headers,
+      signal: controller.signal,
+    });
+    if (!response.ok) throw new Error(`GitHub API returned HTTP ${response.status}`);
+    const data = await response.json();
+    const commit = data?.object?.sha;
+    if (
+      data?.ref !== "refs/heads/main" ||
+      data?.object?.type !== "commit" ||
+      typeof commit !== "string" ||
+      !FULL_COMMIT.test(commit)
+    ) {
+      throw new Error("GitHub API did not return a full commit for refs/heads/main.");
+    }
+    return commit;
+  } finally {
+    clearTimeout(timer);
+    signal.removeEventListener("abort", abort);
+  }
+}
+
+/**
+ * GitHub's Git and REST endpoints can fail independently. Both report the current
+ * head of main; neither path substitutes a previously recorded commit.
+ */
+export async function latestHarnessCommitResilient(
+  url = DEFAULT_HARNESS_URL,
+  {
+    fetchImpl = fetch,
+    gitLookup = runGitLookup,
+    hedgeAfter = 10_000,
+    timeout = 30_000,
+    log = (message) => process.stderr.write(`${message}\n`),
+  } = {},
+) {
+  const api = githubBranchApi(url);
+  const controller = new AbortController();
+  const errors = [];
+
+  try {
+    return await new Promise((resolve, reject) => {
+      let pending = 0;
+      let done = false;
+      let apiStarted = false;
+      let retried = false;
+      let hedge;
+
+      const start = (label, lookup) => {
+        pending++;
+        Promise.resolve()
+          .then(lookup)
+          .then(
+            (commit) => {
+              if (done) return;
+              done = true;
+              clearTimeout(hedge);
+              if (label !== "git") log(`Resolved the latest Envoy Harness commit using ${label}.`);
+              controller.abort();
+              resolve(commit);
+            },
+            (error) => {
+              pending--;
+              if (done) return;
+              errors.push(`${label}: ${error instanceof Error ? error.message : String(error)}`);
+              if (api && !apiStarted) {
+                startApi();
+              } else if (pending === 0 && !retried) {
+                retried = true;
+                log("Could not resolve the latest Envoy Harness commit; retrying Git over HTTP/1.1…");
+                start("Git retry", () =>
+                  gitLookup(url, { signal: controller.signal, timeout, http11: true }),
+                );
+              } else if (pending === 0) {
+                done = true;
+                clearTimeout(hedge);
+                reject(
+                  new Error(
+                    `Could not resolve the latest Envoy Harness commit from ${url}.\n` +
+                      errors.map((line) => `  ${line}\n`).join("") +
+                      "  Packaging will not substitute an older commit. Retry, or set ENVOY_HARNESS_COMMIT to build a specific commit.",
+                  ),
+                );
+              }
+            },
+          );
+      };
+
+      const startApi = () => {
+        if (done || apiStarted || !api) return;
+        apiStarted = true;
+        clearTimeout(hedge);
+        log("Git has not returned the latest Envoy Harness commit; checking the GitHub API…");
+        start("GitHub API", () =>
+          githubApiCommit(api, { signal: controller.signal, timeout, fetchImpl }),
+        );
+      };
+
+      start("git", () => gitLookup(url, { signal: controller.signal, timeout }));
+      if (api) hedge = setTimeout(startApi, hedgeAfter);
+    });
+  } finally {
+    controller.abort();
+  }
+}
+
 export async function latestOasisVersion(name, fetchImpl = fetch) {
   const url = `https://registry.npmjs.org/-/package/${encodeURIComponent(name)}/dist-tags`;
   try {
@@ -82,11 +292,13 @@ export function resolvePackagingHarness(
 ) {
   if (value(env, "ENVOY_HARNESS_COMMIT")) return readHarnessCommit(env);
   if (value(env, "ENVOY_HARNESS_USE_PIN") === "1") return readHarnessCommit(env);
-  return {
-    commit: latest(url),
+  const commit = latest(url);
+  const selected = (resolved) => ({
+    commit: resolved,
     from: `${url} refs/heads/main`,
     source: "latest",
-  };
+  });
+  return typeof commit?.then === "function" ? commit.then(selected) : selected(commit);
 }
 
 /**

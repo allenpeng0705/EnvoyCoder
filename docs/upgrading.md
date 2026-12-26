@@ -15,8 +15,11 @@ start of each build. The selected Oasis version determines its native platform
 package. The bundle records the exact versions in
 `envoy-harness/build-info.json`, and packaging checks that Oasis can open a local
 page. The release workflow resolves these versions once and shares them across
-macOS, Windows, and Linux. If the latest versions cannot be resolved, packaging
-fails.
+macOS, Windows, and Linux. If Git cannot resolve the latest harness commit,
+packaging checks the GitHub API and retries Git. The selected commit can then be
+copied from the previous packaging cache or the sibling harness checkout when
+either contains that exact commit. If the latest versions cannot be resolved,
+packaging fails.
 
 Harness packages may share a semver (e.g. `0.4.0`); the full commit identifies
 the revision. `scripts/envoy-harness.pin` remains the development and CI
