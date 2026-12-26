@@ -21,6 +21,40 @@ copied from the previous packaging cache or the sibling harness checkout when
 either contains that exact commit. If the latest versions cannot be resolved,
 packaging fails.
 
+When EnvoyDev launches Envoy Harness, it enables the official Oasis MCP tools
+and stores saved browser logins under its own state directory
+(`apps/desktop/src/daemon/launch.ts`). The harness enables these additional tools
+with `ENVOY_OASIS_MCP=1`
+(`../envoy-harness/packages/envoy-harness/src/mcp/oasis-mcp.ts:44-46`) and reads
+the login storage location from `ENVOY_OASIS_AUTH_DIR`
+(`../envoy-harness/packages/envoy-harness/src/tools/builtin/browser/oasis-runtime/auth-store.mjs:73`).
+The built-in `oasis_native` tool remains the default. EnvoyDev sets
+`ENVOY_OASIS_MCP_DEFERRED=1`, so agents discover the additional tools through
+`tool_search` when tool search is enabled
+(`../envoy-harness/packages/envoy-harness/src/mcp/oasis-mcp.ts:544-555`).
+Set `ENVOY_OASIS_MCP=0` before starting EnvoyDev to disable the additional MCP tools.
+
+The MCP navigation, HTML loading, and new-tab tools accept
+`allowLocalDevelopment: true` to open a trusted loopback development server.
+This grants access only to the named host and port
+(`../envoy-harness/packages/envoy-harness/src/mcp/oasis-local-proxy.ts`).
+Local development pages use a separate browser session because the current
+Oasis release cannot load public HTTPS pages through an HTTP proxy.
+
+Saved logins belong to one conversation by default. When the user asks to reuse
+a login, the agent can save it with `scope: "workspace"`, which shares it with
+other conversations in that workspace
+(`../envoy-harness/packages/envoy-harness/src/tools/builtin/browser/oasis-runtime/auth-store.mjs:53-68`).
+Users can view and delete saved logins in Settings → Safety.
+
+Other coding agents can receive the guarded browser MCP server when the user
+enables **Share the built-in browser with other agents** in Settings → Safety.
+This setting is off by default. `ENVOYDEV_OASIS_EXTERNAL=0` disables it regardless
+of the setting (`apps/desktop/src/daemon/oasis-external.ts`).
+
+The bundle smoke check starts the packaged Oasis MCP server and compares its
+tools and parameters with the harness catalog (`scripts/lib/oasis-mcp-smoke.mjs`).
+
 Harness packages may share a semver (e.g. `0.4.0`); the full commit identifies
 the revision. `scripts/envoy-harness.pin` remains the development and CI
 baseline: one line, the full 40-character commit. Settings → Agents shows the

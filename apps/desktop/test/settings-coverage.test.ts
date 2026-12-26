@@ -158,6 +158,13 @@ const READERS: Readonly<Record<string, readonly ReadSite[]>> = {
         "via a one-shot Shift-click / Alt+Enter (polish §2)",
     },
   ],
+  shareBrowserWithOtherAgents: [
+    {
+      file: "apps/desktop/src/daemon/runs.ts",
+      needle: "this.settings().shareBrowserWithOtherAgents",
+      because: "a run attaches the bundled browser to other coding agents only when the user enables sharing",
+    },
+  ],
   approvalsReviewer: [
     {
       file: "apps/desktop/src/daemon/runs.ts",

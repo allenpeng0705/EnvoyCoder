@@ -2271,6 +2271,24 @@ export interface RpcMethodSpec {
 
 const EmptyParams = z.object({}).strict().optional();
 
+const BrowserLoginsSchema = z
+  .object({
+    logins: z.array(
+      z
+        .object({
+          id: z.string(),
+          name: z.string(),
+          sites: z.array(z.string()),
+          workspace: z.string().optional(),
+          scope: z.enum(["session", "workspace"]),
+          savedAt: z.number(),
+          expiresAt: z.number(),
+        })
+        .strict(),
+    ),
+  })
+  .strict();
+
 const StrataFitSchema = z.enum(["fits", "tight", "does-not-fit"]);
 
 const LocalEngineStatusSchema = z
@@ -4659,6 +4677,7 @@ export const RPC_SPECS: Readonly<Record<RpcMethod, RpcMethodSpec>> = Object.free
             defaults: ProjectDefaultsPatchSchema.optional(),
             requireApprovalForDestructive: z.boolean().optional(),
             keepTranscripts: z.boolean().optional(),
+            shareBrowserWithOtherAgents: z.boolean().optional(),
             /**
              * The language the UI speaks. Validated here, against the same closed list the picker
              * offers (`CODER_LANGUAGES`), so an unknown value is refused at the wire rather than
@@ -4788,6 +4807,15 @@ export const RPC_SPECS: Readonly<Record<RpcMethod, RpcMethodSpec>> = Object.free
   /**
    * Envoy Harness decision gate (System One). Off by default. No secrets on the wire.
    */
+  "coder.listBrowserLogins": {
+    params: EmptyParams,
+    result: BrowserLoginsSchema,
+  },
+  "coder.deleteBrowserLogin": {
+    params: z.object({ id: z.string().regex(/^[a-f0-9]{32}\/[A-Za-z0-9._-]{1,64}\.json$/u) }).strict(),
+    result: BrowserLoginsSchema,
+  },
+
   "coder.getEnvoyDecision": {
     params: EmptyParams,
     result: z

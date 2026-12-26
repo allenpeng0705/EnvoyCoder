@@ -263,6 +263,12 @@ export function launchForHarness(input: LaunchInput): AcpLaunch {
               // env flags. Current harness registers the packs by default.
               ENVOY_WEB_TOOLS: "1",
               ENVOY_MOBILE_TOOLS: "1",
+              // Saved browser logins are product state and stay with EnvoyDev.
+              ENVOY_OASIS_AUTH_DIR: join(input.paths.stateDir, "agents", "envoy-harness", "oasis-auth"),
+              // Keep every bundled browser tool available, while leaving the
+              // native browser as the default and discovering MCP tools on demand.
+              ENVOY_OASIS_MCP: process.env.ENVOY_OASIS_MCP === "0" ? "0" : "1",
+              ENVOY_OASIS_MCP_DEFERRED: "1",
             }
           : {}),
         ...llmEnv,

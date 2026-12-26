@@ -1990,6 +1990,24 @@ export class CoderStore {
     return this.mutate("coder.setStrataDownloadRegion", { region }, (result) => this.localEngine(result));
   }
 
+  async listBrowserLogins(): Promise<
+    { ok: true; logins: import("./agent-actions.js").BrowserLoginView[] } | Refusal
+  > {
+    return this.mutate("coder.listBrowserLogins", {}, (result) => ({
+      ok: true as const,
+      logins: (result as { logins: import("./agent-actions.js").BrowserLoginView[] }).logins,
+    }));
+  }
+
+  async deleteBrowserLogin(
+    id: string,
+  ): Promise<{ ok: true; logins: import("./agent-actions.js").BrowserLoginView[] } | Refusal> {
+    return this.mutate("coder.deleteBrowserLogin", { id }, (result) => ({
+      ok: true as const,
+      logins: (result as { logins: import("./agent-actions.js").BrowserLoginView[] }).logins,
+    }));
+  }
+
   async getEnvoyDecision(): Promise<
     { ok: true } & import("./agent-actions.js").EnvoyDecisionPublic | Refusal
   > {

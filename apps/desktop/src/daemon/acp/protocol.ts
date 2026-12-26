@@ -27,7 +27,16 @@
  */
 
 /** How to start the agent. Built by the catalogue; never guessed here. */
+/** A stdio MCP server passed to an ACP agent when opening or resuming a session. */
+export interface AcpMcpServer {
+  name: string;
+  command: string;
+  args: string[];
+  env: { name: string; value: string }[];
+}
+
 export interface AcpLaunch {
+  mcpServers?: readonly AcpMcpServer[];
   command: string;
   args: readonly string[];
   /** The task's working directory, which the agent treats as its workspace root. */

@@ -532,7 +532,7 @@ export class AcpClient {
       "session/new",
       // `mcpServers: []` is not decoration: the field is required, and an agent that assumed a
       // server was attached would fail later and in a less readable place.
-      { cwd: this.options.launch.cwd, mcpServers: [] },
+      { cwd: this.options.launch.cwd, mcpServers: [...(this.options.launch.mcpServers ?? [])] },
       this.options.handshakeTimeoutMs ?? 30_000,
     )) as { sessionId?: string; configOptions?: unknown; modes?: unknown };
     if (typeof result.sessionId !== "string" || result.sessionId === "") {
@@ -545,7 +545,11 @@ export class AcpClient {
   }
 
   private async resume(sessionId: string): Promise<void> {
-    const params = { sessionId, cwd: this.options.launch.cwd, mcpServers: [] as unknown[] };
+    const params = {
+      sessionId,
+      cwd: this.options.launch.cwd,
+      mcpServers: [...(this.options.launch.mcpServers ?? [])] as unknown[],
+    };
     const timeoutMs = this.options.handshakeTimeoutMs ?? 30_000;
     try {
       await this.request("session/resume", params, timeoutMs);
@@ -988,7 +992,11 @@ export class AcpClient {
               reject(new Error(`The agent did not answer ${method} within ${Math.round(timeoutMs / 1000)}s.`));
             }, timeoutMs);
       this.pending.set(id, { resolve, reject, timer });
-      this.write({ jsonrpc: "2.0", id, method, params });
+      if (!this.write({ jsonrpc: "2.0", id, method, params })) {
+        if (timer) clearTimeout(timer);
+        this.pending.delete(id);
+        reject(new Error("The agent is no longer running."));
+      }
     });
   }
 
@@ -1005,9 +1013,13 @@ export class AcpClient {
     this.write({ jsonrpc: "2.0", id, error: { code, message } });
   }
 
-  private write(message: unknown): void {
-    if (this.child.stdin.destroyed) return;
-    this.child.stdin.write(`${JSON.stringify(message)}\n`);
+  private write(message: unknown): boolean {
+    const stdin = this.child.stdin;
+    // Ending stdin starts shutdown, but the stream may remain undestroyed while
+    // the agent exits. A late approval answer must not write to that stream.
+    if (this.stopped || stdin.destroyed || stdin.writableEnded || !stdin.writable) return false;
+    stdin.write(`${JSON.stringify(message)}\n`);
+    return true;
   }
 
   private requireSession(): string {

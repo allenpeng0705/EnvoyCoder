@@ -88,6 +88,7 @@ import { createWorkHandlers } from "./work-handlers.js";
 import type { WorkEngine } from "./work-engine.js";
 import type { PairedDeviceStore } from "./paired-devices.js";
 import { createCatalogHandlers } from "./catalog.js";
+import { deleteBrowserLogin, listBrowserLogins } from "./browser-logins.js";
 import {
   getEnvoyDecisionPublic,
   setEnvoyDecision,
@@ -1405,6 +1406,16 @@ export function createCoderHandlers(deps: CoderServiceDeps): Partial<Record<RpcM
         region: "auto" | "cn" | "global";
       };
       return strata.setDownloadRegion(input.region);
+    },
+
+    "coder.listBrowserLogins": async (params) => {
+      parseRpcParams("coder.listBrowserLogins", params);
+      return listBrowserLogins(deps.paths);
+    },
+
+    "coder.deleteBrowserLogin": async (params) => {
+      const input = parseRpcParams("coder.deleteBrowserLogin", params) as { id: string };
+      return deleteBrowserLogin(deps.paths, input.id);
     },
 
     "coder.getEnvoyDecision": async (params) => {

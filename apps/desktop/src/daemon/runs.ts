@@ -108,6 +108,7 @@ import {
 } from "./acp/client.js";
 import { JsonlRpcAgentClient } from "./rpc/client.js";
 import { launchForAgent } from "./launch.js";
+import { externalOasisServers, readOnlyMode as readOnlyExternalMode } from "./oasis-external.js";
 import { envoyRunModel } from "./envoy-llm.js";
 import { slashCommandsFromAcp } from "../composer/slash-commands.js";
 import { stripPlanFirstFraming } from "../composer/plan-gate.js";
@@ -1023,6 +1024,24 @@ export class RunManager {
               : {}),
           });
 
+    const browserServers = externalOasisServers({
+      enabled: this.settings().shareBrowserWithOtherAgents === true,
+      agent: runHarness,
+      cwd: launch.cwd,
+      stateDir: this.deps.paths.stateDir,
+      mode: agentModeId,
+      planMode:
+        planMode ||
+        readOnlyExternalMode(requestedMode) ||
+        readOnlyExternalMode(task.agentModeId) ||
+        (participant !== undefined && participant.role !== "implement") ||
+        sessionPolicy?.sandbox === "read-only",
+      catalogEntryId: provider?.catalogEntryId,
+      path: launch.env?.PATH,
+    });
+    const runLaunch: AcpLaunch =
+      browserServers.length > 0 ? { ...launch, mcpServers: browserServers } : launch;
+
     const runId = randomUUID();
     const file = transcriptFile(this.deps.paths.transcriptsDir, runId);
     const run: AgentRun = {
@@ -1052,7 +1071,7 @@ export class RunManager {
       transcriptBytes: 0,
       seq: 0,
       client: undefined,
-      launch,
+      launch: runLaunch,
       sessionConfigs: [
         // Model first: an agent derives its thinking levels from the model it has resolved.
         ...(modelConfig ? [modelConfig] : []),

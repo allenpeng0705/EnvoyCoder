@@ -2019,6 +2019,10 @@ export const RPC_METHODS = [
   "coder.getEnvoyDecision",
   /** Write Envoy Harness decision-gate settings (mode / backend / endpoint). */
   "coder.setEnvoyDecision",
+  /** List saved browser login metadata, without cookies or stored credentials. */
+  "coder.listBrowserLogins",
+  /** Delete one saved browser login. */
+  "coder.deleteBrowserLogin",
   /**
    * Whether this machine's daemon runs under a *supervisor* — a launchd agent, a systemd user unit or a Windows
    * task — rather than only while the window is open. Read-only, and about the service rather than about the
@@ -2217,6 +2221,8 @@ export interface CoderSettings {
    *   for execute/edit/delete, shell commands, ask_user, and plan review. Not a second LLM.
    */
   approvalsReviewer?: "user" | "guardian";
+  /** Offer the bundled browser to other coding agents. Off unless enabled. */
+  shareBrowserWithOtherAgents?: boolean;
   /**
    * Named bundles of harness / model / mode / thinking / autonomy for new tasks and the palette.
    *
@@ -2316,6 +2322,7 @@ export const CoderSettingsSchema = z
     contentFontSize: ContentFontSizeSchema.optional(),
     sendWhileRunning: z.enum(["queue", "steer"]).optional(),
     approvalsReviewer: z.enum(["user", "guardian"]).optional(),
+    shareBrowserWithOtherAgents: z.boolean().optional(),
     agentProfiles: z.array(AgentProfileSchema).optional(),
   })
   .strict();

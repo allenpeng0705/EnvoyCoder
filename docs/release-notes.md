@@ -14,7 +14,7 @@ Copy the actual shipped versions from the bundle's `build-info.json` into the
 release notes. The development and CI baseline is `scripts/envoy-harness.pin`:
 
 ```
-7b95ec8f6d4e143ff55fe0223a363339e92c0f80
+7ce1e27ac6279e0aae2ffe587eb82e066760ef5f
 ```
 
 ## Installers

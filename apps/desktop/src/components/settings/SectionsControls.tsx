@@ -29,6 +29,7 @@ import { mergeOfferedAgents } from "../../composer/agent-for.js";
 import { useI18n } from "../../i18n/context.js";
 import { LOCALES, LOCALE_LABELS } from "../../i18n/locales.js";
 import { FolderSetting, SettingRow, TextSetting } from "../SettingsRows.js";
+import { BrowserLoginsPanel } from "./BrowserLoginsPanel.js";
 import { EnvoyDecisionPanel } from "./EnvoyDecisionPanel.js";
 import type { SettingsSectionProps } from "./SectionProps.js";
 import { ApprovalRow, ModelRow, labelForHarness, summaryFor } from "./SettingsRowParts.js";
@@ -292,6 +293,25 @@ export function SafetySection(props: SettingsSectionProps): JSX.Element {
           />
         )}
       </SettingRow>
+
+      <SettingRow
+        title={t("settings.browserSharing.title")}
+        detail={t("settings.browserSharing.detail")}
+        developerNote="settings.shareBrowserWithOtherAgents"
+      >
+        {(write) => (
+          <input
+            type="checkbox"
+            checked={settings.shareBrowserWithOtherAgents === true}
+            onChange={(event) =>
+              write(props.onUpdate({ shareBrowserWithOtherAgents: event.target.checked }))
+            }
+            aria-label={t("settings.browserSharing.title")}
+          />
+        )}
+      </SettingRow>
+
+      <BrowserLoginsPanel agents={props.agents} />
 
       {defaultHarness === "envoy-harness" ? (
         <EnvoyDecisionPanel agents={props.agents} />

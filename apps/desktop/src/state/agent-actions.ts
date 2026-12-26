@@ -100,6 +100,16 @@ export interface LocalEngineStatus {
   };
 }
 
+export interface BrowserLoginView {
+  id: string;
+  name: string;
+  sites: string[];
+  workspace?: string;
+  scope: "session" | "workspace";
+  savedAt: number;
+  expiresAt: number;
+}
+
 /** What `coder.getEnvoyDecision` / `coder.setEnvoyDecision` return. */
 export interface EnvoyDecisionPublic {
   mode: "off" | "shadow" | "enforce";
@@ -266,6 +276,9 @@ export interface AgentActions {
 
   uninstallStrata(deletePacks: boolean): Promise<{ ok: true; engine: LocalEngineStatus } | Refusal>;
   setStrataDownloadRegion(region: "auto" | "cn" | "global"): Promise<{ ok: true; engine: LocalEngineStatus } | Refusal>;
+
+  listBrowserLogins?(): Promise<{ ok: true; logins: BrowserLoginView[] } | Refusal>;
+  deleteBrowserLogin?(id: string): Promise<{ ok: true; logins: BrowserLoginView[] } | Refusal>;
 
   /** Envoy Harness decision gate — off by default; no secrets on the wire. */
   getEnvoyDecision(): Promise<{ ok: true } & EnvoyDecisionPublic | Refusal>;

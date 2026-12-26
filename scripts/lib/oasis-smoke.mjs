@@ -109,8 +109,48 @@ async function run(harness) {
     if (!JSON.stringify(observed).includes(marker)) {
       throw new Error("Oasis started but did not render the local test page.");
     }
+    if (typeof runtime.SdkOasisSession === "function") {
+      const { checkOasisMcp } = await import("./oasis-mcp-smoke.mjs");
+      await checkOasisMcp(root, marker);
+      const sdk = new runtime.SdkOasisSession({
+        id: "packaging-check-sdk",
+        agentKey: "packaging-check",
+        cwd: process.cwd(),
+        config: {},
+        launchOptions: {
+          html: `<!doctype html><title>${marker}</title><h1>${marker}</h1>`,
+          allowPrivateNetwork: false,
+        },
+      });
+      try {
+        await sdk.start();
+        const scene = await sdk.send("Oasis.observeSpatialScene", {});
+        if (!JSON.stringify(scene).includes(marker)) {
+          throw new Error("Oasis SDK started but did not render the test page.");
+        }
+      } finally {
+        await sdk.close();
+      }
+      const printed = await runtime.ext.runPooledPrint({
+        request: {
+          html: `<!doctype html><title>${marker}</title><h1>${marker}</h1>`,
+          format: "html",
+          viewport: { width: 800, height: 600 },
+          allowPrivateNetwork: false,
+          blockedHostnames: [],
+          dedicatedPrint: true,
+        },
+        cwd: process.cwd(),
+        config: {},
+        agentKey: "packaging-check",
+      });
+      if (!String(printed.text ?? "").includes(marker)) {
+        throw new Error("Oasis print pool did not render the test page.");
+      }
+    }
   } finally {
     if (session) await session.close();
+    await runtime.ext?.closeOasisPools();
     server.close();
     server.closeAllConnections();
   }

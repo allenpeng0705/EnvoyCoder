@@ -186,8 +186,32 @@ describe("Envoy Harness LLM settings", () => {
     );
     expect(launch.env?.ENVOY_WEB_TOOLS).toBe("1");
     expect(launch.env?.ENVOY_MOBILE_TOOLS).toBe("1");
+    expect(launch.env?.ENVOY_OASIS_AUTH_DIR).toBe(
+      join(paths.stateDir, "agents", "envoy-harness", "oasis-auth"),
+    );
+    expect(launch.env?.ENVOY_OASIS_MCP).toBe("1");
     expect(launch.args).toContain("--base-url");
     expect(launch.args).toContain("https://litellm.example");
+  });
+
+  it("respects an explicit opt-out from the additional Oasis MCP tools", () => {
+    const paths = coderPaths(tempDir("envoydev-oasis-optout-"));
+    const binDir = tempDir("envoydev-oasis-bin-");
+    fakeEnvoyBinary(binDir);
+    vi.stubEnv("ENVOY_OASIS_MCP", "0");
+    try {
+      const launch = launchForHarness({
+        harness: "envoy-harness",
+        cwd: tempDir("envoydev-oasis-cwd-"),
+        paths,
+        model: "ollama/llama3.1",
+        searchDirs: [binDir],
+      });
+      expect(launch.env?.ENVOY_OASIS_MCP).toBe("0");
+      expect(launch.env?.ENVOY_WEB_TOOLS).toBe("1");
+    } finally {
+      vi.unstubAllEnvs();
+    }
   });
 
   it("allows ollama without an API key", async () => {

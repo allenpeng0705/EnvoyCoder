@@ -64,6 +64,8 @@ export function stubAgentActions(overrides: Partial<AgentActions> = {}): AgentAc
     stopStrata: vi.fn(async () => REFUSAL),
     uninstallStrata: vi.fn(async () => REFUSAL),
     setStrataDownloadRegion: vi.fn(async () => REFUSAL),
+    listBrowserLogins: vi.fn(async () => ({ ok: true as const, logins: [] })),
+    deleteBrowserLogin: vi.fn(async () => REFUSAL),
     getEnvoyDecision: vi.fn(async () => REFUSAL),
     setEnvoyDecision: vi.fn(async () => REFUSAL),
     // The service surface's calls. A refusal, like every other default, is the answer that cannot be
