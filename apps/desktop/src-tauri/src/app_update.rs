@@ -69,9 +69,11 @@ fn fetch_latest_release_tag(repo: &str) -> Result<(String, String), String> {
   if !(200..300).contains(&response.status()) {
     return Err(format!("GitHub API status {}", response.status()));
   }
-  let body: serde_json::Value = response
-    .into_json()
-    .map_err(|e| format!("invalid JSON: {e}"))?;
+  let text = response
+    .into_string()
+    .map_err(|e| format!("read body: {e}"))?;
+  let body: serde_json::Value =
+    serde_json::from_str(&text).map_err(|e| format!("invalid JSON: {e}"))?;
   let tag = body
     .get("tag_name")
     .and_then(|v| v.as_str())
