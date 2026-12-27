@@ -67,6 +67,7 @@ import { useSettingsLayout } from "./SettingsNav.js";
 import { mintPairingCode, type PairPhoneOutcome } from "./settings/PairPhone.js";
 import { ResizeHandle } from "./ResizeHandle.js";
 import type { CoderState } from "../state/coderStore.js";
+import { scheduleAutoAppUpdateCheck } from "../client/app-update.js";
 import { showShellToast } from "../state/shell-toast.js";
 import {
   EXPLORER_WIDTH_DEFAULT,
@@ -124,6 +125,11 @@ function newTaskIntent(projects: readonly Project[]): { commandId?: string; idPr
 export function CoderApp(props: CoderAppProps): JSX.Element {
   // (the new-task flow is defined inside the component so it can drive the selection)
   const t = useT();
+  const tRef = useRef(t);
+  tRef.current = t;
+  useEffect(() => {
+    scheduleAutoAppUpdateCheck((key, params) => tRef.current(key, params));
+  }, []);
   const { setRailWidth } = usePanelWidths();
   const { state, homes } = props;
   const localActions = props.localActions ?? props.actions;

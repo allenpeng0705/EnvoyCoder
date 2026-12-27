@@ -1,0 +1,4 @@
+[[permission]]
+identifier = "allow-app-update"
+description = "Check GitHub for a newer EnvoyDev installer and open the releases page in the system browser"
+commands.allow = ["app_product_version", "check_app_update", "open_external_url"]

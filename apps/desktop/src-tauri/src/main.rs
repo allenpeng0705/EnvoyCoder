@@ -43,6 +43,7 @@ use std::time::{Duration, Instant};
 use serde::{Deserialize, Serialize};
 use tauri::{Manager, State, WebviewUrl, WebviewWindowBuilder};
 
+mod app_update;
 mod browser;
 #[cfg(target_os = "macos")]
 mod dmg_cleanup;
@@ -850,7 +851,10 @@ fn main() {
                 browser_open,
                 browser_frame,
                 browser_navigate,
-                browser_close
+                browser_close,
+                app_update::app_product_version,
+                app_update::check_app_update,
+                app_update::open_external_url
             ])
         .build(tauri::generate_context!())
         .expect("EnvoyDev failed to start")

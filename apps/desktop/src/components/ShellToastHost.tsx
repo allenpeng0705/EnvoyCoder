@@ -22,6 +22,18 @@ export function ShellToastHost(): ReactElement | null {
       data-testid="shell-toast"
     >
       <span className="shell-toast__message">{toast.message}</span>
+      {toast.actionLabel && toast.onAction ? (
+        <button
+          type="button"
+          className="button button--secondary button--small"
+          onClick={() => {
+            toast.onAction?.();
+            dismissShellToast(toast.id);
+          }}
+        >
+          {toast.actionLabel}
+        </button>
+      ) : null}
       <button
         type="button"
         className="button button--ghost button--small"

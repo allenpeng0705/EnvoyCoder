@@ -57,6 +57,7 @@ import {
   type PairedDeviceState,
 } from "./paired-device-state.js";
 import type { SettingsSectionProps } from "./SectionProps.js";
+import { AppUpdatePanel } from "./AppUpdatePanel.js";
 import { BrowserRuntimeOtaPanel } from "./BrowserRuntimeOtaPanel.js";
 
 /**
@@ -366,6 +367,8 @@ export function AboutSection(props: SettingsSectionProps): JSX.Element {
       </SettingRow>
 
       <p className="settings__note">{note}</p>
+
+      <AppUpdatePanel />
     </>
   );
 }

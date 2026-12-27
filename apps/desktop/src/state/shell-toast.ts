@@ -14,6 +14,8 @@ export type ShellToast = {
   tone: ShellToastTone;
   /** Auto-dismiss after this many ms; 0 = stay until dismissed. */
   ttlMs: number;
+  actionLabel?: string;
+  onAction?: () => void;
 };
 
 type Listener = () => void;
@@ -51,7 +53,12 @@ export function dismissShellToast(id?: string): void {
 /** Show a toast. Replaces any previous one. */
 export function showShellToast(
   message: string,
-  options?: { tone?: ShellToastTone; ttlMs?: number },
+  options?: {
+    tone?: ShellToastTone;
+    ttlMs?: number;
+    actionLabel?: string;
+    onAction?: () => void;
+  },
 ): string {
   const trimmed = message.trim();
   if (trimmed.length === 0) return "";
@@ -66,6 +73,8 @@ export function showShellToast(
     message: trimmed,
     tone: options?.tone ?? "ok",
     ttlMs,
+    actionLabel: options?.actionLabel,
+    onAction: options?.onAction,
   };
   emit();
   if (ttlMs > 0) {

@@ -1093,6 +1093,20 @@ export const zh: Catalogue = {
   "settings.about.match": "窗口和服务是同一个版本。",
   "settings.about.mismatch": "这个窗口是 {window}，服务是 {daemon}——版本不同。来自其他版本的服务可能拒绝这个窗口写入的设置，请重启 EnvoyDev，让两者来自同一个版本。",
 
+  "settings.appUpdate.title": "EnvoyDev 应用",
+  "settings.appUpdate.detail": "GitHub 安装包——不是浏览器运行时覆盖层。",
+  "settings.appUpdate.hint": "从 GitHub 检查是否有新版安装包。下载并运行安装包即可升级；编码主目录数据会保留。",
+  "settings.appUpdate.shellOnly": "仅桌面版",
+  "settings.appUpdate.check": "检查更新",
+  "settings.appUpdate.checking": "正在检查更新…",
+  "settings.appUpdate.upToDate": "已是最新版本（{version}）。",
+  "settings.appUpdate.availableToast": "EnvoyDev {latest} 已发布（当前 {current}）。",
+  "settings.appUpdate.availableConfirm":
+    "GitHub 上有更新的 EnvoyDev 版本。\n\n当前：{current}\n最新：{latest}\n\n打开下载页？",
+  "settings.appUpdate.openReleases": "打开下载页",
+  "settings.appUpdate.checkFailed": "无法连接 GitHub，将打开发布页供您手动对比版本。",
+  "settings.appUpdate.browserHint": "已打开 GitHub 发布页，请与当前安装版本对比。",
+
   "settings.notes.heading": "值得了解的事项",
 
   /* ── what the daemon says when it refuses ── */

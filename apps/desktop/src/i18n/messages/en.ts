@@ -1751,6 +1751,21 @@ export const en = {
   "settings.about.mismatch":
     "This window is {window} and the daemon is {daemon} — different builds. A daemon from another build can refuse settings this window writes, so restart EnvoyDev and let both come from one build.",
 
+  "settings.appUpdate.title": "EnvoyDev app",
+  "settings.appUpdate.detail": "Installer on GitHub — not the browser runtime overlay.",
+  "settings.appUpdate.hint":
+    "Checks GitHub for a newer desktop installer. Download and run the installer to upgrade; your coding home data is kept.",
+  "settings.appUpdate.shellOnly": "desktop shell only",
+  "settings.appUpdate.check": "Check for updates",
+  "settings.appUpdate.checking": "Checking for updates…",
+  "settings.appUpdate.upToDate": "You're on the latest release ({version}).",
+  "settings.appUpdate.availableToast": "EnvoyDev {latest} is available (you have {current}).",
+  "settings.appUpdate.availableConfirm":
+    "A newer EnvoyDev release is on GitHub.\n\nInstalled: {current}\nLatest: {latest}\n\nOpen the download page?",
+  "settings.appUpdate.openReleases": "Open download page",
+  "settings.appUpdate.checkFailed": "Could not reach GitHub — opening the releases page so you can compare versions.",
+  "settings.appUpdate.browserHint": "Opened GitHub releases — compare with your installed version.",
+
   "settings.notes.heading": "Things worth knowing",
 
   /* ── what the daemon says when it refuses ── */
