@@ -3,6 +3,7 @@
  */
 
 import { hasWorkTools } from "./work-tools.js";
+import type { Translator } from "../i18n/translate.js";
 import { showShellToast } from "../state/shell-toast.js";
 
 export const APP_RELEASES_URL = "https://github.com/allenpeng0705/EnvoyCoder/releases";
@@ -62,7 +63,7 @@ export type AppUpdateCheckMode = "manual" | "auto";
  * @param t i18n translate
  */
 export async function runAppUpdateCheck(
-  t: (key: string, params?: Record<string, string>) => string,
+  t: Translator["t"],
   mode: AppUpdateCheckMode = "manual",
 ): Promise<void> {
   const auto = mode === "auto";
@@ -120,7 +121,7 @@ let autoScheduled = false;
 
 /** Once per window launch after the shell has settled. */
 export function scheduleAutoAppUpdateCheck(
-  t: (key: string, params?: Record<string, string>) => string,
+  t: Translator["t"],
 ): void {
   if (!hasWorkTools() || autoScheduled) return;
   autoScheduled = true;

@@ -1251,5 +1251,30 @@ export const ko: Catalogue = {
 
   /* ── teams / jobs (en fallback until localized) ── */
 
+  "settings.browserRuntime.title": "브라우저 실행 환경",
+  "settings.browserRuntime.detail": "앱을 다시 설치하지 않고 브라우저 도구를 업데이트할 수 있습니다.",
+  "settings.browserRuntime.bundled": "기본 제공",
+  "settings.browserRuntime.active": "사용 중",
+  "settings.browserRuntime.bundledOnly": "기본 제공",
+  "settings.browserRuntime.updateAvailable": "업데이트 가능:",
+  "settings.browserRuntime.check": "업데이트 확인",
+  "settings.browserRuntime.apply": "다운로드 및 설치",
+  "settings.browserRuntime.revert": "기본 제공 버전 사용",
+  "settings.browserRuntime.restartHint": "새 실행 환경을 적용하려면 백그라운드 서비스나 데스크톱 앱을 다시 시작하세요.",
+  "settings.browserRuntime.applyConfirm": "GitHub에서 최신 브라우저 실행 환경을 다운로드하여 설치할까요?",
+  "settings.browserRuntime.revertConfirm": "다운로드한 실행 환경을 삭제하고 기본 제공 버전을 사용할까요?",
+  "settings.appUpdate.title": "EnvoyDev 앱",
+  "settings.appUpdate.detail": "데스크톱 앱의 새 버전이 있는지 확인합니다.",
+  "settings.appUpdate.hint": "GitHub에서 새 설치 프로그램을 확인합니다. 설치 프로그램을 다운로드하여 실행하면 업데이트되며, 기존 데이터는 유지됩니다.",
+  "settings.appUpdate.shellOnly": "데스크톱 앱 전용",
+  "settings.appUpdate.check": "업데이트 확인",
+  "settings.appUpdate.checking": "업데이트 확인 중…",
+  "settings.appUpdate.upToDate": "최신 버전을 사용 중입니다({version}).",
+  "settings.appUpdate.availableToast": "EnvoyDev {latest} 버전을 사용할 수 있습니다(현재 버전: {current}).",
+  "settings.appUpdate.availableConfirm": "GitHub에 새 EnvoyDev 버전이 있습니다.\n\n설치된 버전: {current}\n최신 버전: {latest}\n\n다운로드 페이지를 열까요?",
+  "settings.appUpdate.openReleases": "다운로드 페이지 열기",
+  "settings.appUpdate.checkFailed": "GitHub에 연결할 수 없습니다. 버전을 비교할 수 있도록 릴리스 페이지를 엽니다.",
+  "settings.appUpdate.browserHint": "GitHub 릴리스 페이지를 열었습니다. 설치된 버전과 비교하세요.",
+
   ...teams,
 };

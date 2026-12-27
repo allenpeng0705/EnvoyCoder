@@ -1275,5 +1275,30 @@ export const fr: Catalogue = {
 
   /* ── teams / jobs (en fallback until localized) ── */
 
+  "settings.browserRuntime.title": "Environnement du navigateur",
+  "settings.browserRuntime.detail": "Mettez à jour les outils du navigateur sans réinstaller l’application.",
+  "settings.browserRuntime.bundled": "Intégré",
+  "settings.browserRuntime.active": "Actif",
+  "settings.browserRuntime.bundledOnly": "intégré",
+  "settings.browserRuntime.updateAvailable": "Mise à jour disponible :",
+  "settings.browserRuntime.check": "Rechercher des mises à jour",
+  "settings.browserRuntime.apply": "Télécharger et installer",
+  "settings.browserRuntime.revert": "Utiliser la version intégrée",
+  "settings.browserRuntime.restartHint": "Redémarrez le service en arrière-plan ou l’application de bureau pour utiliser le nouvel environnement.",
+  "settings.browserRuntime.applyConfirm": "Télécharger et installer le dernier environnement du navigateur depuis GitHub ?",
+  "settings.browserRuntime.revertConfirm": "Supprimer l’environnement téléchargé et utiliser la version intégrée ?",
+  "settings.appUpdate.title": "Application EnvoyDev",
+  "settings.appUpdate.detail": "Vérifiez si une nouvelle version de l’application de bureau est disponible.",
+  "settings.appUpdate.hint": "Recherche un programme d’installation plus récent sur GitHub. Téléchargez-le et exécutez-le pour mettre à jour l’application ; vos données sont conservées.",
+  "settings.appUpdate.shellOnly": "application de bureau uniquement",
+  "settings.appUpdate.check": "Rechercher des mises à jour",
+  "settings.appUpdate.checking": "Recherche de mises à jour…",
+  "settings.appUpdate.upToDate": "Vous utilisez la dernière version ({version}).",
+  "settings.appUpdate.availableToast": "EnvoyDev {latest} est disponible (version installée : {current}).",
+  "settings.appUpdate.availableConfirm": "Une nouvelle version d’EnvoyDev est disponible sur GitHub.\n\nVersion installée : {current}\nDernière version : {latest}\n\nOuvrir la page de téléchargement ?",
+  "settings.appUpdate.openReleases": "Ouvrir la page de téléchargement",
+  "settings.appUpdate.checkFailed": "Impossible de joindre GitHub. La page des versions va s’ouvrir pour vous permettre de comparer les versions.",
+  "settings.appUpdate.browserHint": "La page des versions sur GitHub a été ouverte. Comparez-les avec votre version installée.",
+
   ...teams,
 };

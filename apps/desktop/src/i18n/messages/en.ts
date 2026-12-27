@@ -1537,7 +1537,7 @@ export const en = {
 
   "settings.browserRuntime.title": "Browser runtime",
   "settings.browserRuntime.detail":
-    "Envoy Harness and Oasis used for browser tools. Check GitHub for prebuilt runtime packs without reinstalling the app.",
+    "Update browser tools without reinstalling the app.",
   "settings.browserRuntime.bundled": "Bundled",
   "settings.browserRuntime.active": "Active",
   "settings.browserRuntime.bundledOnly": "bundled",

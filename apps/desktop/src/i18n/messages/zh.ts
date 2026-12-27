@@ -1237,5 +1237,18 @@ export const zh: Catalogue = {
 
   /* ── teams / jobs (en fallback until localized) ── */
 
+  "settings.browserRuntime.title": "浏览器运行环境",
+  "settings.browserRuntime.detail": "无需重新安装应用即可更新浏览器工具。",
+  "settings.browserRuntime.bundled": "内置版本",
+  "settings.browserRuntime.active": "当前使用",
+  "settings.browserRuntime.bundledOnly": "内置版本",
+  "settings.browserRuntime.updateAvailable": "有可用更新：",
+  "settings.browserRuntime.check": "检查更新",
+  "settings.browserRuntime.apply": "下载并安装",
+  "settings.browserRuntime.revert": "使用内置版本",
+  "settings.browserRuntime.restartHint": "重启后台服务或桌面应用后，新的运行环境才会生效。",
+  "settings.browserRuntime.applyConfirm": "要从 GitHub 下载并安装最新的浏览器运行环境吗？",
+  "settings.browserRuntime.revertConfirm": "要移除已下载的运行环境并使用内置版本吗？",
+
   ...teams,
 };

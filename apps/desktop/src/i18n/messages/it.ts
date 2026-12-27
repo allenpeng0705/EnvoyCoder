@@ -1272,5 +1272,30 @@ export const it: Catalogue = {
 
   /* ── teams / jobs (en fallback until localized) ── */
 
+  "settings.browserRuntime.title": "Ambiente del browser",
+  "settings.browserRuntime.detail": "Aggiorna gli strumenti del browser senza reinstallare l’app.",
+  "settings.browserRuntime.bundled": "Incluso",
+  "settings.browserRuntime.active": "Attivo",
+  "settings.browserRuntime.bundledOnly": "incluso",
+  "settings.browserRuntime.updateAvailable": "Aggiornamento disponibile:",
+  "settings.browserRuntime.check": "Cerca aggiornamenti",
+  "settings.browserRuntime.apply": "Scarica e installa",
+  "settings.browserRuntime.revert": "Usa la versione inclusa",
+  "settings.browserRuntime.restartHint": "Riavvia il servizio in background o l’app desktop per usare il nuovo ambiente.",
+  "settings.browserRuntime.applyConfirm": "Scaricare e installare da GitHub l’ambiente del browser più recente?",
+  "settings.browserRuntime.revertConfirm": "Rimuovere l’ambiente scaricato e usare la versione inclusa?",
+  "settings.appUpdate.title": "App EnvoyDev",
+  "settings.appUpdate.detail": "Verifica se è disponibile una nuova versione dell’app desktop.",
+  "settings.appUpdate.hint": "Cerca su GitHub un programma di installazione più recente. Scaricalo ed eseguilo per aggiornare l’app; i tuoi dati vengono conservati.",
+  "settings.appUpdate.shellOnly": "solo app desktop",
+  "settings.appUpdate.check": "Cerca aggiornamenti",
+  "settings.appUpdate.checking": "Ricerca di aggiornamenti…",
+  "settings.appUpdate.upToDate": "Stai usando la versione più recente ({version}).",
+  "settings.appUpdate.availableToast": "EnvoyDev {latest} è disponibile (versione installata: {current}).",
+  "settings.appUpdate.availableConfirm": "Una versione più recente di EnvoyDev è disponibile su GitHub.\n\nInstallata: {current}\nPiù recente: {latest}\n\nAprire la pagina di download?",
+  "settings.appUpdate.openReleases": "Apri la pagina di download",
+  "settings.appUpdate.checkFailed": "Impossibile raggiungere GitHub. Verrà aperta la pagina delle versioni per confrontarle.",
+  "settings.appUpdate.browserHint": "È stata aperta la pagina delle versioni su GitHub. Confrontale con la versione installata.",
+
   ...teams,
 };

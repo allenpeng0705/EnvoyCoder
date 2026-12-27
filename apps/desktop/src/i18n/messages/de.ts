@@ -1272,5 +1272,30 @@ export const de: Catalogue = {
 
   /* ── teams / jobs (en fallback until localized) ── */
 
+  "settings.browserRuntime.title": "Browser-Laufzeit",
+  "settings.browserRuntime.detail": "Browserwerkzeuge aktualisieren, ohne die App neu zu installieren.",
+  "settings.browserRuntime.bundled": "Mitgeliefert",
+  "settings.browserRuntime.active": "Aktiv",
+  "settings.browserRuntime.bundledOnly": "mitgeliefert",
+  "settings.browserRuntime.updateAvailable": "Update verfügbar:",
+  "settings.browserRuntime.check": "Nach Updates suchen",
+  "settings.browserRuntime.apply": "Herunterladen und installieren",
+  "settings.browserRuntime.revert": "Mitgelieferte Laufzeit verwenden",
+  "settings.browserRuntime.restartHint": "Starten Sie den Hintergrunddienst oder die Desktop-App neu, damit die neue Laufzeit verwendet wird.",
+  "settings.browserRuntime.applyConfirm": "Die neueste Browser-Laufzeit von GitHub herunterladen und installieren?",
+  "settings.browserRuntime.revertConfirm": "Die heruntergeladene Laufzeit entfernen und die mitgelieferte Version verwenden?",
+  "settings.appUpdate.title": "EnvoyDev-App",
+  "settings.appUpdate.detail": "Prüfen, ob eine neue Version der Desktop-App verfügbar ist.",
+  "settings.appUpdate.hint": "Sucht auf GitHub nach einem neueren Installationsprogramm. Laden Sie es herunter und führen Sie es aus, um zu aktualisieren. Ihre Daten bleiben erhalten.",
+  "settings.appUpdate.shellOnly": "nur Desktop-App",
+  "settings.appUpdate.check": "Nach Updates suchen",
+  "settings.appUpdate.checking": "Suche nach Updates …",
+  "settings.appUpdate.upToDate": "Sie verwenden die neueste Version ({version}).",
+  "settings.appUpdate.availableToast": "EnvoyDev {latest} ist verfügbar (installiert: {current}).",
+  "settings.appUpdate.availableConfirm": "Eine neuere EnvoyDev-Version ist auf GitHub verfügbar.\n\nInstalliert: {current}\nNeueste Version: {latest}\n\nDownloadseite öffnen?",
+  "settings.appUpdate.openReleases": "Downloadseite öffnen",
+  "settings.appUpdate.checkFailed": "GitHub ist nicht erreichbar. Die Seite mit den Veröffentlichungen wird geöffnet, damit Sie die Versionen vergleichen können.",
+  "settings.appUpdate.browserHint": "Die EnvoyDev-Veröffentlichungen auf GitHub wurden geöffnet. Vergleichen Sie sie mit Ihrer installierten Version.",
+
   ...teams,
 };

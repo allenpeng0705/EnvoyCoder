@@ -620,7 +620,12 @@ describe("the pages the bar opens", () => {
     showPane(appScope("about"), "wide", {
       hello: { ...stateWith().hello!, version },
     });
-    expect(screen.getAllByText(version)).toHaveLength(2);
+    for (const key of ["settings.about.window.title", "settings.about.daemon.title"] as const) {
+      const row = screen.getByText(en[key]).closest(".setting");
+      expect(row).not.toBeNull();
+      expect(within(row as HTMLElement).getByText(version)).toBeTruthy();
+    }
+    expect(screen.getByTestId("app-update-installed").textContent).toBe(version);
     expect(screen.getByText(en["settings.about.match"])).toBeTruthy();
     // A window with no daemon at all has no second version, and says so rather than comparing to a guess.
     cleanup();

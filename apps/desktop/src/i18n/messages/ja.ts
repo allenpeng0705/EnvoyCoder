@@ -1250,5 +1250,30 @@ export const ja: Catalogue = {
 
   /* ── teams / jobs (en fallback until localized) ── */
 
+  "settings.browserRuntime.title": "ブラウザー実行環境",
+  "settings.browserRuntime.detail": "アプリを再インストールせずにブラウザーツールを更新できます。",
+  "settings.browserRuntime.bundled": "同梱版",
+  "settings.browserRuntime.active": "使用中",
+  "settings.browserRuntime.bundledOnly": "同梱版",
+  "settings.browserRuntime.updateAvailable": "利用可能な更新：",
+  "settings.browserRuntime.check": "更新を確認",
+  "settings.browserRuntime.apply": "ダウンロードしてインストール",
+  "settings.browserRuntime.revert": "同梱版を使用",
+  "settings.browserRuntime.restartHint": "新しい実行環境を使用するには、バックグラウンドサービスまたはデスクトップアプリを再起動してください。",
+  "settings.browserRuntime.applyConfirm": "GitHub から最新のブラウザー実行環境をダウンロードしてインストールしますか？",
+  "settings.browserRuntime.revertConfirm": "ダウンロードした実行環境を削除して、同梱版を使用しますか？",
+  "settings.appUpdate.title": "EnvoyDev アプリ",
+  "settings.appUpdate.detail": "デスクトップアプリの新しいバージョンがあるか確認します。",
+  "settings.appUpdate.hint": "GitHub で新しいインストーラーを確認します。インストーラーをダウンロードして実行すると更新されます。データは保持されます。",
+  "settings.appUpdate.shellOnly": "デスクトップアプリのみ",
+  "settings.appUpdate.check": "更新を確認",
+  "settings.appUpdate.checking": "更新を確認中…",
+  "settings.appUpdate.upToDate": "最新バージョンを使用しています（{version}）。",
+  "settings.appUpdate.availableToast": "EnvoyDev {latest} を利用できます（現在のバージョン：{current}）。",
+  "settings.appUpdate.availableConfirm": "GitHub で新しいバージョンの EnvoyDev が公開されています。\n\nインストール済み：{current}\n最新：{latest}\n\nダウンロードページを開きますか？",
+  "settings.appUpdate.openReleases": "ダウンロードページを開く",
+  "settings.appUpdate.checkFailed": "GitHub に接続できませんでした。バージョンを比較できるよう、リリース一覧のページを開きます。",
+  "settings.appUpdate.browserHint": "GitHub のリリース一覧を開きました。インストール済みのバージョンと比較してください。",
+
   ...teams,
 };
