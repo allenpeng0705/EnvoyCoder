@@ -4816,6 +4816,75 @@ export const RPC_SPECS: Readonly<Record<RpcMethod, RpcMethodSpec>> = Object.free
     result: BrowserLoginsSchema,
   },
 
+  "coder.getBrowserRuntimeStatus": {
+    params: EmptyParams,
+    result: z
+      .object({
+        bundledCommit: z.string().nullable(),
+        active: z
+          .object({
+            harnessCommit: z.string(),
+            harnessVersion: z.string().optional(),
+            runtimeApiVersion: z.number().int().min(1),
+            appliedAt: z.string(),
+            packRoot: z.string(),
+            previousCommit: z.string().optional(),
+          })
+          .nullable(),
+        updateAvailable: z.boolean(),
+        latestCommit: z.string().nullable(),
+        latestHarnessVersion: z.string().nullable(),
+        checkError: z.string().nullable(),
+        minEnvoyDevOk: z.boolean(),
+        appVersion: z.string(),
+      })
+      .strict(),
+  },
+  "coder.checkBrowserRuntimeUpdate": {
+    params: EmptyParams,
+    result: z
+      .object({
+        bundledCommit: z.string().nullable(),
+        active: z
+          .object({
+            harnessCommit: z.string(),
+            harnessVersion: z.string().optional(),
+            runtimeApiVersion: z.number().int().min(1),
+            appliedAt: z.string(),
+            packRoot: z.string(),
+            previousCommit: z.string().optional(),
+          })
+          .nullable(),
+        updateAvailable: z.boolean(),
+        latestCommit: z.string().nullable(),
+        latestHarnessVersion: z.string().nullable(),
+        checkError: z.string().nullable(),
+        minEnvoyDevOk: z.boolean(),
+        appVersion: z.string(),
+      })
+      .strict(),
+  },
+  "coder.applyBrowserRuntimeUpdate": {
+    params: EmptyParams,
+    result: z
+      .object({
+        ok: z.literal(true),
+        harnessCommit: z.string(),
+        restartRequired: z.literal(true),
+      })
+      .strict(),
+  },
+  "coder.revertBrowserRuntime": {
+    params: EmptyParams,
+    result: z
+      .object({
+        ok: z.literal(true),
+        harnessCommit: z.string().nullable(),
+        restartRequired: z.literal(true),
+      })
+      .strict(),
+  },
+
   "coder.getEnvoyDecision": {
     params: EmptyParams,
     result: z

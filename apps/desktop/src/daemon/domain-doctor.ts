@@ -20,6 +20,9 @@ import { fileURLToPath } from "node:url";
 
 import { probeHarness } from "@envoydev/agent-catalog";
 
+import { otaHarnessPackageJson } from "./browser-runtime-ota.js";
+import type { CoderPaths } from "@envoydev/host-bridge";
+
 export type DomainDoctorKind = "mobile" | "webdev";
 
 export type DomainDoctorHint = {
@@ -154,7 +157,17 @@ export function oasisHarnessPackageJsons(
 export function launchedHarnessPackageJson(
   env: NodeJS.ProcessEnv = process.env,
   fromUrl: string = import.meta.url,
+  paths?: CoderPaths,
 ): string | undefined {
+  const otaPack = (env.ENVOYDEV_BROWSER_RUNTIME_PACK ?? "").trim();
+  if (otaPack) {
+    const pkg = path.join(otaPack, "package.json");
+    if (existsSync(pkg)) return pkg;
+  }
+  if (paths) {
+    const fromOta = otaHarnessPackageJson(paths);
+    if (fromOta) return fromOta;
+  }
   const bundledBin = (env.ENVOYDEV_BUNDLED_BIN ?? "").trim();
   if (bundledBin) {
     const bundledPkg = path.join(bundledBin, "..", "envoy-harness", "package.json");

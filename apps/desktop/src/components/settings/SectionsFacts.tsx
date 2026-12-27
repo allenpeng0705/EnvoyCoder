@@ -57,6 +57,7 @@ import {
   type PairedDeviceState,
 } from "./paired-device-state.js";
 import type { SettingsSectionProps } from "./SectionProps.js";
+import { BrowserRuntimeOtaPanel } from "./BrowserRuntimeOtaPanel.js";
 
 /**
  * The sentence each recorded state renders, one key per state.
@@ -231,6 +232,8 @@ export function MachineSection(props: SettingsSectionProps): JSX.Element {
             : t("settings.machine.windows.many", { count: hello.windowCount })}
         </span>
       </SettingRow>
+
+      <BrowserRuntimeOtaPanel agents={props.agents} />
 
       <SettingRow
         title={t("settings.machine.paired.title")}

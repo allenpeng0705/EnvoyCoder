@@ -200,6 +200,8 @@ export interface StartedCoderDaemon {
 
 export async function startCoderDaemon(options: StartCoderDaemonOptions = {}): Promise<StartedCoderDaemon> {
   const paths = options.paths ?? coderPaths(options.home);
+  const { applyActiveBrowserRuntimeEnv } = await import("./browser-runtime-ota.js");
+  applyActiveBrowserRuntimeEnv(paths.stateDir);
   const instanceId = options.instanceId ?? randomUUID();
   const version = options.version ?? DAEMON_VERSION;
   let connections = 1;

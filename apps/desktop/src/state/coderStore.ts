@@ -2113,6 +2113,42 @@ export class CoderStore {
     return { ok: true, log: answer.value.log };
   }
 
+  async getBrowserRuntimeStatus(): Promise<import("./agent-actions.js").BrowserRuntimeStatusAnswer> {
+    const answer = await this.read<import("./agent-actions.js").BrowserRuntimeStatusWire>(
+      "coder.getBrowserRuntimeStatus",
+      {},
+    );
+    if (!answer.ok) return { ok: false, ...noticeFromError(answer.error) };
+    return { ok: true, runtime: answer.value };
+  }
+
+  async checkBrowserRuntimeUpdate(): Promise<import("./agent-actions.js").BrowserRuntimeStatusAnswer> {
+    const answer = await this.read<import("./agent-actions.js").BrowserRuntimeStatusWire>(
+      "coder.checkBrowserRuntimeUpdate",
+      {},
+    );
+    if (!answer.ok) return { ok: false, ...noticeFromError(answer.error) };
+    return { ok: true, runtime: answer.value };
+  }
+
+  async applyBrowserRuntimeUpdate(): Promise<import("./agent-actions.js").BrowserRuntimeApplyAnswer> {
+    return this.mutate("coder.applyBrowserRuntimeUpdate", {}, (result) => {
+      const answer = result as { ok: true; harnessCommit: string; restartRequired: true };
+      return { ok: true as const, harnessCommit: answer.harnessCommit, restartRequired: true as const };
+    });
+  }
+
+  async revertBrowserRuntime(): Promise<import("./agent-actions.js").BrowserRuntimeRevertAnswer> {
+    return this.mutate("coder.revertBrowserRuntime", {}, (result) => {
+      const answer = result as { ok: true; harnessCommit: string | null; restartRequired: true };
+      return {
+        ok: true as const,
+        harnessCommit: answer.harnessCommit,
+        restartRequired: true as const,
+      };
+    });
+  }
+
   async createTeam(input: {
     label: string;
     memberLabel?: string;

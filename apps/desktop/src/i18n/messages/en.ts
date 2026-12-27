@@ -1534,6 +1534,23 @@ export const en = {
   "settings.machine.windows.detail": "How many windows were attached when this window connected, including this one.",
   "settings.machine.windows.one": "1 window",
   "settings.machine.windows.many": "{count} windows",
+
+  "settings.browserRuntime.title": "Browser runtime",
+  "settings.browserRuntime.detail":
+    "Envoy Harness and Oasis used for browser tools. Check GitHub for prebuilt runtime packs without reinstalling the app.",
+  "settings.browserRuntime.bundled": "Bundled",
+  "settings.browserRuntime.active": "Active",
+  "settings.browserRuntime.bundledOnly": "bundled",
+  "settings.browserRuntime.updateAvailable": "Update available:",
+  "settings.browserRuntime.check": "Check for updates",
+  "settings.browserRuntime.apply": "Download and install",
+  "settings.browserRuntime.revert": "Use bundled runtime",
+  "settings.browserRuntime.restartHint":
+    "Restart the daemon or desktop app for the new runtime to take effect.",
+  "settings.browserRuntime.applyConfirm":
+    "Download and install the latest browser runtime from GitHub?",
+  "settings.browserRuntime.revertConfirm":
+    "Remove the installed runtime overlay and use the bundled version?",
   /* ── Pairing: three routes to this machine, each said on its own ──
      Its own section rather than a row on *This machine*, because *This machine* reports what the daemon
      said and pairing **acts**: it mints a bearer secret. The three blocks are three mechanisms — a scanned

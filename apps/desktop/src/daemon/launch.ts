@@ -49,6 +49,7 @@
  * to render them. The *sentence* also carries the install link, which is what makes it actionable.
  */
 
+import { existsSync } from "node:fs";
 import { join } from "node:path";
 
 import {
@@ -85,6 +86,7 @@ import { envoyLlmBaseUrlArgs, envoyLlmLaunchEnv } from "./envoy-llm.js";
 import { readStrataServingSync } from "./local-strata/layout.js";
 import { ref } from "./messages.js";
 import type { MessageKey } from "../i18n/messages/en.js";
+import { applyActiveBrowserRuntimeEnv, readActiveBrowserRuntime } from "./browser-runtime-ota.js";
 
 export interface LaunchInput {
   harness: HarnessId;
@@ -179,6 +181,15 @@ export interface ProviderLaunchInput {
 export function launchForHarness(input: LaunchInput): AcpLaunch {
   const { harness, cwd, model, extraArgs, delivery, resumeSessionId } = input;
   const definition = harnessDefinition(harness);
+  applyActiveBrowserRuntimeEnv(input.paths.stateDir);
+  let otaForcedProbe: ProbeFinding | undefined;
+  if (harness === "envoy-harness") {
+    const active = readActiveBrowserRuntime(input.paths.stateDir);
+    const acpEntry = active ? join(active.packRoot, "dist/cli/acp-stdio.js") : "";
+    if (active && existsSync(acpEntry)) {
+      otaForcedProbe = { state: "ready", binaryPath: acpEntry, via: "node-script" };
+    }
+  }
   /**
    * **The fetched route is a different program, not a different branch of the same one.**
    *
@@ -283,6 +294,7 @@ export function launchForHarness(input: LaunchInput): AcpLaunch {
       unsupported: { key: "error.harnessUnsupported", values: { harness: definition.label } },
     },
     input,
+    otaForcedProbe,
   );
 }
 
@@ -413,7 +425,11 @@ interface LaunchLocation {
  * **The one body.** Everything above it is a way of describing an agent; everything below it is what this
  * daemon does about one.
  */
-function resolveLaunch(subject: LaunchSubject, location: LaunchLocation): AcpLaunch {
+function resolveLaunch(
+  subject: LaunchSubject,
+  location: LaunchLocation,
+  forcedProbe?: ProbeFinding,
+): AcpLaunch {
   const platform = location.platform ?? detectPlatform();
   const search =
     location.searchDirs !== undefined
@@ -422,11 +438,13 @@ function resolveLaunch(subject: LaunchSubject, location: LaunchLocation): AcpLau
   // `searchable` travels with the list, and it is not decoration: it is the difference between "we searched
   // and there is nothing there" and "we had nothing to search with", which are `not-installed` and `unknown`
   // — and therefore `harnessMissing` and `harnessUnknown` in the refusal below.
-  const probe = probeRecipe(subject.recipe, {
-    platform,
-    pathDirs: search.dirs,
-    searchable: search.searchable,
-  });
+  const probe =
+    forcedProbe ??
+    probeRecipe(subject.recipe, {
+      platform,
+      pathDirs: search.dirs,
+      searchable: search.searchable,
+    });
 
   /**
    * **Drivability first, and the order is load-bearing rather than stylistic.**

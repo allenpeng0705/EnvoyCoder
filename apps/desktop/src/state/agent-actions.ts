@@ -154,6 +154,35 @@ export type DaemonLogRead = DaemonLog;
 /** What a log read answers: the bounded tail, or a refusal (a daemon log is owner-window-only). */
 export type DaemonLogAnswer = { ok: true; log: DaemonLogRead } | Refusal;
 
+/** `coder.getBrowserRuntimeStatus` / `coder.checkBrowserRuntimeUpdate` — harness + Oasis OTA overlay. */
+export interface BrowserRuntimeStatusWire {
+  bundledCommit: string | null;
+  active: {
+    harnessCommit: string;
+    harnessVersion?: string;
+    runtimeApiVersion: number;
+    appliedAt: string;
+    packRoot: string;
+    previousCommit?: string;
+  } | null;
+  updateAvailable: boolean;
+  latestCommit: string | null;
+  latestHarnessVersion: string | null;
+  checkError: string | null;
+  minEnvoyDevOk: boolean;
+  appVersion: string;
+}
+
+export type BrowserRuntimeStatusAnswer = { ok: true; runtime: BrowserRuntimeStatusWire } | Refusal;
+
+export type BrowserRuntimeApplyAnswer =
+  | { ok: true; harnessCommit: string; restartRequired: true }
+  | Refusal;
+
+export type BrowserRuntimeRevertAnswer =
+  | { ok: true; harnessCommit: string | null; restartRequired: true }
+  | Refusal;
+
 export interface AgentActions {
   /**
    * Declare an agent — a catalogue entry, or one nobody catalogued.
@@ -287,6 +316,15 @@ export interface AgentActions {
   setEnvoyDecision(
     input: EnvoyDecisionSetInput,
   ): Promise<{ ok: true } & EnvoyDecisionPublic | Refusal>;
+
+  /** Browser runtime (envoy-harness + Oasis) — bundled vs GitHub overlay. */
+  getBrowserRuntimeStatus(): Promise<BrowserRuntimeStatusAnswer>;
+
+  checkBrowserRuntimeUpdate(): Promise<BrowserRuntimeStatusAnswer>;
+
+  applyBrowserRuntimeUpdate(): Promise<BrowserRuntimeApplyAnswer>;
+
+  revertBrowserRuntime(): Promise<BrowserRuntimeRevertAnswer>;
 
   /**
    * **The daemon service, which the operating system owns.**

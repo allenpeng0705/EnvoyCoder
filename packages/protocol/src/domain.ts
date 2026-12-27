@@ -2023,6 +2023,14 @@ export const RPC_METHODS = [
   "coder.listBrowserLogins",
   /** Delete one saved browser login. */
   "coder.deleteBrowserLogin",
+  /** Bundled vs active harness+Oasis runtime overlay (GitHub release packs). */
+  "coder.getBrowserRuntimeStatus",
+  /** Re-fetch manifest and report whether a newer runtime pack exists. */
+  "coder.checkBrowserRuntimeUpdate",
+  /** Download, verify, and activate a runtime pack (Owner). */
+  "coder.applyBrowserRuntimeUpdate",
+  /** Remove active runtime overlay; use bundled harness+Oasis. */
+  "coder.revertBrowserRuntime",
   /**
    * Whether this machine's daemon runs under a *supervisor* — a launchd agent, a systemd user unit or a Windows
    * task — rather than only while the window is open. Read-only, and about the service rather than about the

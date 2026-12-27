@@ -89,6 +89,7 @@ import type { WorkEngine } from "./work-engine.js";
 import type { PairedDeviceStore } from "./paired-devices.js";
 import { createCatalogHandlers } from "./catalog.js";
 import { deleteBrowserLogin, listBrowserLogins } from "./browser-logins.js";
+import { BrowserRuntimeOta } from "./browser-runtime-ota.js";
 import {
   getEnvoyDecisionPublic,
   setEnvoyDecision,
@@ -1416,6 +1417,27 @@ export function createCoderHandlers(deps: CoderServiceDeps): Partial<Record<RpcM
     "coder.deleteBrowserLogin": async (params) => {
       const input = parseRpcParams("coder.deleteBrowserLogin", params) as { id: string };
       return deleteBrowserLogin(deps.paths, input.id);
+    },
+
+    "coder.getBrowserRuntimeStatus": async (params) => {
+      parseRpcParams("coder.getBrowserRuntimeStatus", params);
+      const ota = new BrowserRuntimeOta(deps.paths, deps.instance.version);
+      return ota.getStatus();
+    },
+    "coder.checkBrowserRuntimeUpdate": async (params) => {
+      parseRpcParams("coder.checkBrowserRuntimeUpdate", params);
+      const ota = new BrowserRuntimeOta(deps.paths, deps.instance.version);
+      return ota.getStatus();
+    },
+    "coder.applyBrowserRuntimeUpdate": async (params) => {
+      parseRpcParams("coder.applyBrowserRuntimeUpdate", params);
+      const ota = new BrowserRuntimeOta(deps.paths, deps.instance.version);
+      return ota.apply();
+    },
+    "coder.revertBrowserRuntime": async (params) => {
+      parseRpcParams("coder.revertBrowserRuntime", params);
+      const ota = new BrowserRuntimeOta(deps.paths, deps.instance.version);
+      return ota.revert();
     },
 
     "coder.getEnvoyDecision": async (params) => {
