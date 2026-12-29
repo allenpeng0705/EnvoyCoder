@@ -36,6 +36,7 @@
     "tauri:build:linux": "npm run tauri:build:linux -w @envoydev/desktop",
     "version:desktop": "node scripts/sync-desktop-version.mjs",
     "version:desktop:check": "node scripts/sync-desktop-version.mjs --check",
+    "release:update": "node scripts/prepare-desktop-update.mjs",
     "mobile:check": "node scripts/check-mobile.mjs",
     "module-size:check": "node scripts/check-module-size.mjs",
     "gates": "npm run peers:check && npm run wiring:check && npm run docs:check && npm run settings:check && npm run l10n:check && node scripts/check-scripts.mjs && node scripts/check-src-clean.mjs && node scripts/check-mobile.mjs && npm run module-size:check && npm run version:desktop:check && npx tsc -b && npx tsc -b tsconfig.unchecked.json && vitest run && npm run rust:test && node scripts/check-service-units.mjs && node scripts/check-installer-scripts.mjs && node scripts/check-signing-path.mjs && node scripts/check-daemon-payload.mjs",

@@ -1264,7 +1264,7 @@ export const ja: Catalogue = {
   "settings.browserRuntime.revertConfirm": "ダウンロードした実行環境を削除して、同梱版を使用しますか？",
   "settings.appUpdate.title": "EnvoyDev アプリ",
   "settings.appUpdate.detail": "デスクトップアプリの新しいバージョンがあるか確認します。",
-  "settings.appUpdate.hint": "GitHub で新しいインストーラーを確認します。インストーラーをダウンロードして実行すると更新されます。データは保持されます。",
+  "settings.appUpdate.hint": "GitHub で新しいバージョンを確認し、そのままインストールできます。データは保持されます。",
   "settings.appUpdate.shellOnly": "デスクトップアプリのみ",
   "settings.appUpdate.check": "更新を確認",
   "settings.appUpdate.checking": "更新を確認中…",
@@ -1274,6 +1274,14 @@ export const ja: Catalogue = {
   "settings.appUpdate.openReleases": "ダウンロードページを開く",
   "settings.appUpdate.checkFailed": "GitHub に接続できませんでした。バージョンを比較できるよう、リリース一覧のページを開きます。",
   "settings.appUpdate.browserHint": "GitHub のリリース一覧を開きました。インストール済みのバージョンと比較してください。",
+  "settings.appUpdate.install": "アップデートをインストール",
+  "settings.appUpdate.installToast": "EnvoyDev {latest} が利用できます（現在 {current}）。インストールするとアプリが再起動します。",
+  "settings.appUpdate.downloading": "アップデートをダウンロード中… {percent}%",
+  "settings.appUpdate.downloadingUnknown": "アップデートをダウンロード中…",
+  "settings.appUpdate.installing": "アップデートをインストール中…",
+  "settings.appUpdate.relaunching": "再起動中…",
+  "settings.appUpdate.downloadFailed": "アップデートをダウンロードできませんでした。接続を確認して再試行してください。",
+  "settings.appUpdate.installFailed": "アップデートをインストールできませんでした。再試行するか、リリースページからダウンロードしてください。",
 
   ...teams,
 };

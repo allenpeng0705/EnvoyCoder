@@ -1095,7 +1095,7 @@ export const zh: Catalogue = {
 
   "settings.appUpdate.title": "EnvoyDev 应用",
   "settings.appUpdate.detail": "GitHub 安装包——不是浏览器运行时覆盖层。",
-  "settings.appUpdate.hint": "从 GitHub 检查是否有新版安装包。下载并运行安装包即可升级；编码主目录数据会保留。",
+  "settings.appUpdate.hint": "从 GitHub 检查新版本，并可直接为你安装。你的数据会保留。",
   "settings.appUpdate.shellOnly": "仅桌面版",
   "settings.appUpdate.check": "检查更新",
   "settings.appUpdate.checking": "正在检查更新…",
@@ -1106,6 +1106,14 @@ export const zh: Catalogue = {
   "settings.appUpdate.openReleases": "打开下载页",
   "settings.appUpdate.checkFailed": "无法连接 GitHub，将打开发布页供您手动对比版本。",
   "settings.appUpdate.browserHint": "已打开 GitHub 发布页，请与当前安装版本对比。",
+  "settings.appUpdate.install": "安装更新",
+  "settings.appUpdate.installToast": "EnvoyDev {latest} 已发布（当前 {current}）。安装后应用将重新启动。",
+  "settings.appUpdate.downloading": "正在下载更新… {percent}%",
+  "settings.appUpdate.downloadingUnknown": "正在下载更新…",
+  "settings.appUpdate.installing": "正在安装更新…",
+  "settings.appUpdate.relaunching": "正在重新启动…",
+  "settings.appUpdate.downloadFailed": "无法下载更新。请检查网络连接后重试。",
+  "settings.appUpdate.installFailed": "无法安装更新。请重试，或从发布页下载。",
 
   "settings.notes.heading": "值得了解的事项",
 

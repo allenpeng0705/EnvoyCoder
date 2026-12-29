@@ -1286,7 +1286,7 @@ export const de: Catalogue = {
   "settings.browserRuntime.revertConfirm": "Die heruntergeladene Laufzeit entfernen und die mitgelieferte Version verwenden?",
   "settings.appUpdate.title": "EnvoyDev-App",
   "settings.appUpdate.detail": "Prüfen, ob eine neue Version der Desktop-App verfügbar ist.",
-  "settings.appUpdate.hint": "Sucht auf GitHub nach einem neueren Installationsprogramm. Laden Sie es herunter und führen Sie es aus, um zu aktualisieren. Ihre Daten bleiben erhalten.",
+  "settings.appUpdate.hint": "Sucht auf GitHub nach einer neueren Version und kann sie für Sie installieren. Ihre Daten bleiben erhalten.",
   "settings.appUpdate.shellOnly": "nur Desktop-App",
   "settings.appUpdate.check": "Nach Updates suchen",
   "settings.appUpdate.checking": "Suche nach Updates …",
@@ -1296,6 +1296,14 @@ export const de: Catalogue = {
   "settings.appUpdate.openReleases": "Downloadseite öffnen",
   "settings.appUpdate.checkFailed": "GitHub ist nicht erreichbar. Die Seite mit den Veröffentlichungen wird geöffnet, damit Sie die Versionen vergleichen können.",
   "settings.appUpdate.browserHint": "Die EnvoyDev-Veröffentlichungen auf GitHub wurden geöffnet. Vergleichen Sie sie mit Ihrer installierten Version.",
+  "settings.appUpdate.install": "Update installieren",
+  "settings.appUpdate.installToast": "EnvoyDev {latest} ist verfügbar (Sie haben {current}). Die Installation startet die App neu.",
+  "settings.appUpdate.downloading": "Update wird heruntergeladen… {percent} %",
+  "settings.appUpdate.downloadingUnknown": "Update wird heruntergeladen…",
+  "settings.appUpdate.installing": "Update wird installiert…",
+  "settings.appUpdate.relaunching": "Neustart…",
+  "settings.appUpdate.downloadFailed": "Das Update konnte nicht heruntergeladen werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+  "settings.appUpdate.installFailed": "Das Update konnte nicht installiert werden. Versuchen Sie es erneut oder laden Sie es von der Release-Seite herunter.",
 
   ...teams,
 };

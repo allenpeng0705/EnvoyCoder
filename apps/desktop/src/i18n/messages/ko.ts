@@ -1265,7 +1265,7 @@ export const ko: Catalogue = {
   "settings.browserRuntime.revertConfirm": "다운로드한 실행 환경을 삭제하고 기본 제공 버전을 사용할까요?",
   "settings.appUpdate.title": "EnvoyDev 앱",
   "settings.appUpdate.detail": "데스크톱 앱의 새 버전이 있는지 확인합니다.",
-  "settings.appUpdate.hint": "GitHub에서 새 설치 프로그램을 확인합니다. 설치 프로그램을 다운로드하여 실행하면 업데이트되며, 기존 데이터는 유지됩니다.",
+  "settings.appUpdate.hint": "GitHub에서 새 버전을 확인하고 바로 설치할 수 있습니다. 데이터는 그대로 유지됩니다.",
   "settings.appUpdate.shellOnly": "데스크톱 앱 전용",
   "settings.appUpdate.check": "업데이트 확인",
   "settings.appUpdate.checking": "업데이트 확인 중…",
@@ -1275,6 +1275,14 @@ export const ko: Catalogue = {
   "settings.appUpdate.openReleases": "다운로드 페이지 열기",
   "settings.appUpdate.checkFailed": "GitHub에 연결할 수 없습니다. 버전을 비교할 수 있도록 릴리스 페이지를 엽니다.",
   "settings.appUpdate.browserHint": "GitHub 릴리스 페이지를 열었습니다. 설치된 버전과 비교하세요.",
+  "settings.appUpdate.install": "업데이트 설치",
+  "settings.appUpdate.installToast": "EnvoyDev {latest} 버전을 사용할 수 있습니다(현재 {current}). 설치하면 앱이 다시 시작됩니다.",
+  "settings.appUpdate.downloading": "업데이트 다운로드 중… {percent}%",
+  "settings.appUpdate.downloadingUnknown": "업데이트 다운로드 중…",
+  "settings.appUpdate.installing": "업데이트 설치 중…",
+  "settings.appUpdate.relaunching": "다시 시작하는 중…",
+  "settings.appUpdate.downloadFailed": "업데이트를 다운로드하지 못했습니다. 연결을 확인하고 다시 시도하세요.",
+  "settings.appUpdate.installFailed": "업데이트를 설치하지 못했습니다. 다시 시도하거나 릴리스 페이지에서 다운로드하세요.",
 
   ...teams,
 };

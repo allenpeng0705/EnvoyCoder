@@ -139,3 +139,8 @@ flutter run
 ```
 
 Presence gate from the repo root: `npm run mobile:check`.
+
+## Release and in-app updates
+
+Put every installer in `release/` on the Mac and run `scripts/release.sh`. It checks the files,
+prepares the in-app update files and lists what to upload. See `docs/desktop-update.md`.

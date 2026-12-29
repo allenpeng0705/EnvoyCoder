@@ -1289,7 +1289,7 @@ export const fr: Catalogue = {
   "settings.browserRuntime.revertConfirm": "Supprimer l’environnement téléchargé et utiliser la version intégrée ?",
   "settings.appUpdate.title": "Application EnvoyDev",
   "settings.appUpdate.detail": "Vérifiez si une nouvelle version de l’application de bureau est disponible.",
-  "settings.appUpdate.hint": "Recherche un programme d’installation plus récent sur GitHub. Téléchargez-le et exécutez-le pour mettre à jour l’application ; vos données sont conservées.",
+  "settings.appUpdate.hint": "Recherche une nouvelle version sur GitHub et peut l’installer pour vous. Vos données sont conservées.",
   "settings.appUpdate.shellOnly": "application de bureau uniquement",
   "settings.appUpdate.check": "Rechercher des mises à jour",
   "settings.appUpdate.checking": "Recherche de mises à jour…",
@@ -1299,6 +1299,14 @@ export const fr: Catalogue = {
   "settings.appUpdate.openReleases": "Ouvrir la page de téléchargement",
   "settings.appUpdate.checkFailed": "Impossible de joindre GitHub. La page des versions va s’ouvrir pour vous permettre de comparer les versions.",
   "settings.appUpdate.browserHint": "La page des versions sur GitHub a été ouverte. Comparez-les avec votre version installée.",
+  "settings.appUpdate.install": "Installer la mise à jour",
+  "settings.appUpdate.installToast": "EnvoyDev {latest} est disponible (vous avez {current}). L’installation redémarre l’application.",
+  "settings.appUpdate.downloading": "Téléchargement de la mise à jour… {percent} %",
+  "settings.appUpdate.downloadingUnknown": "Téléchargement de la mise à jour…",
+  "settings.appUpdate.installing": "Installation de la mise à jour…",
+  "settings.appUpdate.relaunching": "Redémarrage…",
+  "settings.appUpdate.downloadFailed": "Impossible de télécharger la mise à jour. Vérifiez votre connexion et réessayez.",
+  "settings.appUpdate.installFailed": "Impossible d’installer la mise à jour. Réessayez ou téléchargez-la depuis la page des versions.",
 
   ...teams,
 };

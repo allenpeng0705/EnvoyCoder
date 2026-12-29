@@ -1286,7 +1286,7 @@ export const it: Catalogue = {
   "settings.browserRuntime.revertConfirm": "Rimuovere l’ambiente scaricato e usare la versione inclusa?",
   "settings.appUpdate.title": "App EnvoyDev",
   "settings.appUpdate.detail": "Verifica se è disponibile una nuova versione dell’app desktop.",
-  "settings.appUpdate.hint": "Cerca su GitHub un programma di installazione più recente. Scaricalo ed eseguilo per aggiornare l’app; i tuoi dati vengono conservati.",
+  "settings.appUpdate.hint": "Cerca su GitHub una versione più recente e può installarla per te. I tuoi dati vengono conservati.",
   "settings.appUpdate.shellOnly": "solo app desktop",
   "settings.appUpdate.check": "Cerca aggiornamenti",
   "settings.appUpdate.checking": "Ricerca di aggiornamenti…",
@@ -1296,6 +1296,14 @@ export const it: Catalogue = {
   "settings.appUpdate.openReleases": "Apri la pagina di download",
   "settings.appUpdate.checkFailed": "Impossibile raggiungere GitHub. Verrà aperta la pagina delle versioni per confrontarle.",
   "settings.appUpdate.browserHint": "È stata aperta la pagina delle versioni su GitHub. Confrontale con la versione installata.",
+  "settings.appUpdate.install": "Installa aggiornamento",
+  "settings.appUpdate.installToast": "EnvoyDev {latest} è disponibile (hai {current}). L’installazione riavvia l’app.",
+  "settings.appUpdate.downloading": "Download dell’aggiornamento… {percent}%",
+  "settings.appUpdate.downloadingUnknown": "Download dell’aggiornamento…",
+  "settings.appUpdate.installing": "Installazione dell’aggiornamento…",
+  "settings.appUpdate.relaunching": "Riavvio…",
+  "settings.appUpdate.downloadFailed": "Impossibile scaricare l’aggiornamento. Controlla la connessione e riprova.",
+  "settings.appUpdate.installFailed": "Impossibile installare l’aggiornamento. Riprova oppure scaricalo dalla pagina delle versioni.",
 
   ...teams,
 };

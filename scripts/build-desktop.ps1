@@ -73,12 +73,20 @@ Write-Host "  Version: $Version"
 Write-Host "============================================"
 Write-Host ""
 
-function Get-DesktopArch {
-  switch ($env:PROCESSOR_ARCHITECTURE) {
-    "ARM64" { return "arm64" }
-    "AMD64" { return "x64" }
-    default { return "unknown" }
+function Get-DesktopArch([string]$InstallerName) {
+  # Tauri names the installer <Product>_<version>_<arch>-setup.exe.
+  if ($InstallerName -match '_(x64|arm64)-setup\.exe$') { return $Matches[1].ToLower() }
+  switch ((node -p "process.arch" | Out-String).Trim()) {
+    "arm64" { return "arm64" }
+    "x64" { return "x64" }
   }
+  foreach ($candidate in @($env:PROCESSOR_ARCHITEW6432, $env:PROCESSOR_ARCHITECTURE)) {
+    switch ($candidate) {
+      "ARM64" { return "arm64" }
+      "AMD64" { return "x64" }
+    }
+  }
+  return "unknown"
 }
 
 function Get-TauriWinNativePkg {
@@ -420,8 +428,14 @@ if ($found.Count -eq 0) {
 }
 # Prefer the newest setup EXE when prior target trees left more than one.
 $newest = $found | Sort-Object LastWriteTimeUtc -Descending | Select-Object -First 1
-$arch = Get-DesktopArch
+$arch = Get-DesktopArch $newest.Name
+if ($arch -eq "unknown") {
+  Write-Die "Could not tell whether $($newest.Name) is x64 or arm64."
+}
 $versioned = "envoydev-desktop-$Version-windows-$arch-setup.exe"
+# Drop in-app update files left from an earlier build of this version.
+Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $Out "latest.json")
+Remove-Item -Force -ErrorAction SilentlyContinue (Join-Path $Out "$versioned.sig")
 $dest = Join-Path $Out $versioned
 Copy-Item -Force $newest.FullName $dest
 Write-Host "  $versioned (from $($newest.FullName.Substring($Root.Length).TrimStart('\')))"
@@ -432,3 +446,4 @@ Write-Host "  envoydev-desktop.exe  (stable mirror)"
 Write-Host "Done. The EXE is in:"
 Write-Host "  $dest"
 Write-Host "  $stable"
+Write-Host "Copy $versioned to the release folder on your Mac and run scripts/release.sh."

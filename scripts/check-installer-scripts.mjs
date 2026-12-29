@@ -29,6 +29,8 @@ const SHELL_SCRIPTS = [
   "scripts/smoke-linux-install.sh",
   "scripts/sign-macos-app-bundle.sh",
   "scripts/sign-macos-staged-resources.sh",
+  "scripts/release.sh",
+  "scripts/generate-tauri-updater-keys.sh",
 ];
 const POWERSHELL_SCRIPTS = ["scripts/build-desktop.ps1"];
 

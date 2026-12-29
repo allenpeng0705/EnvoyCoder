@@ -1753,8 +1753,7 @@ export const en = {
 
   "settings.appUpdate.title": "EnvoyDev app",
   "settings.appUpdate.detail": "Installer on GitHub — not the browser runtime overlay.",
-  "settings.appUpdate.hint":
-    "Checks GitHub for a newer desktop installer. Download and run the installer to upgrade; your coding home data is kept.",
+  "settings.appUpdate.hint": "Checks GitHub for a newer version and can install it for you. Your data is kept.",
   "settings.appUpdate.shellOnly": "desktop shell only",
   "settings.appUpdate.check": "Check for updates",
   "settings.appUpdate.checking": "Checking for updates…",
@@ -1765,6 +1764,14 @@ export const en = {
   "settings.appUpdate.openReleases": "Open download page",
   "settings.appUpdate.checkFailed": "Could not reach GitHub — opening the releases page so you can compare versions.",
   "settings.appUpdate.browserHint": "Opened GitHub releases — compare with your installed version.",
+  "settings.appUpdate.install": "Install update",
+  "settings.appUpdate.installToast": "EnvoyDev {latest} is available (you have {current}). Installing restarts the app.",
+  "settings.appUpdate.downloading": "Downloading update… {percent}%",
+  "settings.appUpdate.downloadingUnknown": "Downloading update…",
+  "settings.appUpdate.installing": "Installing update…",
+  "settings.appUpdate.relaunching": "Restarting…",
+  "settings.appUpdate.downloadFailed": "Could not download the update. Check your connection and try again.",
+  "settings.appUpdate.installFailed": "Could not install the update. Try again, or download it from the releases page.",
 
   "settings.notes.heading": "Things worth knowing",
 

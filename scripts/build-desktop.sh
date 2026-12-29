@@ -232,6 +232,34 @@ echo "  $versioned (from ${best#$ROOT/})"
 cp -f "$best" "$OUT/envoydev-desktop.dmg"
 echo "  envoydev-desktop.dmg  (stable mirror)"
 
+# In-app update files. Drop any left from an earlier build of this version.
+update_os="macos"
+rm -f "$OUT/envoydev-desktop-${VERSION}-${update_os}-${arch}.app.tar.gz" \
+  "$OUT/envoydev-desktop-${VERSION}-${update_os}-${arch}".*.sig
+UPDATE_KEY="${TAURI_UPDATER_KEY_PATH:-${TAURI_UPDATER_KEY_DIR:-${HOME}/.tauri}/envoydev.key}"
+RELEASE_TAG="${ENVOYDEV_RELEASE_TAG:-$VERSION}"
+UPDATE_FILES_WRITTEN=0
+if [ "${ENVOYDEV_UPDATE_FILES:-1}" = "0" ]; then
+  echo "Skipping in-app update files (ENVOYDEV_UPDATE_FILES=0)."
+elif [ "$update_os" = "linux" ] && compgen -G "$OUT/envoydev-desktop-${VERSION}-macos-*.dmg" >/dev/null; then
+  echo "Skipping in-app update files: run scripts/release.sh on the Mac to include the .dmg."
+elif [ -n "${TAURI_SIGNING_PRIVATE_KEY:-}" ] || [ -n "${TAURI_SIGNING_PRIVATE_KEY_PATH:-}" ] || [ -f "$UPDATE_KEY" ]; then
+  echo "Preparing in-app update files..."
+  if ! node "$ROOT/scripts/prepare-desktop-update.mjs" "$RELEASE_TAG" --dir "$OUT"; then
+    rm -f "$OUT/latest.json"
+    echo "error: could not prepare the in-app update files. The installer is in $OUT." >&2
+    echo "  Fix the problem and rerun: node scripts/prepare-desktop-update.mjs $RELEASE_TAG --dir \"$OUT\"" >&2
+    exit 1
+  fi
+  UPDATE_FILES_WRITTEN=1
+  RELEASE_ARGS="$RELEASE_TAG"
+  [ "$OUT" = "$ROOT/release" ] || RELEASE_ARGS="$RELEASE_TAG --dir \"$OUT\""
+  echo "When every installer is in $OUT, run: scripts/release.sh $RELEASE_ARGS"
+else
+  echo "In-app update files skipped: no signing key at $UPDATE_KEY. See docs/desktop-update.md."
+fi
+[ "$UPDATE_FILES_WRITTEN" = "1" ] || rm -f "$OUT/latest.json"
+
 echo "Done. Signed (and notarized when Apple accepted the ticket) DMG is in:"
 echo "  $OUT/$versioned"
 echo "  $OUT/envoydev-desktop.dmg"

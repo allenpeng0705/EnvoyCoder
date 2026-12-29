@@ -48,6 +48,7 @@ mod browser;
 #[cfg(target_os = "macos")]
 mod dmg_cleanup;
 mod terminal;
+mod update_daemon;
 
 use browser::{browser_close, browser_frame, browser_navigate, browser_open};
 use terminal::{terminal_close, terminal_open, terminal_resize, terminal_write};
@@ -752,8 +753,9 @@ fn coder_paths() -> serde_json::Value {
 /// daemon is already running and starts one when it is not, so a second window never competes for
 /// the same state directory. The `instanceId` it returns is the point of the whole arrangement: the
 /// window compares it against `coder.hello`, because only the window can ask.
-#[tauri::command]
+#[tauri::command(async)]
 fn daemon_endpoint(supervisor: State<'_, Supervisor>) -> Result<DaemonEndpoint, String> {
+    let _starting = update_daemon::enter()?;
     if let Some(claim) = live_claim() {
         return Ok(endpoint_from(claim, "attached"));
     }
@@ -814,6 +816,7 @@ fn main() {
     let _ = create_dir_all(product_state_dir());
 
     tauri::Builder::default()
+        .plugin(tauri_plugin_updater::Builder::new().build())
         .manage(Supervisor::default())
         .manage(PendingProjects::default())
         .manage(terminal::Sessions::default())
@@ -823,7 +826,8 @@ fn main() {
         // is (`daemon_endpoint`) rather than which port to dial: the shell decides what "the daemon"
         // means, and a command that handed out a port would invite the window to build a URL of its
         // own. `coder_paths` still reports it, for diagnostics.
-        .setup(|_app| {
+        .setup(|app| {
+            update_daemon::refresh_service_after_update(app.package_info().version.to_string());
             // macOS DMG: eject the installer volume (closes its Finder window) and offer to trash
             // the downloaded `.dmg`. Cannot run during the drag — only once the installed app opens.
             #[cfg(target_os = "macos")]
@@ -854,6 +858,7 @@ fn main() {
                 browser_close,
                 app_update::app_product_version,
                 app_update::check_app_update,
+                app_update::install_app_update,
                 app_update::open_external_url
             ])
         .build(tauri::generate_context!())
