@@ -90,12 +90,15 @@ function Get-DesktopArch([string]$InstallerName) {
 }
 
 function Get-TauriWinNativePkg {
-  switch ($env:PROCESSOR_ARCHITECTURE) {
-    "ARM64" { return '@tauri-apps/cli-win32-arm64-msvc' }
-    "AMD64" { return '@tauri-apps/cli-win32-x64-msvc' }
-    "x86" { return '@tauri-apps/cli-win32-ia32-msvc' }
-    default { return '@tauri-apps/cli-win32-x64-msvc' }
+  # The binding is loaded by Node, so match Node's architecture. A 32-bit
+  # PowerShell on 64-bit Windows reports PROCESSOR_ARCHITECTURE as x86.
+  $nodeArch = (node -p "process.arch" | Out-String).Trim()
+  switch ($nodeArch) {
+    "arm64" { return '@tauri-apps/cli-win32-arm64-msvc' }
+    "x64" { return '@tauri-apps/cli-win32-x64-msvc' }
+    "ia32" { return '@tauri-apps/cli-win32-ia32-msvc' }
   }
+  Write-Die "The Tauri CLI has no Windows binding for Node.js on $nodeArch."
 }
 
 function Test-TauriWinNative {
